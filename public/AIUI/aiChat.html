@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Sensei - Nihongo</title>
+    
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="aiChat.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="view-section active">
+                    <div class="ai-panel">
+                        <div class="chat-header">
+                            <div class="avatar">🤖</div>
+                            <div class="header-info">
+                                <h3>AI Sensei</h3>
+                                <p>Sẵn sàng giải đáp</p>
+                            </div>
+                        </div>
+                        
+                        <div id="chat-box" class="chat-history">
+                            <div class="message msg-ai">
+                                Chào bạn! Mình là AI Sensei. Hãy hỏi mình bất cứ cấu trúc ngữ pháp hay từ vựng nào nhé!
+                            </div>
+                        </div>
+                        
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" class="chat-input" placeholder="Hỏi Sensei ngữ pháp, ví dụ...">
+                            <button id="send-btn" class="send-btn">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                </main>
+        </div>
+    </div>
+
+    <script src="../Global/global-utils.js"></script>
+    <script src="aiChat.js"></script>
+</body>
+</html>

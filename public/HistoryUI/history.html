@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lịch sử tìm kiếm - Nihongo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="history.css">
+ </head>
+    
+<body style="background-color: #f8f9fa;"> <div class="history-page-wrapper">
+        <header class="history-header">
+            <a href="../index.html" class="history-back-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </a>
+            <h1 class="history-title">Lịch sử tìm kiếm</h1>
+            <button id="btn-clear-all" class="history-clear-all">Xoá tất cả</button>
+        </header>
+
+        <main class="history-main-content">
+            <div class="history-date-group">ngày 4 tháng 4, 2026</div>
+            
+            <div class="history-list-full">
+                <div class="history-list-item">
+                    <div class="history-item-left">
+                        <span class="icon-clock">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#747d8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        </span>
+                        <span class="history-word-text">休憩する</span>
+                    </div>
+                    <button class="history-delete-btn">✕</button>
+                </div>
+
+                <div class="history-list-item">
+                    <div class="history-item-left">
+                        <span class="icon-clock">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#747d8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        </span>
+                        <span class="history-word-text">反応</span>
+                    </div>
+                    <button class="history-delete-btn">✕</button>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+    <div id="delete-modal-overlay" class="modal-overlay">
+    <div class="custom-modal">
+        <h3 class="modal-title">Xóa lịch sử</h3>
+        <p class="modal-desc">Bạn có chắc chắn muốn xoá toàn bộ lịch sử tìm kiếm không? Hành động này không thể hoàn tác.</p>
+        <div class="modal-actions">
+            <button id="btn-cancel-delete" class="btn-cancel">Hủy</button>
+            <button id="btn-confirm-delete" class="btn-danger">Xóa tất cả</button>
+        </div>
+    </div>
+</div>
+    </div> <script src="history.js"></script>
+</body>
+</html>

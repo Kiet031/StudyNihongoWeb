@@ -1,0 +1,112 @@
+/* =========================================================
+   STYLE.CSS - DÀNH RIÊNG CHO TRANG TRA CỨU TỪ VỰNG (INDEX)
+   Lưu ý: Phải nhúng file global.css trước file này
+========================================================= */
+
+.dictionary-panel { max-width: 900px; margin: 0 auto; padding: 40px 20px; }
+.section-title { font-size: 24px; font-weight: 600; margin-top: 0; margin-bottom: 24px; text-align: center; }
+
+/* =========================================================
+   1. SEARCH BOX & INPUT
+========================================================= */
+.search-box { position: relative; margin-bottom: 30px; display: flex; gap: 12px; }
+.input-container { flex: 1; position: relative; display: flex; }
+
+.search-icon {
+    position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 10;
+}
+.search-icon:hover svg { stroke: var(--primary); }
+
+.search-input {
+    width: 100%; padding: 14px 45px; font-size: 16px; border: 2px solid var(--border-color); border-radius: 50px; outline: none; transition: all 0.3s;
+}
+.search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1); }
+
+.clear-btn {
+    position: absolute; right: 15px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; background: var(--bg-color); color: var(--text-muted);
+    border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; font-weight: bold;
+}
+.clear-btn:hover { background: var(--border-color); color: var(--primary); }
+
+/* =========================================================
+   2. SUGGESTION & HISTORY DROPDOWN
+========================================================= */
+.suggest-wrapper {
+    position: absolute; top: 100%; left: 0; right: 0; background: #fff;
+    border-radius: 16px; overflow: hidden; height: auto; max-height: 450px; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-top: 10px; z-index: 999;
+    display: flex; flex-direction: column;
+}
+
+#suggest-list, #history-list { overflow-y: auto; flex: 1; }
+
+.suggest-item {
+    display: flex; align-items: flex-start; padding: 12px 16px; border-bottom: 1px solid #f1f2f6; cursor: pointer; transition: background 0.2s;
+}
+.suggest-item:hover { background-color: #f8f9fa; }
+.s-icon { margin-right: 12px; color: #a4b0be; font-size: 14px; padding-top: 3px; }
+.s-content { display: flex; flex-direction: column; gap: 4px; }
+.s-header { display: flex; align-items: center; gap: 10px; }
+.s-kanji { font-size: 17px; font-weight: 600; color: #2f3542; font-family: 'Noto Sans JP', sans-serif; }
+.s-reading { font-size: 13px; color: #747d8c; }
+.s-meaning { font-size: 14px; color: #57606f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bảng Lịch Sử */
+.history-dropdown {
+    position: absolute; top: 100%; left: 0; right: 0; background: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    margin-top: 8px; z-index: 100; overflow: hidden;
+}
+.history-item { padding: 14px 20px; cursor: pointer; display: flex; justify-content: space-between; border-bottom: 1px solid var(--bg-color); }
+.history-item:hover { background-color: var(--bg-color); }
+.history-icon { color: #a4b0be; margin-right: 10px; }
+.history-word { font-weight: 500; }
+.history-actions { display: flex; align-items: center; gap: 8px; }
+.history-count { font-size: 12px; background: var(--bg-color); padding: 3px 8px; border-radius: 10px; }
+.delete-history-btn { color: #b2bec3; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; cursor: pointer; font-size: 12px; font-weight: bold; }
+.delete-history-btn:hover { background: #ff7675; color: white; }
+
+.history-footer { background-color: #f8f9fa; text-align: center; border-top: 1px solid #f1f2f6; }
+.history-footer a { color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: none; }
+.history-footer:hover { background: #d8e0ff; }
+.view-all-link { display: block; padding: 12px; color: var(--primary); font-weight: 600; text-decoration: none; }
+
+/* Màu nền khi dùng phím mũi tên di chuyển vào */
+.suggest-item.active-suggest, .history-item.active-suggest {
+    background-color: #eef6ff; border-left: 3px solid var(--primary);
+}
+
+/* Tùy chỉnh thanh cuộn riêng cho lịch sử */
+#history-list::-webkit-scrollbar { width: 6px; }
+#history-list::-webkit-scrollbar-track { background: transparent; }
+#history-list::-webkit-scrollbar-thumb { background: #ced6e0; border-radius: 10px; }
+#history-list::-webkit-scrollbar-thumb:hover { background: #a4b0be; }
+
+/* =========================================================
+   3. RESULT CARD (HIỂN THỊ KẾT QUẢ)
+========================================================= */
+.result-card { background: var(--panel-bg); padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+.furigana { color: var(--text-muted); margin-bottom: 5px; letter-spacing: 2px; }
+.word-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; }
+.word-title { font-size: 42px; margin: 0; font-weight: 700; }
+.tag-level { background: #2ed573; color: white; padding: 4px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+
+/* =========================================================
+   4. RESPONSIVE DICTIONARY (MOBILE)
+========================================================= */
+@media screen and (max-width: 768px) {
+    .dictionary-panel { padding: 20px; }
+}
+
+@media (max-width: 600px) {
+    .search-box { position: relative; }
+    .suggest-wrapper {
+        position: absolute; top: 100%; left: 0; right: 0; background: #fff; border-radius: 16px; margin-top: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1); z-index: 999; display: flex; flex-direction: column;
+        max-height: 380px; overflow-y: auto; -webkit-overflow-scrolling: touch; 
+    }
+    #suggest-list, #history-list { width: 100%; }
+    .suggest-wrapper::-webkit-scrollbar { width: 4px; }
+    .suggest-wrapper::-webkit-scrollbar-thumb { background: #dcdde1; border-radius: 10px; }
+    .suggest-item { padding: 15px 20px; border-bottom: 1px solid #f8f9fa; }
+}

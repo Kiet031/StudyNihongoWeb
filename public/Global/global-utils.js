@@ -1,0 +1,646 @@
+/* =========================================================
+   GLOBAL-UTIL.JS - HỆ THỐNG DÙNG CHUNG CHO TOÀN TRANG WEB
+   Bao gồm: Layout (Header, Sidebar), Popup, Auth Modal, Google Login
+========================================================= */
+
+// Trạng thái Auth Form
+let isLoginMode = true;
+
+// ==========================================
+// 1. KHỞI CHẠY KHI TẢI TRANG
+// ==========================================
+document.addEventListener("DOMContentLoaded", () => {
+    renderLayout(); // Bơm Header & Sidebar
+    renderPopups(); // Bơm Auth Modal, Confirm, Toast
+    
+    checkLoginStatus(); // Cập nhật Avatar/User Menu
+});
+
+// ==========================================
+// 2. HÀM TẠO GIAO DIỆN (BƠM HTML)
+// ==========================================
+function renderLayout() {
+    const appLayout = document.querySelector('.app-layout');
+    const mainBody = document.querySelector('.main-body');
+
+    if (!appLayout || !mainBody) return;
+
+    // =========================================================
+    // XỬ LÝ ĐƯỜNG DẪN THÔNG MINH (SMART PATH)
+    // =========================================================
+    const currentPath = window.location.pathname;
+    
+    // Kiểm tra xem trang hiện tại có đang nằm trong thư mục con hay không
+    const isSubFolder = currentPath.includes('/AIUI/') || 
+                        currentPath.includes('/FlashCard/') || 
+                        currentPath.includes('/HistoryUI/') ||
+                        currentPath.includes('/MatchGame/');
+    
+    // Nếu ở thư mục con thì lùi lại 1 cấp (../), nếu ở trang chủ thì giữ nguyên (./)
+    const basePath = isSubFolder ? '../' : './';
+
+    // --- BƠM HEADER ---
+    if (!document.querySelector('.top-header')) {
+        const headerHTML = `
+            <header class="top-header">
+                <div class="header-left">
+                    <button id="sidebar-toggle" class="icon-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <div class="brand">⛩️ Nihongo</div>
+                </div>
+
+                <div class="header-right">
+                    <div id="header-auth-buttons">
+                        <button id="btn-show-login" class="btn-outline">Đăng nhập</button>
+                        <button id="btn-show-register" class="btn-fill">Đăng ký</button>
+                    </div>
+
+                    <div id="header-user-menu" style="display: none;">
+                        <div class="user-avatar-btn" id="user-avatar-btn">K</div>
+                        <div class="user-dropdown" id="user-dropdown-menu">
+                            <div class="dropdown-info">
+                                <strong id="dropdown-username">User</strong>
+                                <span style="font-size: 12px; color: gray;">Học viên</span>
+                            </div>
+                            <hr>
+                            <button class="dropdown-item"><i class="fa-solid fa-user"></i> Thông tin tài khoản</button>
+                            <button class="dropdown-item"><i class="fa-solid fa-gear"></i> Cài đặt</button>
+                            <button class="dropdown-item text-danger" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> Đăng xuất</button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+        `;
+        appLayout.insertAdjacentHTML('afterbegin', headerHTML);
+    }
+
+    // --- BƠM SIDEBAR (MENU DROPDOWN GÓC ÔN LUYỆN) ---
+    if (!document.getElementById('app-sidebar')) {
+        const sidebarHTML = `
+            <div class="sidebar-overlay" id="sidebar-overlay"></div>
+            <aside class="sidebar" id="app-sidebar">
+                <nav class="sidebar-nav">
+                    <a href="${basePath}index.html" class="nav-item" data-path="index.html" style="text-decoration: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <span class="nav-label">Tra cứu</span>
+                    </a>
+                    <a href="${basePath}AIUI/aiChat.html" class="nav-item" data-path="aiChat.html" style="text-decoration: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-robot"></i></span>
+                        <span class="nav-label">AI Sensei</span>
+                    </a>
+                    
+                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    
+                    <div class="nav-group">
+                        <div class="nav-item nav-parent">
+                            <span class="nav-icon"><i class="fa-solid fa-book"></i></span>
+                            <span class="nav-label">Góc Ôn Luyện</span>
+                            <i class="fa-solid fa-chevron-down nav-chevron"></i>
+                        </div>
+                        
+                        <div class="nav-submenu">
+                            <a href="${basePath}FlashCard/flashcard.html" class="nav-item sub-item" data-path="flashcard.html" style="text-decoration: none;">
+                                <span class="nav-icon"><i class="fa-solid fa-sticky-note"></i></span>
+                                <span class="nav-label">Thẻ Ghi Nhớ</span>
+                            </a>
+                            <a href="${basePath}MatchGame/matchword.html" class="nav-item sub-item" data-path="match.html" style="text-decoration: none;">
+                                <span class="nav-icon"><i class="fa-solid fa-puzzle-piece"></i></span>
+                                <span class="nav-label">Ghép Thẻ</span>
+                            </a>
+                        </div>
+                    </div>
+                </nav>
+            </aside>
+        `;
+        mainBody.insertAdjacentHTML('afterbegin', sidebarHTML);
+    }
+
+    // --- LOGIC: TỰ ĐỘNG BÔI ĐẬM (ACTIVE) TRANG HIỆN TẠI ---
+    document.querySelectorAll('.sidebar-nav .nav-item[data-path]').forEach(item => {
+        item.classList.remove('active'); 
+        const dataPath = item.getAttribute('data-path'); 
+        
+        if (currentPath.includes(dataPath) || (currentPath.endsWith('/') && dataPath === 'index.html')) {
+            item.classList.add('active');
+            
+            // Xử lý giữ menu mở: Nếu mục con đang được chọn, đánh dấu nhóm cha
+            const parentGroup = item.closest('.nav-group');
+            if (parentGroup) {
+                parentGroup.classList.add('active-group');
+            }
+        }
+    });
+}
+
+function renderPopups() {
+    if (!document.getElementById('toast-container')) {
+        document.body.insertAdjacentHTML('beforeend', `<div id="toast-container" class="toast-container"></div>`);
+    }
+
+    if (!document.getElementById('confirm-modal')) {
+        document.body.insertAdjacentHTML('beforeend', `
+            <div id="confirm-modal" class="confirm-modal-overlay">
+                <div class="confirm-box">
+                    <div class="confirm-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                    <h3 id="confirm-title">Xác nhận</h3>
+                    <p id="confirm-message">Bạn có chắc chắn không?</p>
+                    <div class="confirm-buttons">
+                        <button id="confirm-cancel-btn" class="btn-cancel">Hủy bỏ</button>
+                        <button id="confirm-ok-btn" class="btn-ok">Đồng ý</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="input-modal" class="confirm-modal-overlay">
+                <div class="confirm-box">
+                    <div class="confirm-icon" style="color: #6c5ce7;"><i class="fa-solid fa-file-signature"></i></div>
+                    <h3 id="input-modal-title">Nhập thông tin</h3>
+                    <p id="input-modal-message">Vui lòng nhập:</p>
+                    <input type="text" id="custom-prompt-input" class="auth-input" style="width: 100%; margin-bottom: 20px; text-align: center;" autocomplete="off">
+                    <div class="confirm-buttons">
+                        <button id="input-cancel-btn" class="btn-cancel">Hủy</button>
+                        <button id="input-ok-btn" class="btn-ok" style="background: #6c5ce7;">Hoàn tất</button>
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+    // BƠM AUTH MODAL (Giữ nguyên 100% HTML gốc của Kiệt)
+    if (!document.getElementById('auth-modal')) {
+        const authHTML = `
+            <div class="auth-modal-overlay" id="auth-modal">
+                <div class="auth-box">
+                    <span class="close-modal" id="close-auth-modal">✕</span>
+                    <h2 id="auth-title">Đăng nhập</h2>
+
+                    <input type="text" id="auth-username" class="auth-input" placeholder="Tên đăng nhập" autocomplete="username">
+                    <div style="position: relative; margin-bottom: 15px;">
+                        <input type="password" id="auth-password" class="auth-input" placeholder="Mật khẩu" autocomplete="new-password" style="margin-bottom: 0; padding-right: 40px;">
+                        <span id="toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #747d8c; display: flex;">
+                            <svg id="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg id="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </span>
+                    </div>
+                    
+                    <div id="register-fields" style="display: none;">
+                        <input type="email" id="reg-email" class="auth-input" placeholder="Email (Để nhận mã xác nhận)" style="margin-bottom: 15px;">
+                        <div id="otp-message" style="font-size: 13px; text-align: center; margin-bottom: 15px; min-height: 18px; display: none;"></div>
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <input type="text" id="reg-otp" class="auth-input" placeholder="Nhập mã OTP (6 số)" style="flex: 1; margin-bottom: 0;">
+                            <button type="button" id="btn-get-otp" class="btn-outline" style="white-space: nowrap; padding: 0 15px;">Lấy mã</button>
+                        </div>
+                    </div>
+
+                    <button id="auth-submit-btn" class="auth-btn">Đăng nhập</button>
+                    
+                    <div style="text-align: center; margin: 20px 0; position: relative;">
+                        <hr style="border: 0; border-top: 1px solid var(--border-color); position: absolute; width: 100%; top: 50%; z-index: 1;">
+                        <span style="color: var(--text-muted); font-size: 14px; background: white; padding: 0 10px; position: relative; z-index: 2;">HOẶC</span>
+                    </div>
+                    
+                    <div id="google-btn-container" style="display: flex; justify-content: center; width: 100%;"></div>
+                    <div class="g_id_signin" data-type="standard" data-shape="rectangular" data-theme="outline" data-text="signin_with" data-size="large" data-logo_alignment="left" style="display: flex; justify-content: center; width: 100%;"></div>
+
+                    <p class="auth-switch">
+                        <span id="auth-switch-text">Chưa có tài khoản?</span> 
+                        <a href="#" id="auth-switch-link">Đăng ký ngay</a>
+                    </p>
+                    <p id="auth-message" style="color: var(--primary); font-size: 14px; text-align: center; margin-top: 10px;"></p>
+                </div>
+            </div>
+        `;
+        document.body.insertAdjacentHTML('beforeend', authHTML);
+    }
+}
+
+// ==========================================
+// 3. EVENT DELEGATION (LẮNG NGHE TOÀN TRANG)
+// ==========================================
+document.addEventListener('click', (e) => {
+    // 1. Sidebar Toggle
+    if (e.target.closest('#sidebar-toggle') || e.target.closest('#sidebar-overlay')) {
+        const sidebar = document.getElementById('app-sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+        if (sidebar) sidebar.classList.toggle('show');
+        if (overlay) overlay.classList.toggle('show');
+    }
+
+    // 2. User Menu Dropdown
+    const avatarBtn = e.target.closest('#user-avatar-btn');
+    const userDropdown = document.getElementById('user-dropdown-menu');
+    if (avatarBtn) {
+        e.stopPropagation();
+        if (userDropdown) userDropdown.classList.toggle('show');
+    } else if (userDropdown && !userDropdown.contains(e.target)) {
+        userDropdown.classList.remove('show');
+    }
+
+    // 3. Đăng xuất
+    if (e.target.closest('#btn-logout')) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('username');
+        localStorage.removeItem('avatar');
+        if (userDropdown) userDropdown.classList.remove('show');
+        checkLoginStatus();
+        if (typeof loadSearchHistory === 'function') loadSearchHistory();
+    }
+
+    // --- CÁC NÚT CỦA FORM AUTH ---
+    
+    // Mở Đăng nhập / Đăng ký
+    if (e.target.closest('#btn-show-login')) openAuthModal(true);
+    if (e.target.closest('#btn-show-register')) openAuthModal(false);
+
+    // Đóng Auth Modal
+    if (e.target.closest('#close-auth-modal') || e.target.classList.contains('auth-modal-overlay')) {
+        const authModal = document.getElementById('auth-modal');
+        if (authModal) authModal.classList.remove('show');
+    }
+
+    // Chuyển chế độ Đăng nhập / Đăng ký
+    if (e.target.closest('#auth-switch-link')) {
+        e.preventDefault();
+        isLoginMode = !isLoginMode;
+        resetAuthForm();
+        updateAuthModalUI();
+    }
+
+    // Ẩn hiện mật khẩu
+    if (e.target.closest('#toggle-password')) {
+        const pwdInput = document.getElementById('auth-password');
+        const eyeOpen = document.getElementById('eye-icon-open');
+        const eyeClosed = document.getElementById('eye-icon-closed');
+        if (pwdInput) {
+            const isPwd = pwdInput.type === 'password';
+            pwdInput.type = isPwd ? 'text' : 'password';
+            if(eyeOpen) eyeOpen.style.display = isPwd ? 'none' : 'block';
+            if(eyeClosed) eyeClosed.style.display = isPwd ? 'block' : 'none';
+        }
+    }
+
+    // Gửi OTP
+    if (e.target.closest('#btn-get-otp')) {
+        handleGetOTP(e.target.closest('#btn-get-otp'));
+    }
+
+    // Submit Đăng nhập/Đăng ký
+    if (e.target.closest('#auth-submit-btn')) {
+        handleSubmitAuth(e.target.closest('#auth-submit-btn'));
+    }
+});
+
+// ==========================================
+// 4. LOGIC GIAO DIỆN AUTH (GIỮ NGUYÊN CỦA KIỆT)
+// ==========================================
+function openAuthModal(isLogin) {
+    const authModal = document.getElementById('auth-modal');
+    if (!authModal) return;
+    authModal.classList.add('show'); // Dùng đúng class .show của Kiệt
+    isLoginMode = isLogin;
+    resetAuthForm();
+    updateAuthModalUI();
+}
+
+function resetAuthForm() {
+    document.getElementById('auth-username').value = '';
+    document.getElementById('auth-password').value = '';
+    const regEmail = document.getElementById('reg-email');
+    if (regEmail) regEmail.value = '';
+    const regOtp = document.getElementById('reg-otp');
+    if (regOtp) regOtp.value = '';
+    
+    const otpMsg = document.getElementById('otp-message');
+    if (otpMsg){
+        otpMsg.innerText = '';
+        otpMsg.style.display = 'none';
+    }
+
+    // Đặt lại icon mắt
+    const pwdInput = document.getElementById('auth-password');
+    const eyeOpen = document.getElementById('eye-icon-open');
+    const eyeClosed = document.getElementById('eye-icon-closed');
+    if (pwdInput) {
+        pwdInput.type = 'password';
+        if(eyeOpen) eyeOpen.style.display = 'block';
+        if(eyeClosed) eyeClosed.style.display = 'none';
+    }
+}
+
+function updateAuthModalUI() {
+    const authTitle = document.getElementById('auth-title');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const authSwitchText = document.getElementById('auth-switch-text');
+    const authSwitchLink = document.getElementById('auth-switch-link');
+    const registerFields = document.getElementById('register-fields');
+    const authMessage = document.getElementById('auth-message');
+    
+    if(authMessage) authMessage.innerText = '';
+    
+    if (isLoginMode) {
+        if(authTitle) authTitle.innerText = 'Đăng nhập';
+        if(authSubmitBtn) authSubmitBtn.innerText = 'Đăng nhập';
+        if(authSwitchText) authSwitchText.innerText = 'Chưa có tài khoản?';
+        if(authSwitchLink) authSwitchLink.innerText = 'Đăng ký ngay';
+        if(registerFields) {
+            registerFields.style.display = 'none'; // Sửa lại cho chắc cú
+            registerFields.classList.remove('show'); 
+        }
+    } else {
+        if(authTitle) authTitle.innerText = 'Đăng ký Tài khoản';
+        if(authSubmitBtn) authSubmitBtn.innerText = 'Đăng ký';
+        if(authSwitchText) authSwitchText.innerText = 'Đã có tài khoản?';
+        if(authSwitchLink) authSwitchLink.innerText = 'Đăng nhập';
+        if(registerFields) {
+            registerFields.style.display = 'block'; // Sửa lại cho chắc cú
+            registerFields.classList.add('show');
+        }
+    }
+}
+
+async function handleGetOTP(btn) {
+    const email = document.getElementById('reg-email').value.trim();
+    const otpMessage = document.getElementById('otp-message');
+    if (otpMessage) { otpMessage.innerText = ''; otpMessage.style.display = 'none'; }
+
+    if (!email) {
+        otpMessage.style.display = 'block';
+        otpMessage.innerText = "Vui lòng nhập email trước khi lấy mã!";
+        otpMessage.style.color = 'var(--primary)';
+        return;
+    }
+
+    btn.innerText = 'Đang gửi...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('http://localhost:3000/api/auth/send-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+            otpMessage.style.display = 'block';
+            otpMessage.innerText = data.message;
+            otpMessage.style.color = '#2ed573'; 
+            let countdown = 60;
+            const timer = setInterval(() => {
+                btn.innerText = `Chờ ${countdown}s`;
+                countdown--;
+                if (countdown < 0) {
+                    clearInterval(timer);
+                    btn.innerText = 'Lấy lại mã';
+                    btn.disabled = false;
+                }
+            }, 1000);
+        } else {
+            otpMessage.style.display = 'block';
+            otpMessage.innerText = data.error;
+            otpMessage.style.color = 'var(--primary)'; 
+            btn.innerText = 'Lấy mã';
+            btn.disabled = false;
+        }
+    } catch (err) {
+        otpMessage.style.display = 'block';
+        otpMessage.innerText = 'Lỗi kết nối máy chủ!';
+        otpMessage.style.color = 'var(--primary)';
+        btn.innerText = 'Lấy mã';
+        btn.disabled = false;
+    }
+}
+
+async function handleSubmitAuth(btn) {
+    const username = document.getElementById('auth-username').value.trim();
+    const password = document.getElementById('auth-password').value.trim();
+    const email = document.getElementById('reg-email')?.value.trim() || ''; 
+    const otp = document.getElementById('reg-otp')?.value.trim() || '';
+    const authMessage = document.getElementById('auth-message');
+
+    if (!username || !password || (!isLoginMode && !email)) {
+        authMessage.innerText = 'Vui lòng điền đầy đủ thông tin!';
+        return;
+    }
+    if (!isLoginMode && !otp) {
+        authMessage.innerText = 'Vui lòng nhập mã OTP xác nhận!';
+        return;
+    }
+
+    const originalBtnText = btn.innerText;
+    btn.innerText = 'Đang xử lý...';
+    btn.disabled = true;
+
+    const endpoint = isLoginMode ? '/api/auth/login' : '/api/auth/register';
+    const bodyData = isLoginMode ? { username, password } : { username, password, email, otp };
+
+    try {
+        const response = await fetch(`http://localhost:3000${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyData)
+        });
+        const data = await response.json();
+
+        if (response.ok) {
+            if (isLoginMode) {
+                // 1. Lưu Access Token (Vào key 'token' cũ để code các file khác không bị lỗi)
+                localStorage.setItem('token', data.accessToken); 
+                
+                // 2. Lưu thêm Refresh Token để dành khi hết hạn
+                localStorage.setItem('refreshToken', data.refreshToken);
+                localStorage.setItem('username', data.username);
+                checkLoginStatus();
+                document.getElementById('auth-modal').classList.remove('show');
+                if (typeof loadSearchHistory === 'function') loadSearchHistory(); 
+            } else {
+                authMessage.innerText = 'Đăng ký thành công! Vui lòng đăng nhập.';
+                authMessage.style.color = '#2ed573'; 
+                setTimeout(() => document.getElementById('auth-switch-link').click(), 1500);
+            }
+        } else {
+            authMessage.innerText = data.error;
+            authMessage.style.color = 'var(--primary)'; 
+        }
+    } catch (error) {
+        authMessage.innerText = 'Lỗi kết nối máy chủ!';
+    } finally {
+        btn.innerText = originalBtnText;
+        btn.disabled = false;
+    }
+}
+
+// ==========================================
+// 5. CÁC HÀM GLOBAL (TOAST, CONFIRM, CHECK LOGIN)
+// ==========================================
+window.checkLoginStatus = function() {
+    const token = localStorage.getItem('token');
+    const username = localStorage.getItem('username');
+    const authButtons = document.getElementById('header-auth-buttons');
+    const userMenu = document.getElementById('header-user-menu');
+    const dropdownUsername = document.getElementById('dropdown-username');
+    const avatarBtn = document.getElementById('user-avatar-btn');
+    
+    if (token && username && authButtons && userMenu) {
+        authButtons.style.display = 'none';
+        userMenu.style.display = 'block';
+        if(dropdownUsername) dropdownUsername.innerText = username;
+        
+        const avatarUrl = localStorage.getItem('avatar');
+        if (avatarUrl && avatarUrl !== 'undefined' && avatarUrl !== 'null') {
+            avatarBtn.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
+        } else {
+            avatarBtn.innerText = username.charAt(0).toUpperCase();
+        }
+    } else if (authButtons && userMenu) {
+        authButtons.style.display = 'flex';
+        userMenu.style.display = 'none';
+    }
+};
+
+window.showToast = function(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    let icon = type === 'error' ? 'fa-circle-xmark' : (type === 'warning' ? 'fa-triangle-exclamation' : 'fa-check-circle');
+    toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3000);
+};
+
+window.showConfirm = function(title, message) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        if (!modal) return resolve(false);
+        document.getElementById('confirm-title').innerText = title || "Xác nhận";
+        document.getElementById('confirm-message').innerText = message || "Bạn có chắc chắn không?";
+        modal.style.display = 'flex';
+        document.getElementById('confirm-ok-btn').onclick = () => { modal.style.display = 'none'; resolve(true); };
+        document.getElementById('confirm-cancel-btn').onclick = () => { modal.style.display = 'none'; resolve(false); };
+    });
+};
+
+window.showPrompt = function(title, message, defaultValue = "") {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('input-modal');
+        const inputField = document.getElementById('custom-prompt-input');
+        if (!modal) return resolve(null);
+        document.getElementById('input-modal-title').innerText = title || "Nhập thông tin";
+        document.getElementById('input-modal-message').innerText = message || "Vui lòng nhập:";
+        inputField.value = defaultValue;
+        modal.style.display = 'flex';
+        inputField.focus();
+        document.getElementById('input-ok-btn').onclick = () => { modal.style.display = 'none'; resolve(inputField.value.trim()); };
+        document.getElementById('input-cancel-btn').onclick = () => { modal.style.display = 'none'; resolve(null); };
+        inputField.onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('input-ok-btn').click(); };
+    });
+};
+
+// ==========================================
+// 6. GOOGLE AUTHENTICATION
+// ==========================================
+window.addEventListener('load', () => { setTimeout(renderGoogleButton, 500); });
+
+async function renderGoogleButton() {
+    try {
+        const configRes = await fetch('http://localhost:3000/api/config');
+        const configData = await configRes.json();
+
+        if (window.google && window.google.accounts) {
+            google.accounts.id.initialize({
+                client_id: configData.googleClientId,
+                callback: handleGoogleLogin
+            });
+            const container = document.getElementById("google-btn-container");
+            if (container) {
+                google.accounts.id.renderButton(container, { theme: "outline", size: "large", type: "standard", shape: "rectangular", text: "signin_with", logo_alignment: "left" });
+            }
+        }
+    } catch (error) { console.error("Lỗi tải Google config:", error); }
+}
+
+async function handleGoogleLogin(response) {
+    try {
+        const res = await fetch('http://localhost:3000/api/auth/google', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credential: response.credential }) 
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            // 1. Lưu Access Token (Vào key 'token' cũ để code các file khác không bị lỗi)
+            localStorage.setItem('token', data.accessToken); 
+            
+            // 2. Lưu thêm Refresh Token để dành khi hết hạn
+            localStorage.setItem('refreshToken', data.refreshToken);
+            localStorage.setItem('username', data.username);
+            if(data.avatar) localStorage.setItem('avatar', data.avatar);
+            window.location.reload(); 
+        } else {
+            showToast('Đăng nhập Google thất bại: ' + data.error, 'error');
+        }
+    } catch (error) { showToast('Lỗi kết nối tới máy chủ', 'error'); }
+}
+
+// =========================================================
+// HÀM FETCH THÔNG MINH (TỰ ĐỘNG REFRESH TOKEN KHI HẾT HẠN)
+// =========================================================
+async function fetchWithAuth(url, options = {}) {
+    // 1. Luôn tự động gắn Access Token vào Header
+    let token = localStorage.getItem('token');
+    
+    if (!options.headers) options.headers = {};
+    if (token) options.headers['Authorization'] = `Bearer ${token}`;
+
+    // 2. Gọi API như bình thường
+    let response = await fetch(url, options);
+
+    // 3. Nếu API báo lỗi 401 (Liên quan đến xác thực)
+    if (response.status === 401) {
+        const errorData = await response.clone().json();
+
+        // 4. KIỂM TRA ĐÚNG MÃ LỖI HẾT HẠN MÀ BACKEND TRẢ VỀ
+        if (errorData.error === "TokenExpired") {
+            const refreshToken = localStorage.getItem('refreshToken');
+            
+            if (refreshToken) {
+                try {
+                    // Lén gọi API cấp lại Token mới
+                    const refreshRes = await fetch('http://localhost:3000/api/auth/refresh-token', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ refreshToken })
+                    });
+
+                    if (refreshRes.ok) {
+                        const newData = await refreshRes.json();
+                        
+                        // Cập nhật Token mới vào kho
+                        localStorage.setItem('token', newData.accessToken);
+                        localStorage.setItem('refreshToken', newData.refreshToken);
+
+                        // Gắn Token mới vào Request ban đầu và GỌI LẠI
+                        options.headers['Authorization'] = `Bearer ${newData.accessToken}`;
+                        return await fetch(url, options); 
+                    }
+                } catch (err) {
+                    console.error("Lỗi khi refresh token:", err);
+                }
+            }
+            
+            // Nếu Refresh Token cũng hết hạn hoặc lỗi -> Xóa sạch và đá ra trang chủ
+            localStorage.clear();
+            window.showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", "warning");
+            setTimeout(() => window.location.href = '../index.html', 1500);
+            return response; 
+        }
+    }
+
+    return response;
+}
+
+// Biến hàm này thành hàm toàn cục để file nào cũng dùng được
+window.fetchWithAuth = fetchWithAuth;

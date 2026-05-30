@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <title>Trang Web Học Tiếng Nhật & AI</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./Global/gloabal.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div id="dictionary-view" class="view-section active">
+                    <div class="dictionary-panel">
+                        <h2 class="section-title"><i class="fa-solid fa-magnifying-glass"></i> Tra cứu từ vựng</h2>
+                        <div class="search-box">
+                            <div class="input-container">
+                                <span class="search-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#747d8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                </span>
+                                <input type="search" class="search-input" placeholder="Nhập từ cần tra cứu..." autocomplete="off">
+                                <span class="clear-btn">✕</span>
+                            </div>
+
+                            <div id="suggest-dropdown" class="suggest-wrapper" style="display: none;">
+                                <div id="suggest-list"></div>
+                            </div>
+                            
+                            <div id="history-dropdown" class="suggest-wrapper" style="display: none;">
+                                <div id="history-list"></div>
+                                <div class="history-footer">
+                                    <a href="./HistoryUI/history.html" class="view-all-link">Xem tất cả lịch sử →</a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="result-card" style="display: none;"></div>
+                    </div>
+                </div>
+                </main>
+        </div>
+    </div>
+
+    <script src="./Global/global-utils.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

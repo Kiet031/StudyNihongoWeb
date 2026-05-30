@@ -1,0 +1,269 @@
+/* =========================================================
+   GIAO DIỆN TRANG LỊCH SỬ TOÀN MÀN HÌNH (GIỐNG MAZII)
+========================================================= */
+.history-page-wrapper {
+    max-width: 600px; 
+    margin: 0 auto;
+    background-color: #ffffff;
+    height: 100vh; /* SỬA Ở ĐÂY: Đổi min-height thành height */
+    overflow: hidden; /* THÊM DÒNG NÀY: Khóa cuộn của trang web ngoài cùng */
+    box-shadow: 0 0 15px rgba(0,0,0,0.05); 
+    display: flex;
+    flex-direction: column;
+}
+
+/* --- Header --- */
+.history-header {
+    flex-shrink: 0; /* THÊM DÒNG NÀY */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f2f6;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.history-back-btn {
+    color: #2f3542;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    padding: 5px;
+    margin-left: -5px;
+}
+
+.history-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: #2f3542;
+    margin: 0;
+    flex: 1;
+    text-align: center;
+}
+
+.history-clear-all {
+    background: none;
+    border: none;
+    color: #1e90ff; /* Màu xanh đặc trưng giống Mazii */
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 5px 0;
+}
+
+.history-clear-all:hover {
+    color: #0984e3;
+    text-decoration: underline;
+}
+
+/* --- Content --- */
+.history-main-content {
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* Dải ngày tháng màu xám */
+.history-date-group {
+    background-color: #f8f9fa;
+    color: #57606f;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 20px;
+    border-bottom: 1px solid #f1f2f6;
+    border-top: 1px solid #f1f2f6;
+}
+
+/* Danh sách từ vựng */
+.history-list-full {
+    display: flex;
+    flex-direction: column;
+}
+
+.history-list-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    background: #ffffff;
+    border-bottom: 1px solid #f1f2f6;
+    transition: background-color 0.2s;
+    cursor: pointer;
+}
+
+.history-list-item:hover {
+    background-color: #f8f9fa;
+}
+
+.history-item-left {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.icon-clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #a4b0be;
+}
+
+.history-word-text {
+    font-size: 16px;
+    color: #2f3542;
+    font-family: 'Noto Sans JP', sans-serif; /* Dùng font chuẩn cho tiếng Nhật */
+}
+
+.history-delete-btn {
+    background: none;
+    border: none;
+    color: #a4b0be;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    padding: 5px 10px;
+    margin-right: -10px;
+    transition: color 0.2s;
+}
+
+.history-delete-btn:hover {
+    color: #ff4757; /* Chuyển màu đỏ khi đưa chuột vào dấu X */
+}
+
+/* =========================================================
+   GIAO DIỆN MODAL XÓA TOÀN BỘ LỊCH SỬ
+========================================================= */
+/* --- Lớp phủ đen mờ --- */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.4);
+    display: none; /* Mặc định ẩn đi */
+    align-items: center;
+    justify-content: center;
+    z-index: 1000; /* Luôn nằm trên cùng */
+    backdrop-filter: blur(2px); /* Làm mờ nhẹ nền đằng sau (tùy chọn) */
+}
+
+/* Hiển thị modal khi được JS gọi */
+.modal-overlay.show {
+    display: flex;
+}
+
+/* --- Khung nội dung Popup --- */
+.custom-modal {
+    background-color: #ffffff;
+    width: 90%;
+    max-width: 340px; /* Khung nhỏ gọn giống app */
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Hiệu ứng nảy lên cho đẹp */
+@keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+.modal-title {
+    margin: 0 0 10px 0;
+    color: #2f3542;
+    font-size: 18px;
+}
+
+.modal-desc {
+    color: #57606f;
+    font-size: 14px;
+    margin-bottom: 20px;
+    line-height: 1.5;
+}
+
+/* --- Khu vực nút bấm --- */
+.modal-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.modal-actions button {
+    flex: 1;
+    padding: 10px 0;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-cancel {
+    background-color: #f1f2f6;
+    color: #2f3542;
+}
+.btn-cancel:hover { background-color: #dfe4ea; }
+
+.btn-danger {
+    background-color: #ff4757;
+    color: white;
+}
+.btn-danger:hover { background-color: #ff6b81; }
+
+
+/* =========================================================
+   TỐI ƯU GIAO DIỆN LỊCH SỬ CHO MÀN HÌNH MÁY TÍNH (PC)
+========================================================= */
+@media (min-width: 768px) {
+    /* 1. Mở rộng khung, bo góc và tạo cảm giác cửa sổ nổi */
+    .history-page-wrapper {
+        max-width: 900px; 
+        margin: 40px auto; 
+        border-radius: 16px; 
+        height: calc(100vh - 80px); /* SỬA Ở ĐÂY: Đổi min-height thành height */
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
+        border: 1px solid #f1f2f6;
+        overflow: hidden;
+    }
+
+    /* 2. Chuyển danh sách thành Lưới (Grid) 2 hoặc 3 cột */
+    .history-list-full {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); /* Tự động chia cột, mỗi cột tối thiểu 300px */
+        gap: 15px; /* Khoảng cách giữa các thẻ */
+        padding: 10px 20px 30px 20px;
+    }
+
+    /* 3. Tùy chỉnh Tiêu đề ngày tháng (Chiếm trọn 1 hàng ngang) */
+    .history-date-group {
+        grid-column: 1 / -1; /* Ép nó kéo dài từ đầu đến cuối lưới */
+        background: none;
+        border: none;
+        font-size: 16px;
+        font-weight: 600;
+        color: #2f3542;
+        border-bottom: 2px solid #f1f2f6;
+    }
+
+    /* 4. Biến mỗi dòng thành một chiếc Thẻ (Card) */
+    .history-list-item {
+        border: 1px solid #e1e5ee;
+        border-radius: 10px;
+        padding: 12px 18px;
+        transition: all 0.25s ease;
+    }
+
+    /* 5. Hiệu ứng khi di chuột (Hover) */
+    .history-list-item:hover {
+        transform: translateY(-4px); /* Hơi nảy lên trên */
+        box-shadow: 0 8px 20px rgba(0,0,0,0.06); /* Đổ bóng khi nảy */
+        border-color: #1e90ff; /* Đổi viền sang màu xanh */
+        background-color: #ffffff; /* Giữ nền trắng */
+    }
+}

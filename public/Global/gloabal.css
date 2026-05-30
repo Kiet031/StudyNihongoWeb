@@ -1,0 +1,277 @@
+/* =========================================================
+   GLOBAL.CSS - CSS DÙNG CHUNG CHO TOÀN TRANG WEB
+   1. VARIABLES & BASE (Biến màu và Cài đặt gốc)
+   2. SCROLLBAR (Thanh cuộn dùng chung)
+   3. LAYOUT & TOP HEADER (Bố cục chính và Điều hướng trên)
+   4. SIDEBAR & MENU (Menu trượt ngang)
+   5. AUTH MODAL (Cửa sổ Đăng nhập/Đăng ký)
+   6. POPUPS (Toast, Confirm, Prompt do JS sinh ra)
+   7. RESPONSIVE GLOBAL (Tùy chỉnh Mobile dùng chung)
+========================================================= */
+
+/* =========================================================
+   1. VARIABLES & BASE
+========================================================= */
+:root {
+    --primary: #ff4757;
+    --primary-hover: #ff6b81;
+    --bg-color: #f1f2f6;
+    --panel-bg: #ffffff;
+    --text-main: #2f3542;
+    --text-muted: #747d8c;
+    --border-color: #dfe4ea;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    margin: 0;
+    background-color: var(--bg-color);
+    height: 100vh;
+    color: var(--text-main);
+    overflow: hidden;
+}
+
+/* Ép tất cả các ô nhập liệu và nút bấm phải dùng chung font với Body (chứa Noto Sans JP) */
+input, button, textarea, select {
+    font-family: inherit;
+}
+
+/* TỐI ƯU HIỂN THỊ TIẾNG NHẬT (KANJI): Chống nét chữ bị biến dạng thành tiếng Trung */
+[lang="ja"], .kanji-text {
+    font-family: 'Noto Sans JP', "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* =========================================================
+   2. SCROLLBAR
+========================================================= */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #ced6e0; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #a4b0be; }
+
+/* =========================================================
+   3. LAYOUT & TOP HEADER
+========================================================= */
+.app-layout {
+    display: flex; flex-direction: column; height: 100vh; width: 100%; overflow: hidden;
+}
+
+.main-body { display: flex; flex: 1; position: relative; overflow: hidden; }
+.main-content { flex: 1; overflow-y: auto; background-color: var(--bg-color); }
+
+.view-section { display: none; height: 100%; animation: fadeIn 0.3s ease; }
+.view-section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Header */
+.top-header {
+    height: 60px; background-color: var(--panel-bg); border-bottom: 1px solid var(--border-color);
+    display: flex; justify-content: space-between; align-items: center; padding: 0 20px; z-index: 200;
+}
+
+.header-left, .header-right { display: flex; align-items: center; gap: 15px; }
+#header-auth-buttons { display: flex; gap: 10px; }
+
+.icon-btn {
+    background: none; border: none; cursor: pointer; color: var(--text-main);
+    display: flex; align-items: center; justify-content: center; padding: 5px;
+}
+.icon-btn:hover { color: var(--primary); }
+
+.brand { font-size: 20px; font-weight: bold; color: var(--primary); }
+
+/* Buttons */
+.btn-outline { 
+    background: white; border: 1px solid var(--primary); color: var(--primary); 
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s ease;
+}
+.btn-fill { 
+    background: var(--primary); border: 1px solid var(--primary); color: white; 
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.2s ease;
+}
+.btn-outline:hover { background-color: rgba(255, 71, 87, 0.08); }
+.btn-fill:hover {
+    background-color: var(--primary-hover); border-color: var(--primary-hover);
+    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.25); transform: translateY(-1px);
+}
+.btn-outline:active, .btn-fill:active { transform: scale(0.96); box-shadow: none; }
+
+/* User Dropdown */
+#header-user-menu { position: relative; }
+.user-avatar-btn {
+    width: 36px; height: 36px; background-color: #ff6b81; color: white; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; user-select: none;
+}
+.user-dropdown {
+    position: absolute; top: 120%; right: 0; background: white; width: 200px; border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); border: 1px solid var(--border-color); display: none; flex-direction: column; overflow: hidden; z-index: 300;
+}
+.user-dropdown.show { display: flex; }
+.dropdown-info { padding: 15px; display: flex; flex-direction: column; }
+.dropdown-item {
+    padding: 12px 15px; background: none; border: none; text-align: left; cursor: pointer; font-size: 14px; font-family: inherit; color: var(--text-main);
+}
+.dropdown-item:hover { background-color: #f1f2f6; }
+.text-danger { color: var(--primary); }
+
+/* =========================================================
+   4. SIDEBAR & MENU TRƯỢT
+========================================================= */
+.sidebar {
+    position: absolute; left: -260px; top: 0; height: 100%; width: 260px; background-color: var(--panel-bg);
+    border-right: 1px solid var(--border-color); transition: left 0.3s ease; z-index: 100; display: flex; flex-direction: column;
+}
+.sidebar.show { left: 0; }
+
+.sidebar-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.4);
+    z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.sidebar-overlay.show { opacity: 1; pointer-events: auto; }
+
+.sidebar-nav { padding: 20px 15px; display: flex; flex-direction: column; gap: 10px; }
+.nav-item {
+    display: flex; align-items: center; padding: 15px 20px; background: transparent; border: none; border-radius: 12px;
+    color: var(--text-muted); font-size: 16px; font-weight: 500; cursor: pointer; transition: all 0.2s ease; text-align: left; font-family: inherit;
+}
+.nav-item:hover { background-color: var(--bg-color); color: var(--text-main); }
+.nav-item.active { background-color: rgba(255, 71, 87, 0.1); color: var(--primary); font-weight: 600; }
+.nav-icon { margin-right: 12px; font-size: 20px; }
+
+/* =========================================================
+   DROPDOWN MENU SIDEBAR (GÓC ÔN LUYỆN)
+========================================================= */
+/* Container chứa cả mục cha và các mục con */
+.nav-group {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden; /* Cực kỳ quan trọng: Giấu đi phần menu con khi bị thu gọn */
+}
+
+/* Mục cha (Góc Ôn Luyện) */
+.nav-parent {
+    margin-bottom: 0;
+    justify-content: flex-start;
+}
+
+/* Mũi tên chỉ xuống */
+.nav-chevron {
+    margin-left: auto; /* Đẩy mũi tên sát lề phải */
+    font-size: 12px;
+    transition: transform 0.3s ease;
+}
+
+/* Container chứa các mục con (Thẻ Ghi Nhớ, Ghép Thẻ) */
+.nav-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-left: 15px; /* Thụt lề vào trong cho các mục con */
+    max-height: 0;      /* Mặc định chiều cao = 0 (ẩn đi) */
+    opacity: 0;         /* Mặc định mờ đi */
+    overflow: hidden;   /* Đảm bảo không bị lòi ra ngoài */
+    transition: all 0.3s ease; /* Hiệu ứng mượt mà khi xổ xuống */
+}
+
+/* Thiết kế riêng cho các mục con (nhỏ hơn mục cha một chút) */
+.sub-item {
+    padding: 10px 15px;
+    font-size: 15px;
+}
+
+/* HIỆU ỨNG HIỆN RA: CHỈ khi di chuột vào nhóm (hover) */
+.nav-group:hover .nav-submenu {
+    max-height: 200px; /* Mở rộng chiều cao đủ để chứa các mục con */
+    opacity: 1;        /* Hiện rõ lên */
+    margin-top: 5px;
+}
+
+/* CHỈ xoay mũi tên 180 độ khi mở menu (hover) */
+.nav-group:hover .nav-chevron {
+    transform: rotate(180deg);
+}
+
+/* Vẫn giữ màu tím nổi bật cho chữ "Góc Ôn Luyện" nếu bạn đang học ở trong đó */
+.nav-group.active-group .nav-parent {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+/* =========================================================
+   5. AUTH MODAL (FORM ĐĂNG NHẬP/ĐĂNG KÝ)
+========================================================= */
+.auth-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5);
+    z-index: 999; display: none; justify-content: center; align-items: center;
+}
+.auth-modal-overlay.show { display: flex; }
+
+.auth-box {
+    background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    width: 100%; max-width: 400px; position: relative; animation: fadeIn 0.3s ease;
+}
+.close-modal { position: absolute; top: 15px; right: 20px; font-size: 20px; cursor: pointer; color: #a4b0be; }
+.close-modal:hover { color: var(--primary); }
+.auth-box h2 { text-align: center; margin-top: 0; margin-bottom: 30px; color: var(--text-main); }
+
+.auth-input {
+    width: 100%; padding: 14px 20px; margin-bottom: 15px; border: 2px solid var(--border-color); border-radius: 12px;
+    font-size: 15px; outline: none; transition: border-color 0.2s; font-family: inherit;
+}
+.auth-input:focus { border-color: var(--primary); }
+
+.auth-btn {
+    width: 100%; padding: 14px; background-color: var(--primary); color: white; border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: background-color 0.2s;
+}
+.auth-btn:hover { background-color: var(--primary-hover); }
+
+.auth-switch { text-align: center; margin-top: 20px; font-size: 14px; color: var(--text-muted); }
+.auth-switch a { color: var(--primary); text-decoration: none; font-weight: 600; }
+
+#register-fields { max-height: 0; opacity: 0; overflow: hidden; transition: all 0.4s ease-in-out; pointer-events: none; }
+#register-fields.show { max-height: 200px; opacity: 1; margin-top: 15px; pointer-events: auto; }
+
+/* =========================================================
+   6. POPUPS (Toast, Confirm Modal) - Do Utils sinh ra
+========================================================= */
+.toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+.toast {
+    background: #ffffff; color: #2d3436; padding: 12px 24px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 12px; border-left: 4px solid #6c5ce7; font-weight: 500; min-width: 250px;
+    animation: slideInRight 0.3s ease, fadeOut 0.5s ease 2.5s forwards;
+}
+.toast.success { border-left-color: #1dd1a1; }
+.toast.error { border-left-color: #eb4d4b; }
+.toast.warning { border-left-color: #ff9f43; }
+.toast i { font-size: 18px; }
+.toast.success i { color: #1dd1a1; }
+.toast.error i { color: #eb4d4b; }
+
+@keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { to { opacity: 0; transform: translateY(-20px); } }
+
+.confirm-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 10000; animation: fadeIn 0.2s ease;
+}
+.confirm-box { background: #fff; width: 90%; max-width: 400px; padding: 30px; border-radius: 16px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+.confirm-icon { font-size: 50px; color: #ff9f43; margin-bottom: 15px; }
+.confirm-box h3 { margin: 0 0 10px 0; color: #2d3436; font-size: 20px; }
+.confirm-box p { margin: 0 0 25px 0; color: #636e72; line-height: 1.5; }
+.confirm-buttons { display: flex; gap: 12px; justify-content: center; }
+.btn-cancel { background: #f1f2f6; color: #2d3436; border: none; padding: 10px 25px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.btn-cancel:hover { background: #dfe4ea; }
+.btn-ok { background: #eb4d4b; color: #fff; border: none; padding: 10px 25px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+/* =========================================================
+   7. RESPONSIVE GLOBAL
+========================================================= */
+@media screen and (max-width: 768px) {
+    .header-left .brand { display: none; }
+    .auth-box { width: 90%; padding: 30px 20px; }
+}
