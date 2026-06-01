@@ -6,6 +6,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // TẠO BỘ NHỚ LƯU TRỮ LỊCH SỬ CHAT (Mới thêm)
     let conversationHistory = [];
 
+    // KIỂM TRA ĐĂNG NHẬP GUEST CHO AI CHAT
+    if (!localStorage.getItem('token')) {
+        if (chatInput) {
+            chatInput.disabled = true;
+            chatInput.placeholder = "Vui lòng đăng nhập để trò chuyện cùng AI Sensei...";
+        }
+        if (sendBtn) {
+            sendBtn.disabled = true;
+        }
+
+        const aiPanel = document.querySelector('.ai-panel');
+        if (aiPanel) {
+            aiPanel.addEventListener('click', (e) => {
+                e.stopPropagation();
+                window.showAuthRedirectModal("Vui lòng đăng nhập để sử dụng tính năng trợ lý ảo AI Sensei!");
+            }, true); // Dùng capturing phase để bắt mọi click tương tác kể cả phần tử bị disable
+        }
+    }
+
     // Hàm tự động cuộn xuống tin nhắn mới nhất
     function scrollToBottom() {
         chatBox.scrollTop = chatBox.scrollHeight;

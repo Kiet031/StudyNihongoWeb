@@ -1,29 +1,55 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Sensei - Flashcard 3D</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
-    
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
-    
-    <link rel="stylesheet" href="../Global/gloabal.css"> 
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="flashcard.css">
+    <link rel="stylesheet" href="learn.css">
 </head>
+
 <body>
     <div class="app-layout">
         <div class="main-body">
             <main class="main-content" style="padding: 20px; overflow-y: auto;">
-                
+
                 <div class="my-sets-section" id="my-sets-section">
-                    <h3>📚 Các bộ thẻ của tôi</h3>
-                    <div id="sets-container" class="sets-grid">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                        <h3 style="margin: 0;">📚 Các bộ thẻ của tôi</h3>
+                        <a href="creator.html" class="primary-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #6c5ce7; border-radius: 8px; padding: 10px 20px;">
+                            <i class="fa-solid fa-plus"></i> Tạo Học Phần Mới
+                        </a>
+                    </div>
+                    <!-- THANH CÔNG CỤ TÌM KIẾM VÀ SẮP XẾP -->
+                    <div class="sets-toolbar" id="sets-toolbar">
+                        <div class="search-wrap">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="search-sets-input" placeholder="Tìm kiếm bộ thẻ...">
+                        </div>
+                        <div class="sort-wrap">
+                            <i class="fa-solid fa-arrow-down-wide-short"></i>
+                            <select id="sort-sets-select">
+                                <option value="newest">Mới nhất</option>
+                                <option value="oldest">Cũ nhất</option>
+                                <option value="title-asc">Tiêu đề (A-Z)</option>
+                                <option value="title-desc">Tiêu đề (Z-A)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="sets-container" class="sets-list">
                         <p style="color: #636e72;">Đang tải danh sách...</p>
                     </div>
                 </div>
@@ -31,7 +57,8 @@
                     <div class="edit-header-bar">
                         <div style="flex: 1;">
                             <h3 style="margin: 0 0 10px 0;">Sửa bộ thẻ</h3>
-                            <input type="text" id="edit-set-title" class="auth-input edit-title-input" placeholder="Nhập tiêu đề bộ thẻ (VD: Từ vựng N4)...">
+                            <input type="text" id="edit-set-title" class="auth-input edit-title-input"
+                                placeholder="Nhập tiêu đề bộ thẻ (VD: Từ vựng N4)...">
                         </div>
                         <div class="edit-actions">
                             <button id="btn-cancel-edit" class="btn-outline">Hủy</button>
@@ -40,60 +67,48 @@
                     </div>
 
                     <div id="edit-card-list" class="edit-card-list">
-                        </div>
+                    </div>
 
                     <div class="edit-add-buttons">
                         <button id="btn-add-blank-card" class="btn-add-card">
                             <i class="fa-solid fa-plus"></i> Thêm thẻ mới
                         </button>
-                        
+
                         <input type="file" id="edit-excel-input" accept=".xlsx, .xls, .csv" hidden>
-                        <button class="btn-add-card" style="background: #eef6ff; color: #0984e3; border-color: #0984e3;" onclick="document.getElementById('edit-excel-input').click()">
+                        <button class="btn-add-card" style="background: #eef6ff; color: #0984e3; border-color: #0984e3;"
+                            onclick="document.getElementById('edit-excel-input').click()">
                             <i class="fa-solid fa-file-excel"></i> Nhập thêm từ Excel
                         </button>
                     </div>
                 </div>
 
-                <div class="import-section" id="import-section">
-                    <h3>📥 Tạo Flashcard từ file Excel/CSV</h3>
-                    <div class="file-upload-container">
-                        <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" hidden>
-                        <label for="excel-file-input" class="file-upload-label">
-                            <div class="upload-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-                            <div class="upload-text">
-                                <strong>Nhấn để tải file</strong> hoặc kéo thả vào đây
-                                <span>Hỗ trợ: .xlsx, .xls, .csv</span>
-                            </div>
-                            <div id="file-name-display" class="file-name-info">Chưa có file nào được chọn</div>
-                        </label>
-                    </div>
-
-                    <div id="column-mapping-area" class="mapping-area" style="display: none;">
-                        <p><strong>Ghép cột dữ liệu tương ứng:</strong></p>
-                        <div class="mapping-controls">
-                            <div class="mapping-group">
-                                <label>Mặt trước:</label>
-                                <div id="front-checkboxes" class="checkbox-list"></div>
-                            </div>
-                            <div class="mapping-group">
-                                <label>Mặt sau:</label>
-                                <div id="back-checkboxes" class="checkbox-list"></div>
-                            </div>
-                        </div>
-                        <button id="generate-cards-btn" class="primary-btn">✨ Tạo Flashcard ngay</button>
-                    </div>
-                </div>
-
                 <div class="qz-wrapper" id="flashcard-wrapper" style="display: none;">
+                    <!-- THANH QUAY LẠI BẢNG ĐIỀU KHIỂN -->
+                    <div class="study-back-bar" id="study-back-bar">
+                        <button id="btn-back-to-dashboard" class="btn-back">
+                            <i class="fa-solid fa-arrow-left"></i> Quay lại Bảng điều khiển
+                        </button>
+                    </div>
+
+                    <!-- TABS CHỌN CHẾ ĐỘ ÔN TẬP -->
+                    <div class="qz-modes-tabs">
+                        <button class="qz-mode-tab active" id="tab-flashcard"><i class="fa-solid fa-sticky-note"></i>
+                            Thẻ ghi nhớ</button>
+                        <button class="qz-mode-tab" id="tab-learn"><i class="fa-solid fa-graduation-cap"></i> Học thông
+                            minh</button>
+                    </div>
+
                     <div class="qz-header">
                         <div class="qz-title"><span class="icon">🟦</span> Thẻ ghi nhớ</div>
                         <div class="qz-progress-text">
                             <span id="fc-current-index">1</span> / <span id="fc-total">10</span>
                             <div class="qz-deck-name" id="qz-deck-name">Đang tải...</div>
                         </div>
-                        
-                        <div class="qz-options dropdown-container" style="display: flex; align-items: center; gap: 10px;">
-                            <select id="fc-filter-select" class="auth-input" style="margin: 0; padding: 6px 10px; width: auto; border-radius: 8px; font-size: 13px; cursor: pointer;">
+
+                        <div class="qz-options dropdown-container"
+                            style="display: flex; align-items: center; gap: 5px;">
+                            <select id="fc-filter-select" class="auth-input"
+                                style="margin: 0; padding: 6px 10px; width: auto; border-radius: 8px; font-size: 13px; cursor: pointer;">
                                 <option value="all">Tất cả thẻ</option>
                                 <option value="learning">Đang học</option>
                                 <option value="known">Đã biết</option>
@@ -101,13 +116,17 @@
                             </select>
 
                             <button class="icon-btn" id="deck-settings-btn"><i class="fa-solid fa-gear"></i></button>
-                            
+
                             <div class="deck-dropdown-menu" id="deck-dropdown-menu">
-                                <button class="deck-dropdown-item" id="btn-edit-deck"><i class="fa-solid fa-pen"></i> Sửa</button>
-                                <button class="deck-dropdown-item" id="btn-duplicate-deck"><i class="fa-solid fa-copy"></i> Tạo một bản sao</button>
-                                <button class="dropdown-item" id="btn-reset-progress"><i class="fa-solid fa-rotate-right"></i> Đặt lại tiến độ</button>
+                                <button class="deck-dropdown-item" id="btn-edit-deck"><i class="fa-solid fa-pen"></i>
+                                    Sửa</button>
+                                <button class="deck-dropdown-item" id="btn-duplicate-deck"><i
+                                        class="fa-solid fa-copy"></i> Tạo một bản sao</button>
+                                <button class="dropdown-item" id="btn-reset-progress"><i
+                                        class="fa-solid fa-rotate-right"></i> Đặt lại tiến độ</button>
                                 <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 4px 0;">
-                                <button class="deck-dropdown-item text-danger" id="btn-delete-deck"><i class="fa-solid fa-trash-can"></i> Xóa bộ thẻ</button>
+                                <button class="deck-dropdown-item text-danger" id="btn-delete-deck"><i
+                                        class="fa-solid fa-trash-can"></i> Xóa bộ thẻ</button>
                             </div>
                         </div>
                     </div>
@@ -125,25 +144,27 @@
 
                     <div class="fc-scene">
                         <div class="fc-swipe-overlay" id="fc-swipe-overlay"></div>
-                        
+
                         <div class="fc-card" id="flashcard">
                             <div class="fc-face fc-front">
-                                <div class="fc-hint-icon">💡 Hiển thị gợi ý</div>
-                                <button class="fc-star-btn" title="Đánh dấu sao"><i class="fa-regular fa-star"></i></button>
-                                
+                                <div class="fc-hint-icon">💡 <span class="hide-mobile-text">Hiển thị gợi ý</span></div>
+                                <button class="fc-star-btn" title="Đánh dấu sao"><i
+                                        class="fa-regular fa-star"></i></button>
+
                                 <div class="fc-content" id="fc-word-front">👋 Chào mừng</div>
                             </div>
-                            
+
                             <div class="fc-face fc-back">
-                                <button class="fc-star-btn" title="Đánh dấu sao"><i class="fa-regular fa-star"></i></button>
-                                
+                                <button class="fc-star-btn" title="Đánh dấu sao"><i
+                                        class="fa-regular fa-star"></i></button>
+
                                 <div class="fc-content">
                                     <p class="fc-reading" id="fc-reading-back"></p>
                                     <h3 class="fc-meaning" id="fc-meaning-back">Đang tải dữ liệu...</h3>
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="qz-shortcut-bar">
                             ⌨️ Phím tắt &nbsp;&nbsp; Nhấn <span>phím cách</span> hoặc nhấp vào thẻ để lật
                         </div>
@@ -151,20 +172,42 @@
 
                     <div class="qz-controls">
                         <div class="qz-toggle">
-                            Theo dõi tiến độ <label class="switch"><input type="checkbox" checked><span class="slider"></span></label>
+                            Theo dõi tiến độ <label class="switch"><input type="checkbox" checked><span
+                                    class="slider"></span></label>
                         </div>
-                        
+
                         <div class="qz-action-buttons">
-                            <button class="qz-btn qz-btn-wrong" id="fc-prev-btn" title="Phím tắt: Mũi tên trái">✕</button>
-                            <button class="qz-btn qz-btn-correct" id="fc-next-btn" title="Phím tắt: Mũi tên phải">✓</button>
+                            <button class="qz-btn qz-btn-wrong" id="fc-prev-btn"
+                                title="Phím tắt: Mũi tên trái">✕</button>
+                            <button class="qz-btn qz-btn-correct" id="fc-next-btn"
+                                title="Phím tắt: Mũi tên phải">✓</button>
                         </div>
-                        
+
                         <div class="qz-extra-tools">
                             <button class="icon-btn" id="fc-undo-btn" title="Hoàn tác thẻ trước (Phím: Backspace)">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #6c5ce7;">
-                                    <path d="M3 10h10a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5H3m0-12l4-4m-4 4l4 4"/>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"
+                                    style="color: #6c5ce7;">
+                                    <path d="M3 10h10a5 5 0 0 1 5 5v2a5 5 0 0 1-5 5H3m0-12l4-4m-4 4l4 4" />
                                 </svg>
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- CHẾ ĐỘ HỌC THÔNG MINH (MÀU TỐI CAO CẤP) -->
+                    <div class="learn-wrapper" id="learn-wrapper" style="display: none;">
+                        <!-- THANH TIẾN TRÌNH PHÂN ĐOẠN -->
+                        <div class="learn-progress-container">
+                            <div class="learn-progress-circle left" id="learn-progress-left">0</div>
+                            <div class="learn-progress-segments" id="learn-progress-segments">
+                                <!-- Render động các đoạn thanh tiến trình và flame streak từ JS -->
+                            </div>
+                            <div class="learn-progress-circle right" id="learn-progress-right">60</div>
+                        </div>
+
+                        <!-- KHUNG BÀI TẬP / HỌC CHÍNH -->
+                        <div class="learn-card" id="learn-card">
+                            <!-- Nạp động câu hỏi trắc nghiệm hoặc tự luận từ learn.js -->
                         </div>
                     </div>
                 </div>
@@ -172,7 +215,28 @@
         </div>
     </div>
 
+
+    <!-- BOTTOM SHEET CHO DI ĐỘNG -->
+    <div id="mobile-bottom-sheet" class="mobile-bottom-sheet">
+        <div class="sheet-overlay" id="sheet-overlay"></div>
+        <div class="sheet-content">
+            <div class="sheet-header">
+                <div class="sheet-drag-handle"></div>
+                <h3 id="sheet-deck-title">Tên Bộ Thẻ</h3>
+            </div>
+            <div class="sheet-body">
+                <button class="sheet-opt-btn opt-view"><i class="fa-solid fa-eye"></i> Xem bài học</button>
+                <button class="sheet-opt-btn opt-edit"><i class="fa-solid fa-pen-to-square"></i> Sửa bộ thẻ</button>
+                <button class="sheet-opt-btn opt-delete text-danger"><i class="fa-solid fa-trash-can"></i> Xóa bộ thẻ</button>
+                <button class="sheet-opt-btn opt-cancel" id="btn-close-sheet">Hủy</button>
+            </div>
+        </div>
+    </div>
+
     <script src="../Global/global-utils.js"></script>
     <script src="flashcard.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="learn.js"></script>
 </body>
+
 </html>

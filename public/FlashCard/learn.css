@@ -1,0 +1,1129 @@
+/* =========================================================
+   QUIZLET SMART LEARN MODE - PREMIUM DARK THEME
+   Integrated with CSS Variables for Easy Customization
+========================================================= */
+
+:root {
+    --learn-bg: #0a091e;
+    /* Very dark blue-purple outside background */
+    --learn-card-bg: #2e3856;
+    /* Gray-blue rounded container background */
+    --learn-border: #3f476a;
+    /* Standard border color for interactive elements */
+    --learn-border-hover: #74b9ff;
+    /* Border glow color on hover */
+    --learn-accent: #6c5ce7;
+    /* Purple primary brand color */
+    --learn-accent-glow: rgba(108, 92, 231, 0.4);
+    --learn-text-primary: #ffffff;
+    --learn-text-secondary: #a5a9c0;
+    /* Muted gray text color */
+    --learn-text-purple: #c0bbfd;
+    /* Light purple for choice numbering */
+    --learn-success: #1dd1a1;
+    /* Success green color */
+    --learn-success-glow: rgba(29, 209, 161, 0.3);
+    --learn-danger: #ff4757;
+    /* Error red color */
+    --learn-danger-glow: rgba(255, 71, 87, 0.3);
+    --learn-key-bg: #3a3f64;
+    /* Character pad key background */
+    --learn-key-hover: #4e5585;
+    /* Character pad key hover background */
+    --learn-progress-empty: #22263d;
+    /* Empty progress bar segments */
+    --learn-progress-fill: #f1c40f;
+    /* Glowing yellow/orange progress fill */
+    --learn-streak-bg: #e67e22;
+    /* Streak fire badge background */
+}
+
+/* Base Wrapper for Learn View */
+.learn-wrapper {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto 15px auto;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    font-family: 'Inter', 'Noto Sans JP', -apple-system, sans-serif;
+    color: var(--learn-text-primary);
+    box-sizing: border-box;
+}
+
+/* --- SEGMENTED PROGRESS BAR SYSTEM --- */
+.learn-progress-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    width: 100%;
+    margin-bottom: 5px;
+    position: relative;
+}
+
+.learn-progress-circle {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    z-index: 5;
+    flex-shrink: 0;
+}
+
+.learn-progress-circle.left {
+    background-color: var(--learn-success);
+    color: #0b0a26;
+}
+
+.learn-progress-circle.right {
+    background-color: var(--learn-border);
+    color: var(--learn-text-primary);
+}
+
+.learn-progress-segments {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    height: 16px;
+    align-items: center;
+    position: relative;
+}
+
+.learn-progress-segment {
+    flex: 1;
+    height: 10px;
+    background-color: var(--learn-progress-empty);
+    border-radius: 5px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.learn-progress-fill-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffd32a, var(--learn-progress-fill));
+    border-radius: 5px;
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 0 8px var(--learn-progress-fill);
+}
+
+/* STREAK FLAME BADGE */
+.learn-streak-flame {
+    position: absolute;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: linear-gradient(135deg, #ff9f43, #ff4757);
+    box-shadow: 0 0 12px rgba(255, 71, 87, 0.8), 0 0 20px rgba(255, 159, 67, 0.4);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s ease;
+    cursor: default;
+    z-index: 10;
+    transform: translate(-50%, -10%);
+    animation: firePulse 1.5s infinite alternate;
+}
+
+.learn-streak-flame::before {
+    content: "🔥";
+    position: absolute;
+    top: -12px;
+    font-size: 14px;
+}
+
+.learn-streak-flame-count {
+    margin-top: 6px;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+@keyframes firePulse {
+    0% {
+        transform: translate(-50%, -10%) scale(1);
+    }
+
+    100% {
+        transform: translate(-50%, -15%) scale(1.1);
+        box-shadow: 0 0 16px rgba(255, 71, 87, 0.9), 0 0 24px rgba(255, 159, 67, 0.6);
+    }
+}
+
+/* --- STUDY CARD CONTAINER --- */
+.learn-card {
+    background-color: var(--learn-card-bg);
+    border-radius: 16px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--learn-border);
+    position: relative;
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Header: Question/Definition display */
+.learn-question-header {
+    margin-bottom: 25px;
+}
+
+.learn-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--learn-text-secondary);
+    margin-bottom: 12px;
+}
+
+.learn-question-text {
+    font-size: clamp(18px, 4vw, 26px);
+    line-height: 1.4;
+    color: var(--learn-text-primary);
+    font-weight: 500;
+    margin: 0;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* --- MODE A: MULTIPLE CHOICE --- */
+.learn-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.learn-option-btn {
+    background-color: #21263d;
+    border: 2px solid var(--learn-border);
+    border-radius: 12px;
+    padding: 22px 25px;
+    font-size: 18px;
+    text-align: left;
+    color: var(--learn-text-primary);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+    display: flex;
+    align-items: center;
+    position: relative;
+    outline: none;
+}
+
+.learn-option-btn:hover {
+    border-color: var(--learn-border-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    background-color: #262c47;
+}
+
+.learn-option-btn:active {
+    transform: translateY(0);
+}
+
+.learn-option-number {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--learn-text-purple);
+    border: 1.5px solid var(--learn-border);
+    border-radius: 6px;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+}
+
+.learn-option-btn:hover .learn-option-number {
+    border-color: var(--learn-border-hover);
+    color: #ffffff;
+    background-color: var(--learn-accent);
+}
+
+.learn-option-text {
+    font-weight: 500;
+    font-size: clamp(14px, 3vw, 19px);
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* Success & Error button styles */
+.learn-option-btn.correct {
+    background-color: var(--learn-success) !important;
+    border-color: var(--learn-success) !important;
+    color: #0b0a26 !important;
+    box-shadow: 0 0 15px var(--learn-success-glow);
+}
+
+.learn-option-btn.correct .learn-option-number {
+    border-color: #0b0a26 !important;
+    color: #0b0a26 !important;
+    background-color: transparent !important;
+}
+
+.learn-option-btn.wrong {
+    background-color: var(--learn-danger) !important;
+    border-color: var(--learn-danger) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 15px var(--learn-danger-glow);
+}
+
+.learn-option-btn.wrong .learn-option-number {
+    border-color: #ffffff !important;
+    color: #ffffff !important;
+    background-color: transparent !important;
+}
+
+/* --- MODE B: WRITING & CHARACTER PAD --- */
+.learn-write-area {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Character Pad */
+.learn-char-pad {
+    background-color: #1e223a;
+    border: 1px solid var(--learn-border);
+    border-radius: 12px;
+    padding: 15px;
+    max-height: 160px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+    gap: 8px;
+    justify-items: center;
+}
+
+.learn-char-key {
+    width: 40px;
+    height: 40px;
+    background-color: var(--learn-key-bg);
+    border: 1.5px solid var(--learn-border);
+    border-radius: 8px;
+    color: var(--learn-text-primary);
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.learn-char-key:hover {
+    background-color: var(--learn-key-hover);
+    border-color: var(--learn-border-hover);
+    transform: scale(1.05);
+}
+
+.learn-char-key:active {
+    transform: scale(0.95);
+}
+
+/* Scrollbar Customization for character pad */
+.learn-char-pad::-webkit-scrollbar {
+    width: 8px;
+}
+
+.learn-char-pad::-webkit-scrollbar-track {
+    background: #1e223a;
+    border-radius: 0 12px 12px 0;
+}
+
+.learn-char-pad::-webkit-scrollbar-thumb {
+    background: var(--learn-border);
+    border-radius: 4px;
+}
+
+.learn-char-pad::-webkit-scrollbar-thumb:hover {
+    background: var(--learn-key-hover);
+}
+
+/* Input Area styling */
+.learn-input-container {
+    position: relative;
+    width: 100%;
+}
+
+.learn-input {
+    width: 100%;
+    background-color: #1e223a;
+    border: 2px solid var(--learn-border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 18px;
+    color: var(--learn-text-primary);
+    outline: none;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.learn-input:focus {
+    border-color: var(--learn-accent);
+    box-shadow: 0 0 12px var(--learn-accent-glow);
+}
+
+.learn-input::placeholder {
+    color: #555b7c;
+}
+
+/* --- FOOTER ACTION ACTIONS --- */
+.learn-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 5px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 20px;
+}
+
+.learn-footer-left {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.learn-footer-right {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+/* Action Links & Buttons */
+.learn-action-link {
+    color: var(--learn-accent);
+    background: none;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.learn-action-link:hover {
+    color: #8e94f2;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.learn-flag-btn {
+    background: none;
+    border: none;
+    color: var(--learn-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.learn-flag-btn:hover {
+    color: #ff4757;
+    background-color: rgba(255, 71, 87, 0.1);
+}
+
+.learn-submit-btn {
+    background-color: var(--learn-accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.learn-submit-btn:hover {
+    background-color: #5a4bce;
+    transform: translateY(-1px);
+}
+
+.learn-submit-btn:disabled {
+    background-color: var(--learn-border);
+    color: var(--learn-text-secondary);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* --- SMART CORRECTION OVERLAY / VIEW --- */
+.learn-correction-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    animation: slideIn 0.3s ease;
+}
+
+.learn-correction-title {
+    font-size: 22px;
+    color: var(--learn-danger);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+.learn-correction-comparison {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    background-color: #1e223a;
+    border-radius: 12px;
+    padding: 20px;
+    border-left: 4px solid var(--learn-danger);
+}
+
+.learn-correction-row {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.learn-correction-row .comp-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.learn-correction-row.user-wrong .comp-label {
+    color: var(--learn-danger);
+}
+
+.learn-correction-row.correct-answer .comp-label {
+    color: var(--learn-success);
+}
+
+.learn-correction-row .comp-value {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.learn-correction-row.user-wrong .comp-value {
+    color: var(--learn-danger);
+    text-decoration: line-through;
+}
+
+.learn-correction-row.correct-answer .comp-value {
+    color: var(--learn-success);
+}
+
+.learn-continue-btn {
+    background-color: var(--learn-accent);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.learn-continue-btn:hover {
+    background-color: #5a4bce;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+}
+
+/* Animations */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* --- TAB STYLING FOR THE DECK HEADER --- */
+.qz-modes-tabs {
+    display: flex;
+    gap: 10px;
+    border-bottom: 2.5px solid #edf2f7;
+    margin-bottom: 25px;
+    padding-bottom: 2px;
+}
+
+.qz-mode-tab {
+    background: none;
+    border: none;
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #747d8c;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qz-mode-tab:hover {
+    color: #6c5ce7;
+}
+
+.qz-mode-tab.active {
+    color: #6c5ce7;
+}
+
+.qz-mode-tab.active::after {
+    content: "";
+    position: absolute;
+    bottom: -4.5px;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background-color: #6c5ce7;
+    border-radius: 2px;
+}
+
+/* Adjustments for global light/dark page transitions */
+body.learn-active-page {
+    background-color: var(--learn-bg) !important;
+    transition: background-color 0.4s ease;
+}
+
+/* Responsive Adjustments - HIGHLY OPTIMIZED FOR MOBILE */
+@media (max-width: 768px) {
+    .learn-wrapper {
+        padding: 0 8px;
+        gap: 15px;
+    }
+
+    .qz-modes-tabs {
+        justify-content: center;
+        margin-bottom: 15px;
+        width: 100%;
+    }
+
+    .qz-mode-tab {
+        padding: 10px 12px;
+        font-size: 14px;
+    }
+
+    .learn-options-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .learn-card {
+        width: 95%;
+        margin: 0 auto;
+        padding: 16px;
+        min-height: 400px;
+        gap: 15px;
+    }
+
+    .learn-question-header {
+        margin-bottom: 15px;
+    }
+
+    .learn-question-text {
+        font-size: 20px;
+    }
+
+    .learn-option-btn {
+        padding: 16px;
+        font-size: 16px;
+    }
+
+    .learn-option-text {
+        font-size: 16px;
+    }
+
+    .learn-char-pad {
+        grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+        gap: 6px;
+        padding: 8px;
+        max-height: 240px;
+    }
+
+    .learn-char-key {
+        width: 42px;
+        height: 42px;
+        /* standard 40px+ tap target size */
+        font-size: 15px;
+    }
+
+    .learn-progress-circle {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+    }
+
+    .learn-progress-segment {
+        height: 8px;
+    }
+
+    .feedback-box-correct,
+    .feedback-box-wrong,
+    .feedback-box-dashed-correct {
+        padding: 12px 16px;
+        gap: 10px;
+    }
+
+    .feedback-word-value {
+        font-size: 18px;
+    }
+
+    .feedback-footer-nav {
+        flex-direction: column;
+        gap: 15px;
+        align-items: center;
+        margin-top: 20px;
+    }
+
+    .feedback-instruction-text {
+        text-align: center;
+        font-size: 12px;
+    }
+
+    .feedback-continue-btn {
+        width: 100%;
+        text-align: center;
+        padding: 12px;
+    }
+}
+
+/* =========================================================
+   [MỚI] HIỆU ỨNG PHẢN HỒI THỊ GIÁC (VISUAL FEEDBACKS)
+========================================================= */
+.learn-card.correct-feedback {
+    background-color: rgba(46, 213, 115, 0.15) !important;
+    border-color: var(--learn-success) !important;
+    box-shadow: 0 0 20px var(--learn-success-glow);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.learn-card.wrong-feedback {
+    animation: shake 0.5s ease-in-out;
+    background-color: rgba(255, 71, 87, 0.15) !important;
+    border-color: var(--learn-danger) !important;
+    box-shadow: 0 0 20px var(--learn-danger-glow);
+}
+
+@keyframes shake {
+
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-6px);
+    }
+
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(6px);
+    }
+}
+
+/* =========================================================
+   [MỚI] CỬA SỔ BÁO CÁO LỖI (BUG REPORT MODAL OVERLAY)
+========================================================= */
+.report-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(10, 9, 30, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    animation: reportFadeIn 0.25s ease;
+}
+
+.report-modal-box {
+    background-color: #2e3856;
+    border: 2px solid #3f476a;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 500px;
+    padding: 25px;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    color: #ffffff;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.report-modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #ffd32a;
+}
+
+.report-thumbnail-container {
+    width: 100%;
+    height: 180px;
+    border: 2px solid #3f476a;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #1e223a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.report-thumbnail {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.report-textarea {
+    width: 100%;
+    height: 100px;
+    background-color: #1e223a;
+    border: 2px solid #3f476a;
+    border-radius: 8px;
+    padding: 10px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    resize: none;
+    box-sizing: border-box;
+}
+
+.report-textarea:focus {
+    border-color: #6c5ce7;
+}
+
+.report-modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 5px;
+}
+
+.report-btn-send {
+    background-color: #6c5ce7;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.report-btn-send:hover {
+    background-color: #5a4bce;
+}
+
+.report-btn-cancel {
+    background-color: transparent;
+    border: 1.5px solid #3f476a;
+    color: #a5a9c0;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.report-btn-cancel:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    color: #ffffff;
+}
+
+@keyframes reportFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* =========================================================
+   [MỚI] GIAO DIỆN PHẢN HỒI ĐÚNG / SAI (FEEDBACK SCREEN UI)
+========================================================= */
+
+/* Trạng thái tiêu đề */
+.feedback-correct-title {
+    color: var(--learn-success);
+    font-weight: 700;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.feedback-wrong-title {
+    color: #ff9f43;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 15px;
+}
+
+/* Link Ghi đè (Override link) */
+.feedback-override-link {
+    color: #8e94f2;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    transition: color 0.2s;
+}
+
+.feedback-override-link:hover {
+    color: #c0bbfd;
+    text-decoration: underline;
+}
+
+/* Khung viền nét liền màu xanh lá (Đúng) */
+.feedback-box-correct {
+    border: 2.5px solid var(--learn-success);
+    background-color: rgba(29, 209, 161, 0.08);
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 10px;
+    transition: all 0.2s ease;
+}
+
+/* Khung viền nét liền màu đỏ/cam (Sai) */
+.feedback-box-wrong {
+    border: 2.5px solid #ff9f43;
+    background-color: rgba(255, 159, 67, 0.08);
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-top: 10px;
+    transition: all 0.2s ease;
+}
+
+/* Phân vùng đáp án đúng */
+.feedback-section-title-correct {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--learn-success);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-transform: uppercase;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.feedback-section-label-strict {
+    font-size: 11px;
+    color: var(--learn-text-secondary);
+    text-transform: none;
+}
+
+/* Khung nét đứt màu xanh lá (Đáp án đúng) */
+.feedback-box-dashed-correct {
+    border: 2px dashed var(--learn-success);
+    background-color: rgba(29, 209, 161, 0.04);
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    transition: all 0.2s ease;
+}
+
+/* Tròn biểu tượng Icon (Checkmark / Cross) */
+.feedback-icon-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.feedback-icon-circle.correct {
+    border: 2px solid var(--learn-success);
+    color: var(--learn-success);
+}
+
+.feedback-icon-circle.wrong {
+    border: 2px solid #ff9f43;
+    color: #ff9f43;
+}
+
+/* Giá trị text từ vựng hiển thị */
+.feedback-word-value {
+    font-size: clamp(16px, 3.5vw, 21px);
+    font-weight: 600;
+    color: #ffffff;
+    font-family: 'Noto Sans JP', sans-serif;
+    word-break: break-word;
+    overflow-wrap: break-word;
+}
+
+/* Chân panel phản hồi điều hướng */
+.feedback-footer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 30px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 20px;
+    width: 100%;
+}
+
+.feedback-instruction-text {
+    font-size: 13px;
+    color: var(--learn-text-secondary);
+}
+
+/* Nút Tiếp tục màu xanh dương bo tròn */
+.feedback-continue-btn {
+    background-color: #3867d6;
+    color: #ffffff;
+    border: none;
+    border-radius: 24px;
+    padding: 12px 36px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+    box-shadow: 0 4px 12px rgba(56, 103, 214, 0.3);
+    outline: none;
+}
+
+.feedback-continue-btn:hover {
+    background-color: #4b7bec;
+    transform: translateY(-1.5px);
+    box-shadow: 0 6px 16px rgba(56, 103, 214, 0.45);
+}
+
+.feedback-continue-btn:active {
+    transform: translateY(0);
+}
+
+/* Nút Bỏ qua chống ức chế (Anti-Frustration Skip) */
+.feedback-skip-btn {
+    background-color: transparent;
+    border: 1.5px solid var(--learn-border);
+    color: var(--learn-text-secondary);
+    border-radius: 20px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+}
+
+.feedback-skip-btn:hover {
+    border-color: #ff4757;
+    color: #ff4757;
+    background-color: rgba(255, 71, 87, 0.08);
+}
+
+/* --- MOBILE RESPONSIVE OPTIMIZATIONS (UNDER 580PX) --- */
+@media (max-width: 580px) {
+    .hide-mobile-text {
+        display: none !important;
+    }
+
+    .learn-action-link {
+        padding: 8px;
+        /* Compact padding */
+    }
+}
+
+/* --- AUTO-ADVANCE LOADING BAR --- */
+.learn-auto-advance-bar {
+    position: absolute;
+    bottom: -1px;
+    left: 4px;
+    height: 6px;
+    width: calc(100% - 8px);
+    background-color: var(--learn-success);
+    border-radius: 0 0 36px 36px;
+    /* Fits inside learn-card rounded corner */
+    transform-origin: left;
+    animation: autoAdvanceProgress 1500ms linear forwards;
+}
+
+@keyframes autoAdvanceProgress {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}

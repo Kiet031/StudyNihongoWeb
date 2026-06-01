@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const nodemailer = require('nodemailer');
 
 // API 1: LƯU BỘ THẺ MỚI (Từ file Excel) VÀO DATABASE
 exports.createFlashcardSet = async (req, res) => {
@@ -284,5 +285,68 @@ exports.resetProgress = async (req, res) => {
     } catch (error) {
         console.error("Lỗi đặt lại tiến độ:", error);
         res.status(500).json({ error: "Lỗi máy chủ khi đặt lại tiến độ." });
+    }
+};
+
+// ==========================================
+// [MỚI] API: GỬI BÁO CÁO LỖI TỰ ĐỘNG CHỤP MÀN HÌNH (SMTP)
+// ==========================================
+exports.reportBug = async (req, res) => {
+    const { description, screenshot } = req.body;
+    const username = req.user ? req.user.username : 'Học viên ẩn danh';
+
+    if (!description) {
+        return res.status(400).json({ error: "Vui lòng nhập mô tả lỗi!" });
+    }
+
+    try {
+        // Tạo transporter từ tài khoản Gmail cấu hình trong .env
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.MY_EMAIL,
+                pass: process.env.MY_EMAIL_PASSWORD
+            }
+        });
+
+        // Thiết lập các thông số gửi Email
+        const mailOptions = {
+            from: `"Nihongo Web Bug Report" <${process.env.MY_EMAIL}>`,
+            to: process.env.MY_EMAIL,
+            subject: `[Bug Report] Báo cáo lỗi từ học viên: ${username}`,
+            html: `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #edf2f7; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+                    <h2 style="color: #ff4757; border-bottom: 2px solid #ff4757; padding-bottom: 10px; margin-top: 0;">Báo Cáo Lỗi Từ Nihongo Web</h2>
+                    <p><strong>Người báo cáo:</strong> <span style="color: #6c5ce7; font-weight: bold;">${username}</span></p>
+                    <p><strong>Mô tả chi tiết:</strong></p>
+                    <div style="background-color: #f1f2f6; border-left: 4px solid #ff4757; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5;">${description}</div>
+                    <p style="margin-top: 20px;">Ảnh chụp không gian làm việc của học viên lúc gặp lỗi được đính kèm bên dưới và đính kèm trong thư.</p>
+                    <div style="text-align: center; margin-top: 15px;">
+                        <img src="cid:bugScreenshot" alt="Ảnh chụp màn hình lỗi" style="max-width: 100%; border: 2px solid #dfe6e9; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);" />
+                    </div>
+                </div>
+            `,
+            attachments: []
+        };
+
+        // Nếu có ảnh screenshot Base64 gửi lên
+        if (screenshot && screenshot.includes("base64,")) {
+            const base64Data = screenshot.split("base64,")[1];
+            mailOptions.attachments.push({
+                filename: 'bug-screenshot.png',
+                content: base64Data,
+                encoding: 'base64',
+                cid: 'bugScreenshot' // Sử dụng Content-ID để hiển thị trực tiếp trong HTML img tag
+            });
+        }
+
+        // Gửi Mail
+        await transporter.sendMail(mailOptions);
+
+        res.json({ success: true, message: "Đã gửi báo cáo lỗi thành công! Cảm ơn sự đóng góp của bạn." });
+
+    } catch (error) {
+        console.error("Lỗi khi xử lý và gửi mail báo lỗi:", error);
+        res.status(500).json({ error: "Lỗi máy chủ, không thể gửi báo cáo vào lúc này!" });
     }
 };

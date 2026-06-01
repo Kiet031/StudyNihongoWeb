@@ -1,0 +1,1126 @@
+/* =========================================================
+   CREATOR.CSS - GIAO DIỆN TỐI (DARK THEME) QUẢN LÝ TẠO HỌC PHẦN
+========================================================= */
+
+:root {
+    --dark-bg: #f8fafc;
+    --dark-panel: #ffffff;
+    --dark-input: #ffffff;
+    --dark-border: #e2e8f0;
+    --dark-text: #1e293b;
+    --dark-text-muted: #64748b;
+    --accent-purple: #6c5ce7;
+    --accent-cyan: #00cec9;
+    --accent-green: #1dd1a1;
+
+    --light-bg: #f8fafc;
+    --light-card: #ffffff;
+    --light-border: #e2e8f0;
+    --charcoal-text: #1e293b;
+    --charcoal-text-muted: #64748b;
+}
+
+body {
+    background-color: var(--dark-bg);
+    color: var(--dark-text);
+}
+
+.main-content {
+    background-color: var(--dark-bg) !important;
+}
+
+.icon-tool-back {
+    background: none;
+    border: none;
+    color: var(--dark-text-muted);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s ease;
+}
+
+.icon-tool-back:hover {
+    background: rgba(108, 92, 231, 0.1);
+    color: var(--accent-purple);
+}
+
+/* =========================================================
+   1. CHUNG & KHUNG BỐ CỤC
+   ========================================================= */
+.creator-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 30px 15px 80px 15px;
+}
+
+.creator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 15px;
+    border-bottom: 2px solid var(--dark-border);
+    padding-bottom: 20px;
+}
+
+.creator-header h2 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--dark-text);
+}
+
+.header-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.visibility-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--dark-text-muted);
+}
+
+.creator-btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.25s ease;
+}
+
+.btn-primary {
+    background-color: var(--accent-purple);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background-color: #5a4bce;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+    transform: translateY(-1px);
+}
+
+.btn-accent {
+    background-color: var(--accent-green);
+    color: #ffffff;
+}
+
+.btn-accent:hover {
+    background-color: #10ac84;
+    box-shadow: 0 4px 15px rgba(29, 209, 161, 0.4);
+    transform: translateY(-1px);
+}
+
+/* =========================================================
+   2. TIÊU ĐỀ & MÔ TẢ (META SECTION)
+   ========================================================= */
+.creator-meta-section {
+    background: var(--dark-panel);
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid var(--dark-border);
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    margin-bottom: 30px;
+}
+
+.meta-input-group {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.creator-input {
+    background-color: var(--dark-input);
+    border: 2px solid var(--dark-border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-size: 16px;
+    color: var(--dark-text);
+    outline: none;
+    transition: all 0.25s ease;
+    width: 100%;
+}
+
+.creator-input:focus {
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 10px rgba(108, 92, 231, 0.25);
+    background-color: rgba(30, 30, 79, 0.5);
+}
+
+.meta-title {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.meta-desc {
+    font-size: 13px;
+    resize: none;
+    min-height: 56px;
+}
+
+.input-label {
+    position: absolute;
+    top: -10px;
+    left: 15px;
+    background: var(--dark-panel);
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dark-text-muted);
+    letter-spacing: 0.5px;
+}
+
+/* =========================================================
+   3. THANH CÔNG CỤ NHANH
+   ========================================================= */
+/* =========================================================
+   CREATOR TOOLBAR (Thanh công cụ Tạo thẻ)
+========================================================= */
+.creator-toolbar {
+    background: var(--dark-panel);
+    padding: 15px 25px;
+    border-radius: 12px;
+    border: 1px solid var(--dark-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    /* Cho phép rớt dòng khi chật */
+    gap: 15px;
+}
+
+/* Nhóm nút bên trái */
+.toolbar-left {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.tool-btn {
+    background: var(--dark-input);
+    border: 1px solid var(--dark-border);
+    color: var(--dark-text);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    /* Cấm rớt dòng chữ trong nút */
+}
+
+.tool-btn:hover {
+    border-color: var(--accent-purple);
+    color: var(--accent-purple);
+    background: rgba(108, 92, 231, 0.1);
+}
+
+/* Khoảng trống đẩy 2 nhóm ra 2 mép */
+.tool-divider {
+    flex-grow: 1;
+}
+
+/* Nhóm icon bên phải */
+.tool-icons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.icon-tool {
+    background: none;
+    border: none;
+    color: var(--dark-text-muted);
+    width: 40px;
+    /* Nới rộng một chút cho dễ bấm */
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s ease;
+}
+
+.icon-tool:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--dark-text);
+}
+
+.icon-tool#btn-swap-all:hover {
+    color: var(--accent-cyan);
+    background: rgba(0, 206, 201, 0.1);
+    /* Sáng viền xanh nhẹ */
+}
+
+/* Nút xóa mặc định cho màu đỏ luôn để dễ nhận diện */
+.icon-tool#btn-clear-all {
+    color: #ff4757;
+}
+
+.icon-tool#btn-clear-all:hover {
+    background: rgba(255, 71, 87, 0.1);
+    color: #ff6b81;
+}
+
+/* =========================================================
+   📱 TỐI ƯU CHO GIAO DIỆN ĐIỆN THOẠI
+========================================================= */
+@media (max-width: 650px) {
+    .creator-toolbar {
+        flex-direction: column;
+        /* Đẩy các khối thành cột dọc */
+        padding: 15px;
+    }
+
+    /* Ép 2 nút Bulk Text và Sơ đồ chia đều 50-50 chiều ngang */
+    .toolbar-left {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .toolbar-left .tool-btn {
+        flex: 1;
+        /* Chiếm tối đa không gian còn lại */
+        padding: 10px 15px;
+        /* Giảm padding một chút trên mobile */
+    }
+
+    .tool-divider {
+        display: none;
+        /* Ẩn khoảng trống vì đã nằm dọc */
+    }
+
+    /* Nhóm Icon tạo thành 1 thanh ngang riêng biệt ở dưới */
+    .tool-icons {
+        width: 100%;
+        justify-content: space-around;
+        /* Dàn đều khoảng cách giữa các icon */
+        background: rgba(0, 0, 0, 0.15);
+        /* Thêm nền nhẹ để làm nổi bật hàng icon */
+        padding: 5px;
+        border-radius: 10px;
+        margin-top: 5px;
+    }
+}
+
+/* =========================================================
+   4. HÀNG THẺ HỌC ĐỘNG (DYNAMIC CARD ROW)
+   ========================================================= */
+.creator-card-row {
+    background: var(--dark-panel);
+    border-radius: 12px;
+    border: 1px solid var(--dark-border);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: all 0.25s ease;
+    animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.creator-card-row:hover {
+    border-color: rgba(108, 92, 231, 0.5);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+.row-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 25px;
+    border-bottom: 1px solid var(--dark-border);
+    background: #f8fafc;
+}
+
+.row-index-group {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.row-drag-handle {
+    cursor: grab;
+    color: var(--dark-text-muted);
+    font-size: 16px;
+}
+
+.row-drag-handle:active {
+    cursor: grabbing;
+}
+
+.row-index {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-purple);
+}
+
+.row-actions-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.row-action-btn {
+    background: none;
+    border: none;
+    color: var(--dark-text-muted);
+    cursor: pointer;
+    padding: 5px;
+    font-size: 15px;
+    transition: all 0.2s;
+}
+
+.row-action-btn:hover {
+    color: var(--dark-text);
+}
+
+.row-action-btn.delete:hover {
+    color: var(--primary);
+}
+
+.row-body-inputs {
+    padding: 25px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 120px;
+    gap: 25px;
+    align-items: flex-start;
+}
+
+@media screen and (max-width: 768px) {
+    .row-body-inputs {
+        grid-template-columns: 1fr;
+    }
+}
+
+.input-box-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.card-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dark-text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.card-textarea {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid var(--dark-border);
+    color: var(--dark-text);
+    padding: 8px 0;
+    font-size: 16px;
+    outline: none;
+    resize: none;
+    transition: border-color 0.25s;
+    width: 100%;
+    min-height: 38px;
+    line-height: 1.4;
+}
+
+.card-textarea:focus {
+    border-color: var(--accent-purple);
+}
+
+/* KHUNG HÌNH ẢNH MINH HỌA */
+.card-image-box {
+    width: 120px;
+    height: 90px;
+    border: 2px dashed var(--dark-border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    background: #f8fafc;
+    transition: all 0.2s ease;
+    align-self: center;
+}
+
+.card-image-box:hover {
+    border-color: var(--accent-purple);
+    background: rgba(108, 92, 231, 0.05);
+}
+
+.image-upload-icon {
+    font-size: 18px;
+    color: var(--dark-text-muted);
+    margin-bottom: 6px;
+}
+
+.image-upload-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--dark-text-muted);
+}
+
+.card-image-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.card-image-remove {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: rgba(255, 71, 87, 0.85);
+    color: white;
+    border: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    cursor: pointer;
+    z-index: 5;
+    transition: all 0.2s;
+}
+
+.card-image-remove:hover {
+    transform: scale(1.1);
+    background: #ff4757;
+}
+
+/* =========================================================
+   5. NÚT DƯỚI CÙNG & HÀNH ĐỘNG HỌC PHẦN
+   ========================================================= */
+.creator-bottom-actions {
+    margin-top: 30px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 30px;
+}
+
+.btn-add-card-row {
+    width: 100%;
+    background: var(--dark-panel);
+    border: 2px dashed var(--accent-purple);
+    color: var(--accent-purple);
+    border-radius: 12px;
+    padding: 20px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn-add-card-row:hover {
+    background: var(--accent-purple);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.35);
+}
+
+.bottom-action-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+/* =========================================================
+   6. BULK IMPORT MODAL OVERLAY & BOX
+   ========================================================= */
+.bulk-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.3);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.25s ease;
+}
+
+.bulk-modal-box {
+    background: #ffffff;
+    border: 1px solid var(--dark-border);
+    border-radius: 16px;
+    width: 90%;
+    max-width: 850px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15);
+    overflow: hidden;
+    animation: scaleUp 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+@keyframes scaleUp {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.bulk-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 25px;
+    border-bottom: 1px solid var(--dark-border);
+    background: #f8fafc;
+}
+
+.bulk-modal-header h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--dark-text);
+}
+
+.bulk-modal-close {
+    cursor: pointer;
+    font-size: 20px;
+    color: var(--dark-text-muted);
+    transition: color 0.2s;
+}
+
+.bulk-modal-close:hover {
+    color: var(--primary);
+}
+
+.bulk-modal-body {
+    padding: 25px;
+    overflow-y: auto;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.bulk-guide {
+    margin: 0;
+    font-size: 14px;
+    color: var(--dark-text-muted);
+    line-height: 1.5;
+}
+
+.bulk-input-section {
+    position: relative;
+    width: 100%;
+}
+
+.bulk-textarea {
+    width: 100%;
+    height: 180px;
+    background-color: var(--dark-input);
+    border: 2px solid var(--dark-border);
+    border-radius: 10px;
+    padding: 15px;
+    color: var(--dark-text);
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    font-family: inherit;
+    resize: vertical;
+    transition: border-color 0.25s;
+}
+
+.bulk-textarea:focus {
+    border-color: var(--accent-purple);
+}
+
+.bulk-file-section {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.tool-btn-small {
+    background: var(--dark-panel);
+    border: 1px solid var(--dark-border);
+    color: var(--dark-text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s;
+}
+
+.tool-btn-small:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+}
+
+/* =========================================================
+   CẤU HÌNH PHÂN TÁCH (DELIMITERS)
+   ========================================================= */
+.bulk-config-section {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid var(--dark-border);
+}
+
+.config-group {
+    flex: 1;
+    min-width: 250px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.config-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--dark-text-muted);
+}
+
+.radio-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.radio-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--dark-text);
+    user-select: none;
+}
+
+.radio-item input[type="radio"] {
+    accent-color: var(--accent-purple);
+    width: 16px;
+    height: 16px;
+}
+
+.custom-delim-input {
+    background: var(--dark-input);
+    border: 1px solid var(--dark-border);
+    border-radius: 4px;
+    padding: 4px 8px;
+    color: var(--dark-text);
+    width: 60px;
+    outline: none;
+    font-size: 12px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.custom-delim-input:focus {
+    border-color: var(--accent-purple);
+}
+
+.custom-delim-input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   DANH SÁCH XEM TRƯỚC (LIVE PREVIEW)
+   ========================================================= */
+.bulk-preview-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid var(--dark-border);
+    padding-top: 20px;
+}
+
+.preview-title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+}
+
+.bulk-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.preview-mini-card {
+    background: var(--dark-input);
+    border: 1px solid var(--dark-border);
+    border-radius: 8px;
+    padding: 10px 15px;
+    display: grid;
+    grid-template-columns: 30px 1fr 1fr;
+    gap: 15px;
+    align-items: center;
+}
+
+.preview-index {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--dark-text-muted);
+}
+
+.preview-col {
+    font-size: 13px;
+    color: var(--dark-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.preview-col.term {
+    font-weight: 600;
+}
+
+.preview-col.definition {
+    color: var(--dark-text-muted);
+    border-left: 1px solid var(--dark-border);
+    padding-left: 15px;
+}
+
+/* =========================================================
+   FOOTER MODAL
+   ========================================================= */
+.bulk-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 20px 25px;
+    border-top: 1px solid var(--dark-border);
+    background: #f8fafc;
+}
+
+/* Tùy chỉnh Sortable dragging */
+.sortable-ghost {
+    opacity: 0.3;
+    border: 2px dashed var(--accent-purple) !important;
+    background: rgba(108, 92, 231, 0.05) !important;
+}
+
+/* =========================================================
+   SELECTION VIEW (MÀN HÌNH CHỌN PHƯƠNG THỨC)
+========================================================= */
+.selection-view {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 40px;
+    background: var(--dark-panel);
+    border: 1px solid var(--dark-border);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+    animation: fadeIn 0.4s ease;
+}
+
+.selection-header {
+    text-align: center;
+    margin-bottom: 40px;
+}
+
+.selection-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--dark-text);
+    margin-bottom: 10px;
+}
+
+.selection-header p {
+    font-size: 15px;
+    color: var(--dark-text-muted);
+}
+
+.selection-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.selection-card {
+    background: var(--dark-panel);
+    border: 2px solid var(--dark-border);
+    border-radius: 14px;
+    padding: 35px 25px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.selection-card:hover {
+    border-color: var(--accent-purple);
+    transform: translateY(-5px);
+    box-shadow: 0 12px 24px rgba(108, 92, 231, 0.12);
+}
+
+.selection-card-icon {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    background: rgba(108, 92, 231, 0.1);
+    color: var(--accent-purple);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    transition: all 0.3s ease;
+}
+
+.selection-card:hover .selection-card-icon {
+    background: var(--accent-purple);
+    color: #ffffff;
+    transform: scale(1.1);
+}
+
+.selection-card-content h3 {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--dark-text);
+}
+
+.selection-card-content p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--dark-text-muted);
+    line-height: 1.6;
+}
+
+/* =========================================================
+   TOOLTIP CSS SYSTEM
+========================================================= */
+[data-tooltip] {
+    position: relative;
+}
+
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%) translateY(5px);
+    background: #1e293b;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    z-index: 9999;
+}
+
+[data-tooltip]::before {
+    content: "";
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%) translateY(5px);
+    border-width: 6px;
+    border-style: solid;
+    border-color: #1e293b transparent transparent transparent;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 9999;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:hover::before,
+[data-tooltip]:focus::after,
+[data-tooltip]:focus::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* =========================================================
+   MOBILE VIEW & TOUCH TARGETS (44px)
+========================================================= */
+@media (max-width: 768px) {
+    .creator-container {
+        padding: 15px 10px 60px 10px;
+    }
+
+    .selection-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .selection-view {
+        padding: 20px;
+        margin: 20px auto;
+    }
+
+    .selection-header h2 {
+        font-size: 22px;
+    }
+
+    .creator-header h2 {
+        font-size: 20px;
+    }
+
+    .creator-meta-section {
+        padding: 20px;
+        gap: 15px;
+    }
+
+    .creator-input {
+        padding: 12px 15px;
+        font-size: 14px;
+    }
+
+    /* Expand touch target for toolbar buttons */
+    .icon-tool {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 18px;
+    }
+
+    .tool-btn {
+        min-height: 44px;
+        padding: 10px 15px;
+    }
+
+    /* Row action button touch target */
+    .row-action-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        font-size: 16px;
+    }
+
+    .row-body-inputs {
+        grid-template-columns: 1fr !important;
+        padding: 15px !important;
+        gap: 15px !important;
+    }
+
+    .card-image-box {
+        width: 100% !important;
+        height: 120px !important;
+    }
+}
+
+/* =========================================================
+   PRIVACY SELECTOR VISUAL COMPONENT
+========================================================= */
+.privacy-selector {
+    display: flex;
+    align-items: center;
+    background: #f1f5f9;
+    border: 1px solid var(--dark-border);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.privacy-btn {
+    background: none;
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 6px;
+    color: var(--dark-text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s ease;
+}
+
+.privacy-btn:hover {
+    color: var(--accent-purple);
+    background: rgba(108, 92, 231, 0.05);
+}
+
+.privacy-btn.active {
+    background: #ffffff;
+    color: var(--accent-purple);
+    box-shadow: 0 2px 6px rgba(108, 92, 231, 0.15);
+    border: 1px solid rgba(108, 92, 231, 0.2);
+}
+
+@media (max-width: 768px) {
+    .privacy-selector {
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .privacy-btn {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 18px;
+    }
+}

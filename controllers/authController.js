@@ -10,7 +10,7 @@ const transporter = nodemailer.createTransport({
     service: 'gmail',
     auth: {
         user: process.env.MY_EMAIL,
-        pass: process.env.MY_EMAIL_PASSWORD 
+        pass: process.env.MY_EMAIL_PASSWORD
     }
 });
 
@@ -21,13 +21,13 @@ const otpStorage = {};
 // ==========================================
 const generateTokens = (user) => {
     const accessToken = jwt.sign(
-        { id: user.id, username: user.username }, 
-        process.env.TOKEN_SECRET, 
-        { expiresIn: process.env.TOKEN_LIFETIME || '15m' }
+        { id: user.id, username: user.username },
+        process.env.TOKEN_SECRET,
+        { expiresIn: process.env.TOKEN_LIFETIME || '1h' }
     );
     const refreshToken = jwt.sign(
-        { id: user.id, username: user.username }, 
-        process.env.REFRESH_TOKEN_SECRET, 
+        { id: user.id, username: user.username },
+        process.env.REFRESH_TOKEN_SECRET,
         { expiresIn: process.env.REFRESH_TOKEN_LIFETIME || '7d' }
     );
     return { accessToken, refreshToken };
@@ -108,11 +108,11 @@ exports.login = async (req, res) => {
         // Lưu Refresh Token vào Database
         await db.query('UPDATE users SET refresh_token = ? WHERE id = ?', [tokens.refreshToken, user.id]);
 
-        res.json({ 
-            message: "Đăng nhập thành công", 
-            accessToken: tokens.accessToken, 
+        res.json({
+            message: "Đăng nhập thành công",
+            accessToken: tokens.accessToken,
             refreshToken: tokens.refreshToken,
-            username: user.username 
+            username: user.username
         });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -123,7 +123,7 @@ exports.login = async (req, res) => {
 // ĐĂNG NHẬP GOOGLE
 // ==========================================
 exports.googleLogin = async (req, res) => {
-    const { credential } = req.body; 
+    const { credential } = req.body;
 
     try {
         const ticket = await googleClient.verifyIdToken({
@@ -134,7 +134,7 @@ exports.googleLogin = async (req, res) => {
         const { sub: googleId, email, name, picture } = payload;
 
         const [existingUsers] = await db.query('SELECT * FROM users WHERE google_id = ? OR email = ?', [googleId, email]);
-        
+
         let user;
         if (existingUsers.length > 0) {
             user = existingUsers[0];
@@ -143,7 +143,7 @@ exports.googleLogin = async (req, res) => {
             }
         } else {
             const [result] = await db.query(
-                'INSERT INTO users (username, email, google_id, avatar) VALUES (?, ?, ?, ?)', 
+                'INSERT INTO users (username, email, google_id, avatar) VALUES (?, ?, ?, ?)',
                 [name, email, googleId, picture]
             );
             user = { id: result.insertId, username: name, email: email, avatar: picture };
@@ -154,13 +154,13 @@ exports.googleLogin = async (req, res) => {
 
         // Lưu Refresh Token vào Database
         await db.query('UPDATE users SET refresh_token = ? WHERE id = ?', [tokens.refreshToken, user.id]);
-        
-        res.json({ 
-            message: "Đăng nhập Google thành công", 
-            accessToken: tokens.accessToken, 
+
+        res.json({
+            message: "Đăng nhập Google thành công",
+            accessToken: tokens.accessToken,
             refreshToken: tokens.refreshToken,
-            username: user.username, 
-            avatar: picture 
+            username: user.username,
+            avatar: picture
         });
 
     } catch (error) {

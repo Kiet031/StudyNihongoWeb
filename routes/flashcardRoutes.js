@@ -29,4 +29,7 @@ router.put('/set/:id/edit', authMiddleware, flashcardController.updateFlashcardS
 // Đặt lại tiến độ học (Reset về 0)
 router.post('/set/:id/reset-progress', authMiddleware, flashcardController.resetProgress);
 
+// [MỚI] Gửi báo cáo lỗi tự động kèm ảnh chụp màn hình (Base64)
+router.post('/report-bug', authMiddleware, flashcardController.reportBug);
+
 module.exports = router;

@@ -10,10 +10,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let sessionKnownCount = 0;    // Số thẻ đã quẹt "Đã biết" trong vòng này
 
     let currentIndex = 0;
-    let excelData = []; 
+    let excelData = [];
     let excelColumns = [];
-    let isSwiping = false; 
-    let historyStack = []; 
+    let isSwiping = false;
+    let historyStack = [];
 
     let selectedFrontOrder = [];
     let selectedBackOrder = [];
@@ -27,17 +27,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const elDeckName = document.getElementById('qz-deck-name');
 
     const flashcard = document.getElementById('flashcard');
-    const btnNext = document.getElementById('fc-next-btn'); 
-    const btnPrev = document.getElementById('fc-prev-btn'); 
+    const btnNext = document.getElementById('fc-next-btn');
+    const btnPrev = document.getElementById('fc-prev-btn');
     const elCurrentIndex = document.getElementById('fc-current-index');
     const elTotal = document.getElementById('fc-total');
-    
-    const fileInput = document.getElementById('excel-file-input');
-    const mappingArea = document.getElementById('column-mapping-area');
-    const generateBtn = document.getElementById('generate-cards-btn');
-
-    let currentSetId = null; 
-    let currentDeckTitle = ""; // Lưu lại tên deck để gọi API Filter
+    let currentSetId = null;
+    let currentDeckTitle = "";
 
     /* =========================================================
        KHỐI 2: LOGIC XỬ LÝ FLASHCARD & SRS (CỘNG DỒN ĐA VÒNG)
@@ -52,19 +47,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         const word = currentRoundCards[index];
-        const frontFace = document.querySelector('.fc-front .fc-content'); 
+        const frontFace = document.querySelector('.fc-front .fc-content');
         const backFace = document.querySelector('.fc-back .fc-content');
 
         if (word.isDynamic || word.frontHTML) {
             frontFace.innerHTML = word.frontHTML || word.front_html;
             backFace.innerHTML = word.backHTML || word.back_html;
-        } 
-        
+        }
+
         // GIẢI PHÁP TỐI ƯU: Lấy ID (thứ tự tạo) để làm vị trí gốc
         // Copy mảng vocabList và xếp lại theo ID để trả về đúng thứ tự lúc import Excel
         const sortedVocab = [...vocabList].sort((a, b) => a.id - b.id);
         const originalIndex = sortedVocab.findIndex(c => c.id === word.id);
-        
+
         // Nếu tìm thấy thì in ra (originalIndex + 1), nếu lỗi thì in ra thứ tự hiện tại
         elCurrentIndex.textContent = originalIndex !== -1 ? (originalIndex + 1) : (index + 1);
         elTotal.textContent = vocabList.length;
@@ -73,20 +68,20 @@ document.addEventListener("DOMContentLoaded", () => {
         updateStarUI();
     }
 
-    function flipCard() { 
-        if (isSwiping || currentRoundCards.length === 0) return; 
-        flashcard.classList.toggle('is-flipped'); 
+    function flipCard() {
+        if (isSwiping || currentRoundCards.length === 0) return;
+        flashcard.classList.toggle('is-flipped');
     }
 
     async function updateCardProgress(status) {
-        if (currentRoundCards.length === 0 || isSwiping) return; 
-        isSwiping = true; 
+        if (currentRoundCards.length === 0 || isSwiping) return;
+        isSwiping = true;
 
         const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
         const isTracking = progressToggle ? progressToggle.checked : true;
 
         const currentCard = currentRoundCards[currentIndex];
-        const oldState = currentCard.sessionState; 
+        const oldState = currentCard.sessionState;
 
         // 1. LƯU LỊCH SỬ ĐỂ UNDO (Lưu cả trạng thái cũ của thẻ)
         historyStack.push({
@@ -102,15 +97,15 @@ document.addEventListener("DOMContentLoaded", () => {
         // 2. CỘNG DỒN BỘ ĐẾM LIÊN TỤC QUA CÁC VÒNG
         if (isTracking) {
             let isKnownVal = 0;
-            
+
             if (status === 'remembered') {
                 isKnownVal = 1;
                 currentCard.sessionState = 'known';
-                
+
                 // Thẻ mới tinh -> Tăng "Đã biết"
                 if (oldState === 'unswiped') {
                     sessionKnownCount++;
-                } 
+                }
                 // Thẻ từ vòng trước (đã quẹt trái) -> Trừ "Đang học", Tăng "Đã biết"
                 else if (oldState === 'learning') {
                     sessionKnownCount++;
@@ -119,12 +114,12 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (status === 'forgot') {
                 isKnownVal = 0;
                 currentCard.sessionState = 'learning';
-                
+
                 // Chỉ tăng số "Đang học" khi đây là lần đầu tiên quẹt trái
                 if (oldState === 'unswiped') {
                     sessionLearningCount++;
                 }
-                
+
                 // Nhét thẻ này vào mảng chờ để ôn lại ở vòng kế tiếp
                 nextRoundCards.push(currentCard);
             }
@@ -143,14 +138,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 } catch (e) { console.error("Lỗi lưu DB:", e); }
             }
         } else {
-             if (status === 'forgot') nextRoundCards.push(currentCard);
+            if (status === 'forgot') nextRoundCards.push(currentCard);
         }
 
         // 3. HIỆU ỨNG QUẸT THẺ
         if (status === 'remembered') {
             if (isTracking) {
                 bubbleKnown.classList.remove('animate-bubble');
-                void bubbleKnown.offsetWidth; 
+                void bubbleKnown.offsetWidth;
                 bubbleKnown.classList.add('animate-bubble');
             }
             overlay.textContent = "Đã biết";
@@ -159,7 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (status === 'forgot') {
             if (isTracking) {
                 bubbleLearning.classList.remove('animate-bubble');
-                void bubbleLearning.offsetWidth; 
+                void bubbleLearning.offsetWidth;
                 bubbleLearning.classList.add('animate-bubble');
             }
             overlay.textContent = "Đang học";
@@ -171,9 +166,9 @@ document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => {
             flashcard.style.transition = 'none';
             flashcard.classList.remove('swipe-right', 'swipe-left');
-            overlay.className = "fc-swipe-overlay"; 
+            overlay.className = "fc-swipe-overlay";
 
-            currentIndex++; 
+            currentIndex++;
 
             if (currentIndex < currentRoundCards.length) {
                 // Vẫn đang trong vòng học -> Tải thẻ kế tiếp
@@ -182,50 +177,50 @@ document.addEventListener("DOMContentLoaded", () => {
                 // KẾT THÚC 1 VÒNG HỌC
                 if (nextRoundCards.length > 0) {
                     window.showToast(`Chuyển sang vòng tiếp theo để ôn lại ${nextRoundCards.length} thẻ đang học!`, "warning");
-                    currentRoundCards = [...nextRoundCards]; 
-                    nextRoundCards = []; 
-                    currentIndex = 0;    
-                    historyStack = [];   
+                    currentRoundCards = [...nextRoundCards];
+                    nextRoundCards = [];
+                    currentIndex = 0;
+                    historyStack = [];
                     loadCard(currentIndex);
                 } else {
                     // HOÀN THÀNH 100% TOÀN BỘ CÁC TỪ
                     window.showToast("🎉 Xuất sắc! Bạn đã ghi nhớ 100% bộ thẻ này.", "success");
-                    
+
                     // TỰ ĐỘNG RESET SAU 2 GIÂY ĐỂ SẴN SÀNG HỌC LẠI TỪ ĐẦU
                     setTimeout(() => {
                         fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
                             method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                         });
-                        
+
                         vocabList.forEach(c => c.sessionState = 'unswiped');
                         currentRoundCards = [...vocabList];
                         nextRoundCards = [];
                         currentIndex = 0;
                         historyStack = [];
-                        
+
                         sessionLearningCount = 0;
                         sessionKnownCount = 0;
                         elLearningCount.textContent = "0";
                         elKnownCount.textContent = "0";
-                        
+
                         loadCard(currentIndex);
-                    }, 2000); 
+                    }, 2000);
                 }
             }
 
-            void flashcard.offsetWidth; 
+            void flashcard.offsetWidth;
             flashcard.style.transition = '';
-            isSwiping = false; 
-        }, 400); 
+            isSwiping = false;
+        }, 400);
     }
 
     function undoAction() {
         if (historyStack.length === 0) {
             window.showToast("Không có thẻ nào để hoàn tác!", "warning");
-            return; 
+            return;
         }
 
-        if (isSwiping) return; 
+        if (isSwiping) return;
         isSwiping = true;
 
         const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
@@ -256,12 +251,12 @@ document.addEventListener("DOMContentLoaded", () => {
         loadCard(currentIndex);
 
         flashcard.classList.remove('fc-undo-anim');
-        void flashcard.offsetWidth; 
+        void flashcard.offsetWidth;
         flashcard.classList.add('fc-undo-anim');
 
         setTimeout(() => {
             flashcard.classList.remove('fc-undo-anim');
-            isSwiping = false; 
+            isSwiping = false;
         }, 400);
     }
 
@@ -289,7 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const currentCard = vocabList[currentIndex];
             const newStarStatus = currentCard.is_starred ? 0 : 1;
-            
+
             // Cập nhật UI ngay lập tức
             currentCard.is_starred = newStarStatus;
             updateStarUI();
@@ -302,7 +297,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                         body: JSON.stringify({ cardId: currentCard.id, isStarred: newStarStatus })
                     });
-                } catch(e) { console.error(e); }
+                } catch (e) { console.error(e); }
             }
         });
     });
@@ -323,15 +318,23 @@ document.addEventListener("DOMContentLoaded", () => {
     ========================================================= */
     if (flashcard) flashcard.addEventListener('click', flipCard);
     if (btnNext) btnNext.addEventListener('click', () => updateCardProgress('remembered'));
-    if (btnPrev) btnPrev.addEventListener('click', () => updateCardProgress('forgot')); 
+    if (btnPrev) btnPrev.addEventListener('click', () => updateCardProgress('forgot'));
     if (btnUndo) btnUndo.addEventListener('click', undoAction);
+
+    // Sự kiện quay lại Bảng điều khiển (Trang 1)
+    const btnBackToDashboard = document.getElementById('btn-back-to-dashboard');
+    if (btnBackToDashboard) {
+        btnBackToDashboard.addEventListener('click', () => {
+            window.location.href = 'flashcard.html';
+        });
+    }
 
     document.addEventListener('keydown', (e) => {
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
         if (document.getElementById('auth-modal')?.style.display === 'flex') return;
 
-        if (e.code === 'Space') { e.preventDefault(); flipCard(); } 
-        else if (e.code === 'ArrowRight' || e.key === '>' || e.key === '.') { updateCardProgress('remembered'); } 
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.code === 'ArrowRight' || e.key === '>' || e.key === '.') { updateCardProgress('remembered'); }
         else if (e.code === 'ArrowLeft' || e.key === '<' || e.key === ',') { updateCardProgress('forgot'); }
         else if (e.code === 'Backspace' || (e.ctrlKey && e.code === 'KeyZ')) { e.preventDefault(); undoAction(); }
     });
@@ -341,202 +344,296 @@ document.addEventListener("DOMContentLoaded", () => {
     function handleSwipe() {
         const swipeDistance = endX - startX;
         if (Math.abs(swipeDistance) > 50) {
-            if (swipeDistance < -50) updateCardProgress('forgot'); 
-            else if (swipeDistance > 50) updateCardProgress('remembered'); 
+            if (swipeDistance < -50) updateCardProgress('forgot');
+            else if (swipeDistance > 50) updateCardProgress('remembered');
         }
     }
     if (touchArea) {
-        touchArea.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; }, {passive: true});
-        touchArea.addEventListener('touchend', e => { endX = e.changedTouches[0].screenX; handleSwipe(); }, {passive: true});
+        touchArea.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; }, { passive: true });
+        touchArea.addEventListener('touchend', e => { endX = e.changedTouches[0].screenX; handleSwipe(); }, { passive: true });
         touchArea.addEventListener('mousedown', e => { startX = e.screenX; });
         touchArea.addEventListener('mouseup', e => { endX = e.screenX; handleSwipe(); });
     }
 
 
-    /* =========================================================
-       KHỐI 4: LOGIC ĐỌC EXCEL VÀ TẠO BỘ THẺ
-    ========================================================= */
-    function renderSelectableColumns(containerId, columns, selectedArray, isFront) {
-        const container = document.getElementById(containerId);
-        if (!container) return;
-
-        container.innerHTML = columns.map((col, i) => {
-            const isDefault = isFront ? (i === 0) : (i !== 0);
-            const activeClass = isDefault ? "checked" : "";
-            const orderValue = isDefault ? selectedArray.indexOf(col) + 1 : "";
-
-            return `
-                <label class="checkbox-item ${activeClass}" data-column="${col}" data-order="${orderValue}">
-                    <input type="checkbox" value="${col}" style="display:none;" ${isDefault ? 'checked' : ''}> 
-                    ${col}
-                </label>
-            `;
-        }).join('');
-
-        container.querySelectorAll('.checkbox-item').forEach(item => {
-            item.onclick = function(e) {
-                e.preventDefault();
-                const cb = this.querySelector('input');
-                const colName = cb.value;
-
-                if (!cb.checked) {
-                    cb.checked = true;
-                    selectedArray.push(colName);
-                } else {
-                    cb.checked = false;
-                    const idx = selectedArray.indexOf(colName);
-                    if (idx > -1) selectedArray.splice(idx, 1);
-                }
-
-                container.querySelectorAll('.checkbox-item').forEach(el => {
-                    const val = el.querySelector('input').value;
-                    const currentOrder = selectedArray.indexOf(val);
-
-                    if (currentOrder > -1) {
-                        el.classList.add('checked');
-                        el.setAttribute('data-order', currentOrder + 1);
-                    } else {
-                        el.classList.remove('checked');
-                        el.setAttribute('data-order', "");
-                    }
-                });
-            };
-        });
-    }
-
-    fileInput.addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-
-        const fileNameDisplay = document.getElementById('file-name-display');
-        if (fileNameDisplay) {
-            fileNameDisplay.innerHTML = `<i class="fa-solid fa-file-excel"></i> ${file.name}`;
-            fileNameDisplay.style.color = "#6c5ce7";
-        }
-
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            try {
-                const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, {type: 'array'});
-                const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-                excelData = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
-
-                if (excelData.length > 0) {
-                    excelColumns = Object.keys(excelData[0]);
-                    selectedFrontOrder = [excelColumns[0]];
-                    selectedBackOrder = excelColumns.slice(1);
-
-                    renderSelectableColumns('front-checkboxes', excelColumns, selectedFrontOrder, true);
-                    renderSelectableColumns('back-checkboxes', excelColumns, selectedBackOrder, false);
-
-                    mappingArea.style.display = 'block';
-                    window.showToast("Tải file thành công! Hãy chọn thứ tự hiển thị.", "success");
-                }
-            } catch (err) { 
-                window.showToast("Lỗi đọc file Excel!", "error"); 
-                console.error(err);
-            }
-        };
-        reader.readAsArrayBuffer(file);
-    });
-
-    if (generateBtn) {
-        generateBtn.addEventListener('click', async function() {
-            if (selectedFrontOrder.length === 0 || selectedBackOrder.length === 0) return window.showToast("Vui lòng chọn ít nhất 1 trường dữ liệu!", "warning");
-            
-            const setTitle = await window.showPrompt("Tạo bộ thẻ mới", "Nhập tên gợi nhớ cho bộ bài này:", "Bộ thẻ mới");
-            if (!setTitle) return; 
-
-            const cards = excelData.map(row => {
-                const buildHTML = (cols, isFront) => {
-                    const values = cols.map(col => row[col]).filter(val => val && val.toString().trim() !== "");
-                    if (values.length === 0) return '';
-                    
-                    const separator = ' <span style="color: #a8b1ff; font-weight: bold; margin: 0 8px;">-</span> ';
-                    const joinedText = values.join(separator);
-
-                    if (isFront) return `<div class="fc-dynamic-field" lang="ja">${joinedText}</div>`;
-                    else return `<div class="fc-dynamic-field" lang="ja" style="font-size: 32px; line-height: 1.5;">${joinedText}</div>`;
-                };
-
-                return { frontHTML: buildHTML(selectedFrontOrder, true), backHTML: buildHTML(selectedBackOrder, false) };
-            }).filter(c => c.frontHTML !== "" || c.backHTML !== "");
-
-            try {
-                generateBtn.innerText = "Đang lưu..."; generateBtn.disabled = true;
-                const response = await fetchWithAuth('http://localhost:3000/api/flashcards/create-set', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
-                    body: JSON.stringify({ title: setTitle, cards: cards })
-                });
-                if (response.ok) { window.showToast("Đã lưu bộ thẻ thành công!", "success"); window.location.reload(); } 
-                else window.showToast("❌ Lỗi lưu dữ liệu!", "error");
-            } catch (err) { window.showToast("Không thể kết nối máy chủ.", "error"); } 
-            finally { generateBtn.innerText = "✨ Tạo Flashcard ngay"; generateBtn.disabled = false; }
-        });
-    }
 
     /* =========================================================
        KHỐI 5: HIỂN THỊ VÀ LOAD BỘ THẺ
     ========================================================= */
     const setsContainer = document.getElementById('sets-container');
+    let allSets = [];
 
     async function fetchWithAuthMySets() {
-        if(!localStorage.getItem('token')) {
+        if (!localStorage.getItem('token')) {
             setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
             return;
         }
         try {
             const response = await fetchWithAuth('http://localhost:3000/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
             const data = await response.json();
-            if (response.ok) renderSets(data.sets);
+            if (response.ok) {
+                allSets = data.sets;
+                applyFilterAndSort();
+
+                // KIỂM TRA ĐƯỜNG DẪN TRANG 2 QUA QUERY PARAMETER
+                const urlParams = new URLSearchParams(window.location.search);
+                const deckId = urlParams.get('deckId');
+                if (deckId) {
+                    const matchedSet = data.sets.find(s => s.id.toString() === deckId);
+                    if (matchedSet) {
+                        // Ẩn Trang 1
+                        mySetsSection.style.display = 'none';
+                        if (importSection) importSection.style.display = 'none';
+                        // Hiện nút back ở Trang 2
+                        const backBar = document.getElementById('study-back-bar');
+                        if (backBar) backBar.style.display = 'flex';
+                        // Học tập chuyên sâu
+                        loadSetToStudy(matchedSet.id, matchedSet.title, 'all');
+                    } else {
+                        // Nếu không tìm thấy, xóa tham số URL ảo
+                        window.history.replaceState({}, '', 'flashcard.html');
+                    }
+                } else {
+                    // Nếu đang ở Trang 1 (Dashboard), ẩn nút quay lại
+                    const backBar = document.getElementById('study-back-bar');
+                    if (backBar) backBar.style.display = 'none';
+                }
+            }
             else setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
         } catch (err) { setsContainer.innerHTML = `<p style="color: red;">Lỗi kết nối đến máy chủ.</p>`; }
     }
 
-    function renderSets(sets) {
-        if (!sets || sets.length === 0) return setsContainer.innerHTML = '<p>Bạn chưa có bộ thẻ nào.</p>';
+    function applyFilterAndSort() {
+        const searchInput = document.getElementById('search-sets-input');
+        const sortSelect = document.getElementById('sort-sets-select');
         
+        let filtered = [...allSets];
+        
+        // A. LỌC TÌM KIẾM
+        if (searchInput) {
+            const query = searchInput.value.trim().toLowerCase();
+            if (query) {
+                filtered = filtered.filter(set => set.title.toLowerCase().includes(query));
+            }
+        }
+        
+        // B. SẮP XẾP
+        if (sortSelect) {
+            const val = sortSelect.value;
+            if (val === 'title-asc') {
+                filtered.sort((a, b) => a.title.localeCompare(b.title));
+            } else if (val === 'title-desc') {
+                filtered.sort((a, b) => b.title.localeCompare(a.title));
+            } else if (val === 'newest') {
+                filtered.sort((a, b) => b.id - a.id);
+            } else if (val === 'oldest') {
+                filtered.sort((a, b) => a.id - b.id);
+            }
+        }
+        
+        renderSets(filtered);
+    }
+
+    // Gắn sự kiện cho thanh công cụ tìm kiếm và sắp xếp
+    const searchSetsInput = document.getElementById('search-sets-input');
+    const sortSetsSelect = document.getElementById('sort-sets-select');
+    if (searchSetsInput) {
+        searchSetsInput.addEventListener('input', applyFilterAndSort);
+    }
+    if (sortSetsSelect) {
+        sortSetsSelect.addEventListener('change', applyFilterAndSort);
+    }
+
+    async function deleteDeckSet(setId, setTitle, rowElement) {
+        const confirmed = await window.showConfirm("Xác nhận xóa bộ thẻ", `Bạn có chắc chắn muốn xóa bộ thẻ "${setTitle}" không?`);
+        if (confirmed) {
+            try {
+                const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+
+                if (response.ok) {
+                    if (rowElement) {
+                        rowElement.remove();
+                    }
+                    allSets = allSets.filter(s => s.id.toString() !== setId.toString());
+                    window.showToast("Đã xóa bộ thẻ thành công.", "success");
+                }
+                else window.showToast("Không thể xóa bộ thẻ.", "error");
+            } catch (err) { window.showToast("Đã xảy ra lỗi khi xóa bộ thẻ.", "error"); }
+        }
+    }
+
+    function renderSets(sets) {
+        if (!sets || sets.length === 0) {
+            setsContainer.innerHTML = '<p style="color: #636e72; text-align: center; padding: 30px 0;">Không tìm thấy bộ thẻ nào.</p>';
+            return;
+        }
+
         setsContainer.innerHTML = sets.map(set => `
-            <div class="set-card-container" style="position: relative;">
-                <div class="set-card" data-id="${set.id}" data-title="${set.title}">
-                    <h4>${set.title}</h4>
-                    <p>📇 ${set.total_cards} thẻ</p>
+            <div class="set-row" data-id="${set.id}" data-title="${set.title}">
+                <div class="set-row-left">
+                    <div class="set-row-icon">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div class="set-row-info">
+                        <h4 class="set-row-title">${set.title}</h4>
+                        <div class="set-row-meta">
+                            <span class="meta-item"><i class="fa-regular fa-clone"></i> ${set.total_cards} thuật ngữ</span>
+                            <span class="meta-divider">•</span>
+                            <span class="meta-item"><i class="fa-regular fa-user"></i> ${set.username || 'Tôi'}</span>
+                        </div>
+                    </div>
                 </div>
-                <button class="quick-delete-btn" data-id="${set.id}" data-title="${set.title}" title="Xóa bộ thẻ này">
-                    <i class="fa-solid fa-trash-can"></i>
-                </button>
+                <div class="set-row-right">
+                    <button class="set-menu-btn" data-id="${set.id}" data-title="${set.title}" title="Thao tác">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    </button>
+                    <div class="set-row-dropdown" id="dropdown-${set.id}">
+                        <button class="dropdown-opt opt-view" data-id="${set.id}" data-title="${set.title}">
+                            <i class="fa-solid fa-eye"></i> Xem bài học
+                        </button>
+                        <button class="dropdown-opt opt-edit" data-id="${set.id}" data-title="${set.title}">
+                            <i class="fa-solid fa-pen-to-square"></i> Sửa bộ thẻ
+                        </button>
+                        <button class="dropdown-opt opt-delete text-danger" data-id="${set.id}" data-title="${set.title}">
+                            <i class="fa-solid fa-trash-can"></i> Xóa bộ thẻ
+                        </button>
+                    </div>
+                </div>
             </div>
         `).join('');
 
-        document.querySelectorAll('.set-card').forEach(card => {
-            card.addEventListener('click', function() {
-                // Reset select box về "all" mỗi khi chọn bộ mới
-                if(filterSelect) filterSelect.value = 'all';
-                loadSetToStudy(this.getAttribute('data-id'), this.getAttribute('data-title'), 'all');
+        // Đăng ký click dòng để mở học
+        document.querySelectorAll('.set-row').forEach(row => {
+            row.addEventListener('click', function (e) {
+                if (e.target.closest('.set-menu-btn') || e.target.closest('.set-row-dropdown')) return;
+                const deckId = this.getAttribute('data-id');
+                window.location.href = `flashcard.html?deckId=${deckId}`;
             });
         });
 
-        document.querySelectorAll('.quick-delete-btn').forEach(btn => {
-            btn.addEventListener('click', async function(e) {
-                e.stopPropagation(); 
-                const setId = this.getAttribute('data-id');
-                const setTitle = this.getAttribute('data-title');
+        // Toggle action dropdown menu hoặc Bottom Sheet di động
+        document.querySelectorAll('.set-menu-btn').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const deckId = this.getAttribute('data-id');
+                const deckTitle = this.getAttribute('data-title');
 
-                const confirmed = await window.showConfirm("Xác nhận xóa bộ thẻ", `Bạn có chắc chắn muốn xóa nhanh bộ thẻ "${setTitle}" không?`);
-                if (confirmed) {
-                    try {
-                        const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}`, {
-                            method: 'DELETE',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
-                        
-                        if (response.ok) this.closest('.set-card-container').remove();
-                        else window.showToast("Không thể xóa bộ thẻ.", "error");
-                    } catch (err) { window.showToast("Đã xảy ra lỗi khi xóa bộ thẻ.", "error"); }
+                if (window.innerWidth < 768) {
+                    openMobileBottomSheet(deckId, deckTitle);
+                } else {
+                    document.querySelectorAll('.set-row-dropdown').forEach(dd => {
+                        if (dd.id !== `dropdown-${deckId}`) dd.classList.remove('show');
+                    });
+                    const dropdown = document.getElementById(`dropdown-${deckId}`);
+                    if (dropdown) dropdown.classList.toggle('show');
                 }
             });
+        });
+
+        // Click options trong dropdown PC
+        document.querySelectorAll('.dropdown-opt.opt-view').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const id = this.getAttribute('data-id');
+                window.location.href = `flashcard.html?deckId=${id}`;
+            });
+        });
+
+        document.querySelectorAll('.dropdown-opt.opt-edit').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const id = this.getAttribute('data-id');
+                const title = this.getAttribute('data-title');
+                
+                this.closest('.set-row-dropdown').classList.remove('show');
+                
+                currentSetId = id;
+                currentDeckTitle = title;
+                openEditMode();
+            });
+        });
+
+        document.querySelectorAll('.dropdown-opt.opt-delete').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                this.closest('.set-row-dropdown').classList.remove('show');
+                
+                const id = this.getAttribute('data-id');
+                const title = this.getAttribute('data-title');
+                deleteDeckSet(id, title, this.closest('.set-row'));
+            });
+        });
+
+        // Tự động ẩn menu khi di chuột ra ngoài (mouseleave)
+        document.querySelectorAll('.set-row-dropdown').forEach(dd => {
+            dd.addEventListener('mouseleave', function() {
+                this.classList.remove('show');
+            });
+        });
+    }
+
+    // Đóng dropdown menu khi click ra ngoài
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.set-row-dropdown').forEach(dd => dd.classList.remove('show'));
+    });
+
+    // MOBILE BOTTOM SHEET LOGIC
+    const mobileBottomSheet = document.getElementById('mobile-bottom-sheet');
+    const sheetOverlay = document.getElementById('sheet-overlay');
+    const sheetDeckTitle = document.getElementById('sheet-deck-title');
+    const btnCloseSheet = document.getElementById('btn-close-sheet');
+
+    let activeSheetDeckId = null;
+    let activeSheetDeckTitle = "";
+
+    function openMobileBottomSheet(deckId, deckTitle) {
+        activeSheetDeckId = deckId;
+        activeSheetDeckTitle = deckTitle;
+        if (sheetDeckTitle) sheetDeckTitle.textContent = deckTitle;
+        if (mobileBottomSheet) mobileBottomSheet.classList.add('show');
+    }
+
+    function closeMobileBottomSheet() {
+        if (mobileBottomSheet) mobileBottomSheet.classList.remove('show');
+    }
+
+    if (sheetOverlay) sheetOverlay.addEventListener('click', closeMobileBottomSheet);
+    if (btnCloseSheet) btnCloseSheet.addEventListener('click', closeMobileBottomSheet);
+
+    const sheetOptView = document.querySelector('.sheet-opt-btn.opt-view');
+    const sheetOptEdit = document.querySelector('.sheet-opt-btn.opt-edit');
+    const sheetOptDelete = document.querySelector('.sheet-opt-btn.opt-delete');
+
+    if (sheetOptView) {
+        sheetOptView.addEventListener('click', () => {
+            closeMobileBottomSheet();
+            if (activeSheetDeckId) {
+                window.location.href = `flashcard.html?deckId=${activeSheetDeckId}`;
+            }
+        });
+    }
+
+    if (sheetOptEdit) {
+        sheetOptEdit.addEventListener('click', () => {
+            closeMobileBottomSheet();
+            if (activeSheetDeckId) {
+                currentSetId = activeSheetDeckId;
+                currentDeckTitle = activeSheetDeckTitle;
+                openEditMode();
+            }
+        });
+    }
+
+    if (sheetOptDelete) {
+        sheetOptDelete.addEventListener('click', () => {
+            closeMobileBottomSheet();
+            if (activeSheetDeckId) {
+                const targetRow = document.querySelector(`.set-row[data-id="${activeSheetDeckId}"]`);
+                deleteDeckSet(activeSheetDeckId, activeSheetDeckTitle, targetRow);
+            }
         });
     }
 
@@ -545,11 +642,11 @@ document.addEventListener("DOMContentLoaded", () => {
         currentDeckTitle = title;
 
         try {
-            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/study?filter=${filter}`, { 
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } 
+            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/study?filter=${filter}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
-            
+
             if (response.ok && data.cards.length > 0) {
                 vocabList = data.cards.map(card => {
                     // Dịch trạng thái từ DB sang JS
@@ -557,30 +654,30 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (card.is_known === 1) state = 'known';
                     else if (card.is_known === 0) state = 'learning';
 
-                    return { 
+                    return {
                         id: card.id, isDynamic: true, frontHTML: card.frontHTML, backHTML: card.backHTML,
                         is_known: card.is_known, is_starred: card.is_starred,
-                        order_index: card.order_index, 
+                        order_index: card.order_index,
                         sessionState: state // Lưu trạng thái ảo
                     };
                 });
-                
+
                 // 1. TÍNH TOÁN TIẾN ĐỘ ĐỂ PHÂN LUỒNG
                 const knownCards = vocabList.filter(c => c.sessionState === 'known');
                 const learningCards = vocabList.filter(c => c.sessionState === 'learning');
-                
+
                 if (knownCards.length === vocabList.length && vocabList.length > 0) {
                     // TRƯỜNG HỢP A: ĐÃ HỌC XONG 100% -> TỰ ĐỘNG RESET VỀ 0
                     fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/reset-progress`, {
                         method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                     });
-                    
+
                     vocabList.forEach(c => { c.is_known = null; c.sessionState = 'unswiped'; });
                     sessionKnownCount = 0;
                     sessionLearningCount = 0;
                     currentRoundCards = [...vocabList]; // Học lại toàn bộ từ đầu
                     window.showToast("Bạn đã thuộc bộ thẻ này. Bắt đầu ôn tập lại từ đầu!", "info");
-                } 
+                }
                 else if (learningCards.length === vocabList.length || (knownCards.length === 0 && learningCards.length === 0)) {
                     // TRƯỜNG HỢP B: BẮT ĐẦU MỚI TINH HOẶC VỪA BẤM NÚT "RESET TIẾN ĐỘ"
                     // Ép tất cả thẻ về trạng thái "Chưa quẹt" để hai bộ đếm xuất phát từ số 0
@@ -588,26 +685,35 @@ document.addEventListener("DOMContentLoaded", () => {
                     sessionKnownCount = 0;
                     sessionLearningCount = 0;
                     currentRoundCards = [...vocabList];
-                } 
+                }
                 else {
                     // TRƯỜNG HỢP C: TIẾP TỤC HỌC DỞ (Có sự pha trộn giữa Đã biết, Đang học, Chưa học)
                     sessionKnownCount = knownCards.length;
                     sessionLearningCount = learningCards.length;
-                    
+
                     // CHỈ lấy những thẻ Chưa học & Đang học ra để quẹt tiếp
                     currentRoundCards = vocabList.filter(c => c.sessionState !== 'known');
                 }
 
                 currentIndex = 0;
-                historyStack = []; 
-                nextRoundCards = []; 
-                
+                historyStack = [];
+                nextRoundCards = [];
+
                 elDeckName.textContent = title;
                 elKnownCount.textContent = sessionKnownCount;
                 elLearningCount.textContent = sessionLearningCount;
 
-                document.getElementById('flashcard-wrapper').style.display = 'flex'; 
+                document.getElementById('flashcard-wrapper').style.display = 'flex';
                 loadCard(currentIndex);
+
+                // Expose current deck data to the global scope for the Learn module
+                window.currentVocabList = vocabList;
+                window.currentSetId = currentSetId;
+                window.currentDeckTitle = currentDeckTitle;
+                if (typeof window.onDeckLoaded === 'function') {
+                    window.onDeckLoaded(vocabList, currentSetId, currentDeckTitle);
+                }
+
                 document.getElementById('flashcard-wrapper').scrollIntoView({ behavior: 'smooth' });
             } else {
                 window.showToast("Không có thẻ nào khớp với bộ lọc này!", "warning");
@@ -640,7 +746,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!currentSetId) return window.showToast("Không xác định được bộ thẻ cần xóa!", "warning");
 
                 const confirmDelete = await window.showConfirm("⚠️ Chú ý: Toàn bộ từ vựng và tiến độ học trong bộ thẻ này sẽ bị xóa vĩnh viễn. Bạn có chắc chắn không?", '');
-                
+
                 if (confirmDelete) {
                     try {
                         const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}`, {
@@ -665,17 +771,17 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (!currentSetId) return;
 
                 const confirmReset = await window.showConfirm("Đặt lại tiến độ?", "Bạn có chắc muốn đặt lại trạng thái tất cả thẻ về 'Đang học' không? (Các thẻ đã gắn sao sẽ KHÔNG bị mất)");
-                
+
                 if (confirmReset) {
                     try {
                         const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
                             method: 'POST',
                             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                         });
-                        
+
                         if (response.ok) {
                             window.showToast("Đã đặt lại tiến độ thành công!", "success");
-                            
+
                             // Tải lại bộ thẻ ngay lập tức để giao diện đếm lại số lượng
                             const currentFilter = document.getElementById('fc-filter-select')?.value || 'all';
                             loadSetToStudy(currentSetId, currentDeckTitle, currentFilter);
@@ -709,6 +815,8 @@ document.addEventListener("DOMContentLoaded", () => {
         mySetsSection.style.display = 'none';
         flashcardWrapper.style.display = 'none';
         importSection.style.display = 'none';
+        const backBar = document.getElementById('study-back-bar');
+        if (backBar) backBar.style.display = 'none';
         editSection.style.display = 'block';
 
         document.getElementById('edit-set-title').value = currentDeckTitle;
@@ -717,16 +825,16 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             // Ép Backend trả về toàn bộ thẻ
             const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/manage`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } 
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
-            
+
             editCardList.innerHTML = ''; // Xóa chữ loading
-            
+
             if (response.ok && data.cards) {
                 // 👉 IN RA CONSOLE ĐỂ KIỂM TRA LỖI BACKEND
                 // console.log("Số lượng thẻ tải về từ Server:", data.cards.length);
-                
+
                 // TỐI ƯU HÓA HIỆU SUẤT: Dùng DocumentFragment để gom thẻ, chống giật lag
                 const fragment = document.createDocumentFragment();
 
@@ -741,9 +849,9 @@ document.addEventListener("DOMContentLoaded", () => {
             // KÍCH HOẠT KÉO THẢ BẰNG SORTABLE.JS
             new Sortable(editCardList, {
                 handle: '.drag-handle', // Chỉ cho phép nắm vào icon 3 gạch để kéo
-                animation: 150, 
+                animation: 150,
                 ghostClass: 'sortable-ghost',
-                onEnd: updateRowNumbers 
+                onEnd: updateRowNumbers
             });
 
         } catch (err) {
@@ -788,7 +896,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Tự động mở rộng textarea khi gõ nhiều chữ
         const textareas = row.querySelectorAll('textarea');
         textareas.forEach(ta => {
-            ta.addEventListener('input', function() {
+            ta.addEventListener('input', function () {
                 this.style.height = 'auto';
                 this.style.height = (this.scrollHeight) + 'px';
             });
@@ -821,26 +929,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // Sự kiện QUÉT FILE EXCEL để bổ sung thẻ
-    document.getElementById('edit-excel-input').addEventListener('change', function(e) {
+    document.getElementById('edit-excel-input').addEventListener('change', function (e) {
         const file = e.target.files[0];
         if (!file) return;
 
         const reader = new FileReader();
-        reader.onload = function(event) {
+        reader.onload = function (event) {
             try {
                 const data = new Uint8Array(event.target.result);
-                const workbook = XLSX.read(data, {type: 'array'});
+                const workbook = XLSX.read(data, { type: 'array' });
                 const worksheet = workbook.Sheets[workbook.SheetNames[0]];
                 const excelArr = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
 
                 if (excelArr.length > 0) {
                     let currentNum = editCardList.querySelectorAll('.edit-card-row').length + 1;
-                    
+
                     // Duyệt qua từng dòng Excel (Lấy cột A làm Front, Cột B làm Back)
                     excelArr.forEach(row => {
                         const frontText = row[0] ? row[0].toString().trim() : "";
                         const backText = row[1] ? row[1].toString().trim() : "";
-                        
+
                         if (frontText !== "" || backText !== "") {
                             editCardList.appendChild(createEditRow("", frontText, backText, currentNum++));
                         }
@@ -848,8 +956,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     window.showToast(`Đã thêm ${excelArr.length} thẻ từ file Excel!`, "success");
                     e.target.value = ''; // Reset file input
                 }
-            } catch (err) { 
-                window.showToast("Lỗi đọc file Excel!", "error"); 
+            } catch (err) {
+                window.showToast("Lỗi đọc file Excel!", "error");
             }
         };
         reader.readAsArrayBuffer(file);
@@ -858,7 +966,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // Sự kiện HỦY
     document.getElementById('btn-cancel-edit').addEventListener('click', () => {
         editSection.style.display = 'none';
-        mySetsSection.style.display = 'block';
+        const urlParams = new URLSearchParams(window.location.search);
+        const deckId = urlParams.get('deckId');
+        if (deckId) {
+            flashcardWrapper.style.display = 'flex';
+            const backBar = document.getElementById('study-back-bar');
+            if (backBar) backBar.style.display = 'flex';
+        } else {
+            mySetsSection.style.display = 'block';
+            importSection.style.display = 'block';
+        }
         window.scrollTo(0, 0);
     });
 
@@ -873,7 +990,7 @@ document.addEventListener("DOMContentLoaded", () => {
         rows.forEach(row => {
             const front = row.querySelector('.front-input').value.trim();
             const back = row.querySelector('.back-input').value.trim();
-            
+
             // Format HTML lại giống như lúc import mới để lúc học hiện đẹp
             const formattedFront = front ? `<div class="fc-dynamic-field" lang="ja">${front}</div>` : "";
             const formattedBack = back ? `<div class="fc-dynamic-field" lang="ja" style="font-size: 32px; line-height: 1.5;">${back}</div>` : "";

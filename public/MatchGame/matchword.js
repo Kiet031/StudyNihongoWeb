@@ -16,6 +16,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let startTime = null;
     let timerInterval = null;
     let isGameRunning = false;
+    
+    let currentSourceCards = []; // Lưu trữ bộ thẻ hiện tại để reset
+    let isPaused = false;
+    let elapsedMs = 0;
 
     // 1. Lấy danh sách bộ thẻ hiển thị vào Dropdown
     async function loadDeckOptions() {
@@ -86,6 +90,26 @@ document.addEventListener("DOMContentLoaded", () => {
                 const gameCards = filteredCards.sort(() => 0.5 - Math.random()).slice(0, actualPairCount);
                 
                 totalPairs = gameCards.length;
+                currentSourceCards = gameCards; // Lưu lại để reset khi cần
+
+                // Ẩn khu vực cài đặt, hiện thanh điều khiển
+                const controlsSection = document.querySelector('.match-controls');
+                if (controlsSection) controlsSection.style.display = 'none';
+                const gameControlBar = document.getElementById('game-control-box');
+                if (gameControlBar) gameControlBar.style.display = 'flex';
+
+                // Làm sạch trạng thái Pause cũ nếu có
+                isPaused = false;
+                elapsedMs = 0;
+                const pauseOverlay = document.getElementById('pause-overlay');
+                if (pauseOverlay) pauseOverlay.remove();
+
+                const pauseBtn = document.getElementById('btn-pause-game');
+                if (pauseBtn) {
+                    pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i><span class="tooltip">Tạm dừng</span>';
+                    pauseBtn.title = "Tạm dừng";
+                }
+
                 initGame(gameCards);
             } else {
                 window.showToast("Bộ thẻ này trống!", "warning");
@@ -100,12 +124,42 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+    // Hàm tự động tính toán ma trận lưới thích ứng và cho phép cuộn dọc an toàn
+    function updateGridLayout() {
+        if ((!isGameRunning && !isPaused) || !cardsData.length) return;
+        const N = cardsData.length;
+        const width = window.innerWidth;
+        let cols;
+
+        if (width < 600) {
+            // Điện thoại màn hình nhỏ: Tối đa 3 cột để tận dụng chiều dọc màn hình điện thoại
+            cols = 3;
+        } else if (width < 900) {
+            // Máy tính bảng hoặc màn hình vừa: Tối đa 4 cột
+            cols = 4;
+        } else {
+            // Máy tính màn hình lớn: Phân bổ 4, 5, hoặc 6 cột tùy số lượng thẻ của ván
+            if (N <= 12) cols = 4;
+            else if (N <= 20) cols = 5;
+            else cols = 6;
+        }
+
+        board.style.display = 'grid';
+        board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        board.style.gridAutoRows = 'minmax(80px, auto)'; // Chiều cao hàng tự thích ứng theo nội dung thẻ
+        board.style.gridTemplateRows = 'none'; // Xóa ràng buộc bắt buộc ép cứng hàng ngang
+    }
+
+    // Đăng ký sự kiện resize màn hình để tính toán lại ma trận lưới tức thì
+    window.addEventListener('resize', updateGridLayout);
+
     // 3. Khởi tạo Sàn đấu
     function initGame(sourceCards) {
         cardsData = [];
         matchedPairs = 0;
         score = 0;
         scoreDisplay.innerText = "0";
+        timerDisplay.innerText = "0.0s";
         board.innerHTML = "";
         
         // Hàm loại bỏ thẻ HTML (nếu thẻ flashcard đang dùng HTML để trang trí)
@@ -135,12 +189,24 @@ document.addEventListener("DOMContentLoaded", () => {
             // Thêm font tiếng Nhật nếu là mặt trước
             if(item.type === 'front') cardEl.setAttribute('lang', 'ja');
             
+            // THUẬT TOÁN ĐIỀU CHỈNH PHÔNG CHỮ ĐỘNG (DYNAMIC FONT SCALING)
+            const len = item.text.length;
+            if (len > 35) {
+                cardEl.style.fontSize = 'clamp(9px, 1.5vh, 12px)';
+            } else if (len > 20) {
+                cardEl.style.fontSize = 'clamp(10px, 1.8vh, 14px)';
+            } else if (len > 10) {
+                cardEl.style.fontSize = 'clamp(11px, 2vh, 16px)';
+            }
+            
             cardEl.addEventListener('click', () => handleCardClick(cardEl, item));
             board.appendChild(cardEl);
         });
 
-        clearInterval(timerInterval);
         isGameRunning = true;
+        updateGridLayout(); // Cấu hình ma trận lưới thích nghi ngay khi chia bài
+
+        clearInterval(timerInterval);
         startTime = Date.now();
         timerInterval = setInterval(updateTimer, 100);
     }
@@ -199,6 +265,13 @@ document.addEventListener("DOMContentLoaded", () => {
     async function endGame() {
         clearInterval(timerInterval);
         isGameRunning = false;
+
+        // Hiện lại phần cài đặt, ẩn thanh điều khiển
+        const controlsSection = document.querySelector('.match-controls');
+        if (controlsSection) controlsSection.style.display = 'flex';
+        const gameControlBar = document.getElementById('game-control-box');
+        if (gameControlBar) gameControlBar.style.display = 'none';
+
         const finalTime = ((Date.now() - startTime) / 1000).toFixed(1);
         
         // Thưởng điểm thời gian (Thời gian mốc 60s, càng dư nhiều càng nhiều điểm)
@@ -265,4 +338,122 @@ document.addEventListener("DOMContentLoaded", () => {
 
     closeLbBtn.addEventListener('click', () => { lbModal.style.display = 'none'; });
     lbModal.addEventListener('click', (e) => { if(e.target === lbModal) lbModal.style.display = 'none'; });
+
+    // ==========================================
+    // 7. XỬ LÝ THANH ĐIỀU KHIỂN GAME (BACK, RESET, PAUSE)
+    // ==========================================
+    const btnBackSettings = document.getElementById('btn-back-settings');
+    const btnResetGame = document.getElementById('btn-reset-game');
+    const btnPauseGame = document.getElementById('btn-pause-game');
+
+    // Nút 1: Quay lại phần cài đặt (Back to Settings)
+    btnBackSettings.addEventListener('click', () => {
+        clearInterval(timerInterval);
+        isGameRunning = false;
+        isPaused = false;
+        elapsedMs = 0;
+
+        // Reset các giá trị hiển thị và biến trạng thái
+        timerDisplay.innerText = "0.0s";
+        scoreDisplay.innerText = "0";
+        score = 0;
+        matchedPairs = 0;
+        totalPairs = 0;
+        firstCard = null;
+        secondCard = null;
+        currentSourceCards = [];
+
+        // Gỡ bỏ pause overlay nếu có
+        const pauseOverlay = document.getElementById('pause-overlay');
+        if (pauseOverlay) pauseOverlay.remove();
+
+        // Khôi phục board về trạng thái chờ
+        board.innerHTML = `
+            <div class="empty-state">
+                <i class="fa-solid fa-layer-group" style="font-size: 50px; color: #dfe6e9; margin-bottom: 15px;"></i>
+                <p>Hãy chọn một bộ thẻ ở trên và bấm <b>Bắt đầu</b> để rèn luyện trí nhớ!</p>
+            </div>
+        `;
+        board.style.display = 'flex';
+        board.style.gridTemplateColumns = 'none';
+
+        // Hiện phần cài đặt, ẩn thanh điều khiển
+        const controlsSection = document.querySelector('.match-controls');
+        if (controlsSection) controlsSection.style.display = 'flex';
+        const gameControlBar = document.getElementById('game-control-box');
+        if (gameControlBar) gameControlBar.style.display = 'none';
+    });
+
+    // Nút 2: Đặt lại trò chơi (Reset Game)
+    btnResetGame.addEventListener('click', () => {
+        if (currentSourceCards.length === 0) return;
+
+        // Khôi phục trạng thái pause nếu đang tạm dừng
+        isPaused = false;
+        elapsedMs = 0;
+        const pauseOverlay = document.getElementById('pause-overlay');
+        if (pauseOverlay) pauseOverlay.remove();
+
+        const pauseBtn = document.getElementById('btn-pause-game');
+        if (pauseBtn) {
+            pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i><span class="tooltip">Tạm dừng</span>';
+            pauseBtn.title = "Tạm dừng";
+        }
+
+        initGame(currentSourceCards);
+    });
+
+    // Nút 3: Tạm dừng / Tiếp tục trò chơi (Pause/Resume Game)
+    btnPauseGame.addEventListener('click', () => {
+        if (!isGameRunning && !isPaused) return; // Chỉ tạm dừng khi trận đấu đang thực sự diễn ra
+
+        const pauseBtn = document.getElementById('btn-pause-game');
+
+        if (!isPaused) {
+            // Thực hiện Tạm dừng
+            isPaused = true;
+            isGameRunning = false; // Ngăn chặn tương tác click các thẻ
+            elapsedMs = Date.now() - startTime;
+            clearInterval(timerInterval);
+
+            // Bơm lớp phủ mờ blur che giấu đáp án
+            let pauseOverlay = document.getElementById('pause-overlay');
+            if (!pauseOverlay) {
+                pauseOverlay = document.createElement('div');
+                pauseOverlay.id = 'pause-overlay';
+                pauseOverlay.className = 'pause-overlay';
+                pauseOverlay.innerHTML = `
+                    <div class="pause-content">
+                        <i class="fa-solid fa-circle-pause pause-icon"></i>
+                        <span>Đang tạm dừng</span>
+                    </div>
+                `;
+                board.appendChild(pauseOverlay);
+            }
+
+            // Đổi icon và tooltip nút bấm
+            if (pauseBtn) {
+                pauseBtn.innerHTML = '<i class="fa-solid fa-play"></i><span class="tooltip">Tiếp tục</span>';
+                pauseBtn.title = "Tiếp tục";
+            }
+        } else {
+            // Thực hiện Tiếp tục
+            isPaused = false;
+            isGameRunning = true;
+            startTime = Date.now() - elapsedMs;
+
+            // Xóa bỏ lớp phủ mờ
+            const pauseOverlay = document.getElementById('pause-overlay');
+            if (pauseOverlay) pauseOverlay.remove();
+
+            // Khôi phục icon và tooltip nút bấm
+            if (pauseBtn) {
+                pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i><span class="tooltip">Tạm dừng</span>';
+                pauseBtn.title = "Tạm dừng";
+            }
+
+            // Kích hoạt lại bộ đếm thời gian
+            timerInterval = setInterval(updateTimer, 100);
+        }
+    });
 });
