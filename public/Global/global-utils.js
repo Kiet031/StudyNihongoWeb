@@ -12,7 +12,13 @@ function getBasePath() {
     const isSubFolder = currentPath.includes('/AIUI/') ||
         currentPath.includes('/FlashCard/') ||
         currentPath.includes('/HistoryUI/') ||
-        currentPath.includes('/MatchGame/');
+        currentPath.includes('/AdminUI/') ||
+        currentPath.includes('/RssNews/') ||
+        currentPath.includes('/MatchGame/') ||
+        currentPath.includes('/ProfileUI/') ||
+        currentPath.includes('/ReportUI/') ||
+        currentPath.includes('/AboutUI/') ||
+        currentPath.includes('/TranslateUI/');
     return isSubFolder ? '../' : './';
 }
 
@@ -24,6 +30,9 @@ document.addEventListener("DOMContentLoaded", () => {
     renderPopups(); // Bơm Auth Modal, Confirm, Toast
 
     checkLoginStatus(); // Cập nhật Avatar/User Menu
+    if (localStorage.getItem('token')) {
+        window.fetchUserProfile();
+    }
 
     // Tự động mở Auth Modal nếu URL chứa action=login và chưa đăng nhập
     const urlParams = new URLSearchParams(window.location.search);
@@ -66,10 +75,10 @@ function renderLayout() {
                         <div class="user-dropdown" id="user-dropdown-menu">
                             <div class="dropdown-info">
                                 <strong id="dropdown-username">User</strong>
-                                <span style="font-size: 12px; color: gray;">Học viên</span>
+                                <span style="font-size: 12px; color: gray;" id="user-dropdown-role">Học viên</span>
                             </div>
                             <hr>
-                            <button class="dropdown-item"><i class="fa-solid fa-user"></i> Thông tin tài khoản</button>
+                            <a href="${basePath}ProfileUI/profile.html" class="dropdown-item" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-user"></i> Thông tin tài khoản</a>
                             <button class="dropdown-item"><i class="fa-solid fa-gear"></i> Cài đặt</button>
                             <button class="dropdown-item text-danger" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> Đăng xuất</button>
                         </div>
@@ -94,6 +103,10 @@ function renderLayout() {
                         <span class="nav-icon"><i class="fa-solid fa-robot"></i></span>
                         <span class="nav-label">AI Sensei</span>
                     </a>
+                    <a href="${basePath}TranslateUI/translate.html" class="nav-item" data-path="translate.html" style="text-decoration: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-language"></i></span>
+                        <span class="nav-label">Dịch thuật AI</span>
+                    </a>
                     
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
                     
@@ -113,8 +126,28 @@ function renderLayout() {
                                 <span class="nav-icon"><i class="fa-solid fa-puzzle-piece"></i></span>
                                 <span class="nav-label">Ghép Thẻ</span>
                             </a>
+                            <a href="${basePath}RssNews/news.html" class="nav-item sub-item" data-path="news.html" style="text-decoration: none;">
+                                <span class="nav-icon"><i class="fa-solid fa-newspaper"></i></span>
+                                <span class="nav-label">Đọc báo</span>
+                            </a>
                         </div>
                     </div>
+                    
+                    <a href="${basePath}AdminUI/admin.html" class="nav-item" id="nav-admin-link" data-path="admin.html" style="text-decoration: none; display: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
+                        <span class="nav-label">Quản trị viên</span>
+                    </a>
+                    
+                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    
+                    <a href="${basePath}ReportUI/report.html" class="nav-item" data-path="report.html" style="text-decoration: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-flag"></i></span>
+                        <span class="nav-label">Báo cáo</span>
+                    </a>
+                    <a href="${basePath}AboutUI/about.html" class="nav-item" data-path="about.html" style="text-decoration: none;">
+                        <span class="nav-icon"><i class="fa-solid fa-circle-info"></i></span>
+                        <span class="nav-label">Giới thiệu</span>
+                    </a>
                 </nav>
             </aside>
         `;
@@ -442,9 +475,11 @@ async function handleSubmitAuth(btn) {
                 localStorage.setItem('token', data.accessToken);
                 localStorage.setItem('refreshToken', data.refreshToken);
                 localStorage.setItem('username', data.username);
+                if (data.avatar) localStorage.setItem('avatar', data.avatar);
                 checkLoginStatus();
                 document.getElementById('auth-modal').classList.remove('show');
                 if (typeof loadSearchHistory === 'function') loadSearchHistory();
+                window.fetchUserProfile();
             } else {
                 authMessage.innerText = 'Đăng ký thành công! Vui lòng đăng nhập.';
                 authMessage.style.color = '#2ed573';
@@ -472,6 +507,8 @@ window.checkLoginStatus = function () {
     const userMenu = document.getElementById('header-user-menu');
     const dropdownUsername = document.getElementById('dropdown-username');
     const avatarBtn = document.getElementById('user-avatar-btn');
+    const dropdownRole = document.getElementById('user-dropdown-role');
+    const adminLink = document.getElementById('nav-admin-link');
 
     if (token && username && authButtons && userMenu) {
         authButtons.style.display = 'none';
@@ -484,9 +521,43 @@ window.checkLoginStatus = function () {
         } else {
             avatarBtn.innerText = username.charAt(0).toUpperCase();
         }
+
+        const userRole = localStorage.getItem('role') || 'user';
+        if (userRole === 'admin') {
+            if (dropdownRole) {
+                dropdownRole.innerText = 'Quản trị viên';
+                dropdownRole.style.color = '#ff4757';
+                dropdownRole.style.fontWeight = 'bold';
+            }
+            if (adminLink) adminLink.style.display = 'flex';
+        } else {
+            if (dropdownRole) {
+                dropdownRole.innerText = 'Học viên';
+                dropdownRole.style.color = 'gray';
+                dropdownRole.style.fontWeight = 'normal';
+            }
+            if (adminLink) adminLink.style.display = 'none';
+        }
     } else if (authButtons && userMenu) {
         authButtons.style.display = 'flex';
         userMenu.style.display = 'none';
+        if (adminLink) adminLink.style.display = 'none';
+    }
+};
+
+window.fetchUserProfile = async function () {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+        const res = await window.fetchWithAuth('http://localhost:3000/api/auth/me');
+        if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem('role', data.role);
+            if (data.avatar) localStorage.setItem('avatar', data.avatar);
+            window.checkLoginStatus();
+        }
+    } catch (err) {
+        console.error("❌ Lỗi lấy thông tin vai trò cá nhân:", err);
     }
 };
 
@@ -627,7 +698,7 @@ window.fetchWithAuth = fetchWithAuth;
 // =========================================================
 // HÀM HIỂN THỊ THÔNG BÁO YÊU CẦU ĐĂNG NHẬP VÀ ĐIỀU HƯỚNG
 // =========================================================
-window.showAuthRedirectModal = function(message) {
+window.showAuthRedirectModal = function (message) {
     if (document.getElementById('auth-redirect-modal')) return;
 
     const basePath = getBasePath();

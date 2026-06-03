@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
             navItems.forEach(nav => nav.classList.remove('active'));
             viewSections.forEach(view => view.classList.remove('active'));
             item.classList.add('active');
-            
+
             const targetId = item.getAttribute('data-target');
             document.getElementById(targetId).classList.add('active');
 
@@ -35,16 +35,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const resultCard = document.querySelector('.result-card');
     const clearBtn = document.querySelector('.clear-btn');
     const searchIcon = document.querySelector('.search-icon');
-    
+
     const suggestDropdown = document.getElementById('suggest-dropdown');
     const suggestList = document.getElementById('suggest-list');
     const historyDropdown = document.getElementById('history-dropdown');
     const historyListContainer = document.getElementById('history-list');
 
-    let suggestTimer; 
-    let currentFocus = -1; 
+    let suggestTimer;
+    let currentFocus = -1;
 
-    if(resultCard) resultCard.style.display = 'none';
+    if (resultCard) resultCard.style.display = 'none';
 
     // =========================================================
     // 3. LOGIC TÌM KIẾM TỪ ĐIỂN
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (historyDropdown) historyDropdown.style.display = 'none';
         if (suggestDropdown) suggestDropdown.style.display = 'none';
-        
+
         resultCard.style.display = 'block';
         resultCard.innerHTML = '<p>Đang tra cứu...</p>';
 
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (token) {
                     displayCount = data.history ? data.history.search_count : 1;
                 } else {
-                    saveToLocalHistory(data.vocab.kanji); 
+                    saveToLocalHistory(data.vocab.kanji, data.vocab.meaning);
                     const localHistory = JSON.parse(localStorage.getItem('local_search_history')) || [];
                     const localItem = localHistory.find(item => item.search_key === data.vocab.kanji);
                     displayCount = localItem ? localItem.search_count : 1;
@@ -90,10 +90,73 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p><strong>Ý nghĩa:</strong> ${data.vocab.meaning}</p>
                         <hr style="border: 0; border-top: 1px dashed #dfe4ea; margin: 20px 0;">
                         <p style="color: #747d8c; font-size: 0.9em; line-height: 1.5;">
-                            📊 Bạn đã tra từ này <strong>${displayCount}</strong> lần.
+                            <i class="fa-solid fa-chart-simple"></i> Bạn đã tra từ này <strong>${displayCount}</strong> lần.
                         </p>
                     </div>
                 `;
+
+                // Tích hợp khu vực Bình luận & Đóng góp ý nghĩa cộng đồng
+                resultCard.insertAdjacentHTML('beforeend', `
+                    <div class="vocab-community-section" style="margin-top: 25px; border-top: 1px solid #dfe4ea; padding-top: 20px;">
+                        <div class="community-tabs" style="display: flex; gap: 15px; margin-bottom: 15px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px;">
+                            <button class="community-tab active" id="tab-comments-btn" style="background: none; border: none; font-weight: 600; padding: 5px 10px; cursor: pointer; color: #6c5ce7; border-bottom: 2px solid #6c5ce7; font-size: 0.95em; outline: none;">Bình luận</button>
+                            <button class="community-tab" id="tab-suggest-btn" style="background: none; border: none; font-weight: 500; padding: 5px 10px; cursor: pointer; color: #747d8c; font-size: 0.95em; outline: none;">Đóng góp ngữ nghĩa</button>
+                        </div>
+                        
+                        <div class="community-panel" id="panel-comments">
+                            <div id="comments-list" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; padding-right: 5px;">
+                                <p style="color: gray; font-size: 0.9em; font-style: italic;">Đang tải bình luận...</p>
+                            </div>
+                            <div class="comment-form" id="comment-form-container"></div>
+                        </div>
+                        
+                        <div class="community-panel" id="panel-suggest" style="display: none;">
+                            <div class="suggest-meaning-form" id="suggest-form-container"></div>
+                        </div>
+                    </div>
+                `);
+
+                // Thiết lập chuyển đổi Tabs bình luận / đề xuất
+                const tabCommentsBtn = document.getElementById('tab-comments-btn');
+                const tabSuggestBtn = document.getElementById('tab-suggest-btn');
+                const panelComments = document.getElementById('panel-comments');
+                const panelSuggest = document.getElementById('panel-suggest');
+
+                if (tabCommentsBtn && tabSuggestBtn) {
+                    tabCommentsBtn.onclick = () => {
+                        tabCommentsBtn.classList.add('active');
+                        tabCommentsBtn.style.color = '#6c5ce7';
+                        tabCommentsBtn.style.borderBottom = '2px solid #6c5ce7';
+                        tabCommentsBtn.style.fontWeight = '600';
+
+                        tabSuggestBtn.classList.remove('active');
+                        tabSuggestBtn.style.color = '#747d8c';
+                        tabSuggestBtn.style.borderBottom = 'none';
+                        tabSuggestBtn.style.fontWeight = '500';
+
+                        panelComments.style.display = 'block';
+                        panelSuggest.style.display = 'none';
+                    };
+
+                    tabSuggestBtn.onclick = () => {
+                        tabSuggestBtn.classList.add('active');
+                        tabSuggestBtn.style.color = '#6c5ce7';
+                        tabSuggestBtn.style.borderBottom = '2px solid #6c5ce7';
+                        tabSuggestBtn.style.fontWeight = '600';
+
+                        tabCommentsBtn.classList.remove('active');
+                        tabCommentsBtn.style.color = '#747d8c';
+                        tabCommentsBtn.style.borderBottom = 'none';
+                        tabCommentsBtn.style.fontWeight = '500';
+
+                        panelComments.style.display = 'none';
+                        panelSuggest.style.display = 'block';
+                    };
+                }
+
+                // Gọi tải bình luận & form
+                loadCommunitySection(data.vocab.id, data.vocab.kanji);
+
             } else {
                 resultCard.innerHTML = `<p style="color: #eb4d4b; font-weight: 500;">${data.message || 'Không tìm thấy từ này!'}</p>`;
             }
@@ -102,36 +165,153 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if(searchBtn) searchBtn.addEventListener('click', performSearch);
-    if(searchIcon) searchIcon.addEventListener('click', performSearch);
+    // Hàm lấy bình luận & vẽ form tương tác cộng đồng
+    async function loadCommunitySection(vocabId, kanji) {
+        const commentsList = document.getElementById('comments-list');
+        const commentFormContainer = document.getElementById('comment-form-container');
+        const suggestFormContainer = document.getElementById('suggest-form-container');
+        const token = localStorage.getItem('token');
+
+        if (!commentsList || !commentFormContainer || !suggestFormContainer) return;
+
+        // 1. Tải bình luận từ API
+        try {
+            const res = await fetch(`http://localhost:3000/api/dictionary/vocab/${vocabId}/comments`);
+            const cData = await res.json();
+            if (cData.success && cData.comments.length > 0) {
+                commentsList.innerHTML = cData.comments.map(c => {
+                    const avatarContent = c.avatar
+                        ? `<img src="${c.avatar}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">`
+                        : `<div style="width: 32px; height: 32px; border-radius: 50%; background: #6c5ce7; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85em;">${c.username.charAt(0).toUpperCase()}</div>`;
+
+                    return `
+                        <div class="comment-item" style="display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; text-align: left;">
+                            ${avatarContent}
+                            <div class="comment-bubble" style="background: #f1f2f6; border-radius: 12px; padding: 8px 12px; flex: 1;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                    <strong style="font-size: 0.85em; color: #2f3542;">${c.username}</strong>
+                                    <span style="font-size: 0.75em; color: #a4b0be;">${new Date(c.created_at).toLocaleString('vi-VN')}</span>
+                                </div>
+                                <div style="font-size: 0.9em; color: #57606f; line-height: 1.4; white-space: pre-wrap;">${c.content}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                commentsList.innerHTML = `<p style="color: gray; font-size: 0.9em; font-style: italic; text-align: center; padding: 15px 0;">Chưa có bình luận nào cho từ vựng này. Hãy thảo luận đầu tiên!</p>`;
+            }
+        } catch (err) {
+            commentsList.innerHTML = `<p style="color: red; font-size: 0.85em;">Lỗi tải bình luận từ hệ thống.</p>`;
+        }
+
+        // 2. Điền form dựa trên trạng thái Đăng nhập
+        if (token) {
+            commentFormContainer.innerHTML = `
+                <div style="display: flex; gap: 10px; width: 100%; box-sizing: border-box;">
+                    <input type="text" id="comment-input" class="auth-input" placeholder="Viết bình luận của bạn..." style="margin-bottom: 0; flex: 1;" autocomplete="off">
+                    <button id="btn-submit-comment" class="btn-fill" style="background: #6c5ce7; color: white; border: none; border-radius: 8px; padding: 0 15px; cursor: pointer; font-weight: 600; font-size: 0.9em;">Gửi</button>
+                </div>
+            `;
+            suggestFormContainer.innerHTML = `
+                <p style="font-size: 0.9em; color: #747d8c; margin-bottom: 10px; text-align: left;">Đóng góp nghĩa mới, nghĩa chuyên ngành hoặc ngữ cảnh thực tế của từ <strong>${kanji}</strong>:</p>
+                <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box;">
+                    <textarea id="suggest-input" class="auth-input" placeholder="Nhập ý nghĩa đóng góp..." style="min-height: 80px; resize: vertical; margin-bottom: 0; padding: 10px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 0.9em;"></textarea>
+                    <button id="btn-submit-suggest" class="btn-fill" style="align-self: flex-end; background: #6c5ce7; color: white; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600; font-size: 0.9em;">Gửi đóng góp</button>
+                </div>
+            `;
+
+            // Lắng nghe nút Gửi Bình luận
+            document.getElementById('btn-submit-comment').onclick = async () => {
+                const commentVal = document.getElementById('comment-input').value.trim();
+                if (!commentVal) return;
+                try {
+                    const response = await fetchWithAuth(`http://localhost:3000/api/dictionary/vocab/${vocabId}/comments`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content: commentVal })
+                    });
+                    if (response.ok) {
+                        showToast("Đã gửi bình luận thành công!");
+                        loadCommunitySection(vocabId, kanji);
+                    } else {
+                        const errData = await response.json();
+                        showToast(errData.error || "Gửi bình luận thất bại", "error");
+                    }
+                } catch (err) {
+                    showToast("Lỗi kết nối máy chủ", "error");
+                }
+            };
+
+            // Lắng nghe nút Gửi Đề xuất nghĩa
+            document.getElementById('btn-submit-suggest').onclick = async () => {
+                const suggestVal = document.getElementById('suggest-input').value.trim();
+                if (!suggestVal) return;
+                try {
+                    const response = await fetchWithAuth(`http://localhost:3000/api/dictionary/vocab/${vocabId}/suggestions`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ suggested_meaning: suggestVal })
+                    });
+                    if (response.ok) {
+                        showToast("Góp ý đã được gửi! Đang chờ Quản trị viên phê duyệt.");
+                        document.getElementById('suggest-input').value = '';
+                    } else {
+                        const errData = await response.json();
+                        showToast(errData.error || "Gửi góp ý thất bại", "error");
+                    }
+                } catch (err) {
+                    showToast("Lỗi kết nối máy chủ", "error");
+                }
+            };
+
+        } else {
+            const loginPrompt = `
+                <p style="text-align: center; color: #747d8c; font-size: 0.9em; padding: 12px; background: #f1f2f6; border-radius: 8px; margin: 0; box-sizing: border-box; width: 100%;">
+                    Vui lòng <a href="#" class="com-login-trigger" style="color: #6c5ce7; font-weight: bold; text-decoration: none;">Đăng nhập</a> để bình luận hoặc đóng góp ngữ nghĩa.
+                </p>
+            `;
+            commentFormContainer.innerHTML = loginPrompt;
+            suggestFormContainer.innerHTML = loginPrompt;
+
+            document.querySelectorAll('.com-login-trigger').forEach(el => {
+                el.onclick = (e) => {
+                    e.preventDefault();
+                    if (typeof openAuthModal === 'function') openAuthModal(true);
+                };
+            });
+        }
+    }
+
+    if (searchBtn) searchBtn.addEventListener('click', performSearch);
+    if (searchIcon) searchIcon.addEventListener('click', performSearch);
 
     // =========================================================
     // 4. GỢI Ý (SUGGEST) VÀ BÀN PHÍM
     // =========================================================
     if (searchInput) {
-        searchInput.addEventListener('keydown', function(e) {
+        searchInput.addEventListener('keydown', function (e) {
             let items = [];
             const isSuggestOpen = suggestDropdown && suggestDropdown.style.display === 'block';
             const isHistoryOpen = historyDropdown && historyDropdown.style.display === 'block';
-            
+
             if (isSuggestOpen) items = suggestList.querySelectorAll('.suggest-item');
             else if (isHistoryOpen) items = historyListContainer.querySelectorAll('.history-item');
-            
+
             if (items && items.length > 0) {
                 if (e.key === 'ArrowDown') {
-                    e.preventDefault(); 
+                    e.preventDefault();
                     currentFocus++;
-                    if (currentFocus >= items.length) currentFocus = 0; 
+                    if (currentFocus >= items.length) currentFocus = 0;
                     setActiveItem(items);
                 } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
                     currentFocus--;
-                    if (currentFocus < 0) currentFocus = items.length - 1; 
+                    if (currentFocus < 0) currentFocus = items.length - 1;
                     setActiveItem(items);
                 } else if (e.key === 'Enter') {
                     if (currentFocus > -1) {
-                        e.preventDefault(); 
-                        items[currentFocus].click(); 
+                        e.preventDefault();
+                        items[currentFocus].click();
                     } else {
                         performSearch();
                     }
@@ -151,14 +331,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         searchInput.addEventListener('input', (e) => {
-            currentFocus = -1; 
+            currentFocus = -1;
             const query = e.target.value.trim();
-            
+
             clearBtn.style.display = query.length > 0 ? 'flex' : 'none';
 
             if (query.length === 0) {
-                clearTimeout(suggestTimer); 
-                if (suggestDropdown) suggestDropdown.style.display = 'none'; 
+                clearTimeout(suggestTimer);
+                if (suggestDropdown) suggestDropdown.style.display = 'none';
                 window.loadSearchHistory(); // Đã đẩy lên Object Window để gọi từ đâu cũng được
                 return;
             }
@@ -173,12 +353,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     const data = await res.json();
 
                     if (data.length > 0 && searchInput.value.trim().length > 0) {
-                        if (historyDropdown) historyDropdown.style.display = 'none'; 
-                        
+                        if (historyDropdown) historyDropdown.style.display = 'none';
+
                         suggestDropdown.style.display = 'block';
-                        suggestList.innerHTML = data.map(item => `
+
+                        // 🛠️ ĐÃ SỬA: Thiết lập giới hạn chiều cao và bật thanh cuộn dọc
+                        suggestList.style.maxHeight = '350px';
+                        suggestList.style.overflowY = 'auto';
+
+                        // 🛠️ ĐÃ SỬA: Cắt mảng để lấy tối đa 20 từ gợi ý
+                        const displayData = data.slice(0, 20);
+
+                        suggestList.innerHTML = displayData.map(item => `
                             <div class="suggest-item" data-word="${item.kanji}">
-                                <span class="s-icon">🔍</span>
+                                <span class="s-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                                 <div class="s-content">
                                     <div class="s-header">
                                         <span class="s-kanji">${item.kanji}</span>
@@ -207,16 +395,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const query = searchInput.value.trim();
             if (query.length === 0) {
                 if (suggestDropdown) suggestDropdown.style.display = 'none';
-                window.loadSearchHistory(); 
+                window.loadSearchHistory();
             }
         });
     }
 
-    if(clearBtn) {
+    if (clearBtn) {
         clearBtn.addEventListener('click', () => {
-            searchInput.value = '';            
-            clearBtn.style.display = 'none';    
-            searchInput.focus();                
+            searchInput.value = '';
+            clearBtn.style.display = 'none';
+            searchInput.focus();
             if (suggestDropdown) suggestDropdown.style.display = 'none';
             if (historyDropdown) historyDropdown.style.display = 'none';
         });
@@ -229,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const EXPIRY_DAYS = 7;
 
     // Biến loadSearchHistory thành biến global để global-util có thể gọi khi đăng xuất
-    window.loadSearchHistory = async function() {
+    window.loadSearchHistory = async function () {
         const token = localStorage.getItem('token');
         let historyData = [];
 
@@ -238,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetchWithAuth('http://localhost:3000/api/history', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-                
+
                 if (response.ok) {
                     historyData = await response.json();
                 } else {
@@ -246,36 +434,51 @@ document.addEventListener('DOMContentLoaded', () => {
                     localStorage.removeItem('token');
                     localStorage.removeItem('username');
                     localStorage.removeItem('avatar');
-                    if(typeof checkLoginStatus === 'function') checkLoginStatus();
+                    if (typeof checkLoginStatus === 'function') checkLoginStatus();
                     cleanupLocalHistory();
                     historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
                 }
-            } catch (e) { 
+            } catch (e) {
                 historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
             }
         } else {
-            cleanupLocalHistory(); 
+            cleanupLocalHistory();
             historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
         }
 
         if (!historyData || historyData.length === 0) {
-            if (historyDropdown) historyDropdown.style.display = 'none'; 
-            return; 
+            if (historyDropdown) historyDropdown.style.display = 'none';
+            return;
         }
 
         try {
-            historyListContainer.innerHTML = historyData.map(item => `
-                <div class="history-item" data-word="${item.search_key}">
-                    <div>
-                        <span class="history-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
-                        <span class="history-word">${item.search_key}</span>
+            // Lấy tối đa 20 từ gần nhất
+            const displayData = historyData.slice(0, 20);
+
+            // Xử lý scroll chỉ cho phần danh sách (Không áp dụng cho toàn bộ dropdown để giữ nút của bạn ở lại)
+            historyListContainer.style.maxHeight = '300px'; // Giới hạn chiều cao danh sách
+            historyListContainer.style.overflowY = 'auto';  // Bật thanh cuộn dọc
+
+            // Đổ danh sách 20 từ (có kèm Nghĩa)
+            historyListContainer.innerHTML = displayData.map(item => `
+                <div class="history-item" data-word="${item.search_key}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f1f2f6; cursor: pointer; transition: background 0.2s;">
+                    <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0;">
+                        <span class="history-icon" style="color: #a4b0be; margin-top: 2px;"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                        <div style="display: flex; flex-direction: column; flex: 1; min-width: 0;">
+                            <span class="history-word" style="font-weight: 600; color: #2f3542; font-size: 15px;">${item.search_key}</span>
+                            
+                            ${item.meaning ? `<span class="history-meaning" style="font-size: 12px; color: #747d8c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; margin-top: 2px;">${item.meaning}</span>` : ''}
+                        
+                        </div>
                     </div>
-                    <div class="history-actions">
-                        <span class="history-count">${item.search_count} lần</span>
-                        <span class="delete-history-btn" data-word="${item.search_key}" title="Xóa lịch sử">✕</span>
+                    <div class="history-actions" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                        <span class="history-count" style="font-size: 12px; color: #a4b0be; background: #f8f9fa; padding: 3px 8px; border-radius: 12px;">${item.search_count} lần</span>
+                        <span class="delete-history-btn" data-word="${item.search_key}" title="Xóa" style="color: #ff4757; padding: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 20px; height: 20px; transition: background 0.2s;">✕</span>
                     </div>
                 </div>
             `).join('');
+
+            // Đã xóa bỏ đoạn code JS tự tạo thêm nút Xem Tất Cả dư thừa ở đây!
 
             if (historyDropdown) {
                 historyDropdown.style.display = 'block';
@@ -293,8 +496,8 @@ document.addEventListener('DOMContentLoaded', () => {
             item.addEventListener('click', (e) => {
                 if (e.target.classList.contains('delete-history-btn')) return;
                 searchInput.value = item.getAttribute('data-word');
-                historyDropdown.style.display = 'none'; 
-                clearBtn.style.display = 'flex';        
+                historyDropdown.style.display = 'none';
+                clearBtn.style.display = 'flex';
                 performSearch();
             });
         });
@@ -312,12 +515,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     deleteLocalHistoryItem(word);
                 }
-                window.loadSearchHistory(); 
+                window.loadSearchHistory();
             });
         });
     }
 
-    function saveToLocalHistory(word) {
+    function saveToLocalHistory(word, meaning) {
         let history = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
         const now = Date.now();
         const existingIndex = history.findIndex(item => item.search_key === word);
@@ -325,10 +528,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (existingIndex > -1) {
             history[existingIndex].search_count += 1;
             history[existingIndex].last_searched = now;
+            if (meaning) history[existingIndex].meaning = meaning; // Cập nhật nghĩa nếu có
         } else {
-            history.unshift({ search_key: word, search_count: 1, last_searched: now });
+            // Lưu thêm thuộc tính meaning
+            history.unshift({ search_key: word, meaning: meaning || '', search_count: 1, last_searched: now });
         }
 
+        // Đảm bảo trong kho chỉ lưu tối đa 20 từ gần nhất
         if (history.length > 20) history.pop();
         localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(history));
     }
@@ -359,8 +565,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const pendingSearch = sessionStorage.getItem('pending_search');
     if (pendingSearch && searchInput) {
         searchInput.value = pendingSearch;
-        sessionStorage.removeItem('pending_search'); 
-        clearBtn.style.display = 'flex'; 
-        performSearch(); 
+        sessionStorage.removeItem('pending_search');
+        clearBtn.style.display = 'flex';
+        performSearch();
     }
 });

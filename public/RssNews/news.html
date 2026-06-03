@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📰 Đọc báo RSS Nhật - Nihongo Web</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="news.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
+
+        <div class="main-body">
+            <main class="main-content">
+                <div class="news-panel-container">
+                    <div class="news-header">
+                        <h2 class="news-title"><i class="fa-solid fa-newspaper" style="color: #6c5ce7;"></i> Luyện Đọc
+                            Báo Tiếng Nhật</h2>
+                        <p class="news-subtitle">Đọc tin tức trực tiếp từ các nguồn báo Nhật uy tín, phân chia theo cấp
+                            độ JLPT phù hợp với trình độ của bạn.</p>
+                    </div>
+
+                    <!-- JLPT Level Navigation Filter -->
+                    <div class="level-filter-container">
+                        <div class="level-filter-bar">
+                            <button class="level-tab active" data-level="N5-N4">N5 - N4 <span>Sơ cấp</span></button>
+                            <button class="level-tab" data-level="N3-N1">N3 - N1 <span>Trung & Cao cấp</span></button>
+                        </div>
+
+                        <!-- Subcategory Filter Bar (Initially Hidden) -->
+                        <div class="subcategory-filter-container" id="subcategory-container"
+                            style="display: none; margin-top: 12px; border-top: 1px dashed #edf2f7; padding-top: 12px;">
+                            <div class="subcategory-filter-bar">
+                                <button class="sub-tab active" data-category="entertainment"><i
+                                        class="fa-solid fa-film"></i> Giải trí</button>
+                                <button class="sub-tab" data-category="business"><i class="fa-solid fa-chart-line"></i>
+                                    Kinh doanh</button>
+                                <button class="sub-tab" data-category="nation"><i class="fa-solid fa-flag"></i> Xã
+                                    hội</button>
+                                <button class="sub-tab" data-category="technology"><i class="fa-solid fa-microchip"></i>
+                                    Công nghệ</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- News List Section -->
+                    <div class="news-list-section">
+                        <div class="news-feed-info">
+                            <span class="source-badge" id="news-source-name">Nguồn: Đang tải...</span>
+                        </div>
+                        <div id="news-cards-container" class="news-cards-grid">
+                            <!-- Skeleton loader or news card list will be injected here -->
+                        </div>
+
+                        <!-- Responsive Pagination Bar -->
+                        <div id="news-pagination-container" class="pagination-container"></div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Article Detail Modal -->
+    <div id="news-detail-modal" class="confirm-modal-overlay">
+        <div class="news-detail-box">
+            <span class="close-detail-modal" id="close-news-modal">✕</span>
+            <div class="news-modal-img-container" id="news-modal-image">
+                <!-- Cover Image goes here -->
+            </div>
+            <div class="news-modal-content">
+                <div class="news-modal-meta">
+                    <span class="modal-source-badge" id="news-modal-source">NHK</span>
+                    <span class="modal-date" id="news-modal-date"><i class="fa-regular fa-calendar"></i>
+                        2026-06-02</span>
+                </div>
+                <h2 id="news-modal-title" class="news-modal-title-text">Tiêu đề bài báo chi tiết</h2>
+                <div id="news-modal-body" class="news-modal-body-text">
+                    Mô tả bài báo...
+                </div>
+                <div class="news-modal-footer">
+                    <a href="#" target="_blank" id="news-modal-origin-link" class="btn-read-origin"><i
+                            class="fa-solid fa-arrow-up-right-from-square"></i> Xem bài viết gốc tiếng Nhật</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../Global/global-utils.js"></script>
+    <script src="news.js"></script>
+</body>
+
+</html>

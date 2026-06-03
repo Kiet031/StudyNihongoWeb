@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dịch thuật thông minh AI - Nihongo Web</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="translate.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
+
+        <div class="main-body">
+            <main class="main-content">
+                <div class="translate-container">
+                    <div class="translate-card">
+
+                        <!-- Header Phân Hệ -->
+                        <div class="translate-header">
+                            <div class="header-icon"><i class="fa-solid fa-language"></i></div>
+                            <div>
+                                <h2>Dịch Thuật</h2>
+                                <p class="translate-subtitle">Dịch thuật đa hướng sử dụng mô hình Gemini thông minh</p>
+                            </div>
+                        </div>
+
+                        <!-- Bộ chọn hướng dịch -->
+                        <div class="lang-selector-wrapper">
+                            <div class="lang-select-box">
+                                <label for="src-lang-select">Ngôn ngữ nguồn</label>
+                                <select id="src-lang-select" class="lang-dropdown">
+                                    <option value="ja" selected>Tiếng Nhật (日本語)</option>
+                                    <option value="vi">Tiếng Việt</option>
+                                    <option value="en">Tiếng Anh</option>
+                                </select>
+                            </div>
+
+                            <button id="btn-swap-lang" class="btn-swap-lang" aria-label="Đảo chiều ngôn ngữ">
+                                <i class="fa-solid fa-right-left"></i>
+                            </button>
+
+                            <div class="lang-select-box">
+                                <label for="dest-lang-select">Ngôn ngữ đích</label>
+                                <select id="dest-lang-select" class="lang-dropdown">
+                                    <option value="vi" selected>Tiếng Việt</option>
+                                    <option value="ja">Tiếng Nhật (日本語)</option>
+                                    <option value="en">Tiếng Anh</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Khung Nhập & Kết Quả -->
+                        <div class="translation-workspace">
+                            <!-- Khung nguồn -->
+                            <div class="workspace-panel src-panel">
+                                <div class="panel-top-info">
+                                    <span class="panel-label" id="src-panel-title">Tiếng Nhật</span>
+                                    <button id="btn-clear-text" class="icon-btn-action" title="Xóa văn bản">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                                <textarea id="src-textarea" class="translate-textarea"
+                                    placeholder="Nhập từ vựng, câu hoặc đoạn văn cần dịch..."
+                                    maxlength="2000"></textarea>
+                                <div class="panel-bottom-info">
+                                    <span id="char-counter" class="char-counter">0 / 2000</span>
+                                </div>
+                            </div>
+
+                            <!-- Khung kết quả -->
+                            <div class="workspace-panel dest-panel">
+                                <div class="panel-top-info">
+                                    <span class="panel-label" id="dest-panel-title">Tiếng Việt</span>
+                                    <button id="btn-copy-result" class="icon-btn-action" title="Sao chép kết quả"
+                                        disabled>
+                                        <i class="fa-solid fa-copy"></i>
+                                    </button>
+                                </div>
+                                <div class="result-container-wrapper">
+                                    <div id="result-placeholder" class="result-placeholder">
+                                        Kết quả dịch thuật sẽ xuất hiện ở đây...
+                                    </div>
+                                    <div id="result-content-box" class="result-content-box" style="display: none;">
+                                    </div>
+
+                                    <!-- Hiệu ứng Loading -->
+                                    <div id="translation-loader" class="translation-loader" style="display: none;">
+                                        <div class="loader-spinner"></div>
+                                        <span class="loader-text">Gemini đang dịch...</span>
+                                    </div>
+                                </div>
+                                <div class="panel-bottom-info">
+                                    <span id="translation-meta" class="translation-meta"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Các nút hành động chính -->
+                        <div class="action-buttons-container">
+                            <button id="btn-trigger-translate" class="btn-translate-submit">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Dịch thuật
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Script imports -->
+    <script src="../Global/global-utils.js"></script>
+    <script src="translate.js"></script>
+</body>
+
+</html>

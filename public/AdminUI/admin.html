@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⛩️ Quản trị viên - Nihongo Web</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
+
+        <div class="main-body">
+            <main class="main-content">
+                <div class="admin-panel-container">
+                    <h2 class="admin-page-title"><i class="fa-solid fa-user-shield"></i> Trang Quản Trị Hệ Thống</h2>
+
+                    <!-- Admin Navigation Tabs -->
+                    <div class="admin-tabs">
+                        <button class="admin-tab active" data-tab="tab-overview"><i class="fa-solid fa-chart-line"></i>
+                            Tổng quan</button>
+                        <button class="admin-tab" data-tab="tab-users"><i class="fa-solid fa-users-gear"></i> Người
+                            dùng</button>
+                        <button class="admin-tab" data-tab="tab-sets"><i class="fa-solid fa-book-bookmark"></i> Bộ
+                            thẻ</button>
+                        <button class="admin-tab" data-tab="tab-suggestions"><i class="fa-solid fa-clipboard-check"></i>
+                            Đề xuất nghĩa (<span id="suggestion-badge">0</span>)</button>
+                        <button class="admin-tab" data-tab="tab-vocabularies"><i class="fa-solid fa-language"></i> Từ
+                            vựng</button>
+                        <button class="admin-tab" data-tab="tab-settings"><i class="fa-solid fa-sliders"></i> Cấu hình hệ thống</button>
+                    </div>
+
+                    <!-- Tab 1: Tổng quan -->
+                    <div class="admin-tab-content active" id="tab-overview">
+                        <div class="analytics-grid">
+                            <div class="analytic-card">
+                                <div class="card-icon" style="color: #6c5ce7; background: #eef2ff;"><i
+                                        class="fa-solid fa-users"></i></div>
+                                <div class="card-info">
+                                    <h3 id="stat-users">0</h3>
+                                    <p>Tổng số Người dùng</p>
+                                </div>
+                            </div>
+                            <div class="analytic-card">
+                                <div class="card-icon" style="color: #ff4757; background: #ffeef0;"><i
+                                        class="fa-solid fa-swatchbook"></i></div>
+                                <div class="card-info">
+                                    <h3 id="stat-sets">0</h3>
+                                    <p>Tổng số Bộ thẻ ghi nhớ</p>
+                                </div>
+                            </div>
+                            <div class="analytic-card">
+                                <div class="card-icon" style="color: #2ed573; background: #e8fbf0;"><i
+                                        class="fa-solid fa-magnifying-glass"></i></div>
+                                <div class="card-info">
+                                    <h3 id="stat-lookups">0</h3>
+                                    <p>Tổng lượt Tra cứu</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="overview-details">
+                            <div class="hot-keywords-panel">
+                                <h3><i class="fa-solid fa-fire" style="color: #ffa502;"></i> Từ khóa được tìm nhiều nhất
+                                </h3>
+                                <ul class="hot-list" id="hot-keywords-list">
+                                    <li style="color: gray; font-style: italic;">Đang tải dữ liệu...</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab 2: Quản lý người dùng -->
+                    <div class="admin-tab-content" id="tab-users">
+                        <div class="panel-header">
+                            <h3>Danh sách Người dùng</h3>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Tên đăng nhập</th>
+                                        <th>Email</th>
+                                        <th>Vai trò</th>
+                                        <th>Ngày tham gia</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body">
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; color: gray;">Đang tải dữ liệu...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 3: Quản lý bộ thẻ -->
+                    <div class="admin-tab-content" id="tab-sets">
+                        <div class="panel-header">
+                            <h3>Danh sách Bộ thẻ Ghi nhớ</h3>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Tiêu đề bộ thẻ</th>
+                                        <th>Người sở hữu</th>
+                                        <th>Ngày khởi tạo</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sets-table-body">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: gray;">Đang tải dữ liệu...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 4: Phê duyệt đề xuất -->
+                    <div class="admin-tab-content" id="tab-suggestions">
+                        <div class="panel-header">
+                            <h3>Phê duyệt đóng góp nghĩa từ học viên</h3>
+                        </div>
+                        <div class="table-container" style="margin-bottom: 30px;">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Từ vựng</th>
+                                        <th>Cách đọc</th>
+                                        <th>Nghĩa đề xuất mới</th>
+                                        <th>Người đóng góp</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="suggestions-table-body">
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: gray;">Đang tải dữ liệu...
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Từ vựng AI dịch tự động (Chờ duyệt) -->
+                        <div class="panel-header" style="margin-top: 30px;">
+                            <h3>Từ vựng AI dịch tự động (Chờ duyệt)</h3>
+                        </div>
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>Từ vựng (Kanji/Kana)</th>
+                                        <th>Cách đọc</th>
+                                        <th>Nghĩa Việt AI</th>
+                                        <th>Nghĩa Anh AI</th>
+                                        <th>Từ loại</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ai-pending-table-body">
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; color: gray;">Đang tải dữ liệu...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Tab 5: Quản lý từ vựng -->
+                    <div class="admin-tab-content" id="tab-vocabularies">
+                        <div class="panel-header"
+                            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                            <h3>Quản lý kho từ vựng tiếng Nhật</h3>
+                            <button class="btn-read-origin" id="btn-add-vocab"
+                                style="padding: 8px 16px; border-radius: 6px; font-size: 0.9em; min-height: 40px; margin: 0; background: #6c5ce7; border: none; color: white; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"><i
+                                    class="fa-solid fa-plus"></i> Thêm từ vựng</button>
+                        </div>
+
+                        <!-- Thanh tìm kiếm & Thanh công cụ nâng cao -->
+                        <div class="search-box"
+                            style="margin-bottom: 20px; box-shadow: none; border: 1px solid #edf2f7; padding: 12px; border-radius: 8px; background: #f8f9fa;">
+                            <div class="input-container"
+                                style="border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; display: flex; align-items: center; padding: 4px 10px;">
+                                <span class="search-icon" style="margin-right: 8px;"><i
+                                        class="fa-solid fa-magnifying-glass" style="color: #747d8c;"></i></span>
+                                <input type="search" id="vocab-search-input" class="search-input"
+                                    placeholder="Tìm theo Chữ Kanji/Kana, Cách đọc, hoặc Nghĩa tiếng Việt..."
+                                    autocomplete="off"
+                                    style="margin-bottom: 0; border: none; width: 100%; outline: none; padding: 8px 0;">
+                            </div>
+                        </div>
+
+                        <!-- Table Vocabulary -->
+                        <div class="table-container">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Từ vựng (Kanji/Kana)</th>
+                                        <th>Cách đọc</th>
+                                        <th>Nghĩa Anh</th>
+                                        <th>Nghĩa Việt</th>
+                                        <th>Từ loại</th>
+                                        <th style="text-align: center;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vocabularies-table-body">
+                                    <tr>
+                                        <td colspan="7" style="text-align: center; color: gray;"><i
+                                                class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination Navigation Bar -->
+                        <div class="pagination-bar"
+                            style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px;">
+                            <button id="btn-vocab-prev" class="btn-action-edit"
+                                style="margin: 0; min-height: 40px; padding: 8px 16px;"><i
+                                    class="fa-solid fa-chevron-left"></i> Trang trước</button>
+                            <span id="vocab-page-info" style="font-weight: 500; font-size: 0.9em; color: #475569;">Trang
+                                1 / 1</span>
+                            <button id="btn-vocab-next" class="btn-action-edit"
+                                style="margin: 0; min-height: 40px; padding: 8px 16px;">Trang sau <i
+                                    class="fa-solid fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Tab 6: Cấu hình hệ thống -->
+                    <div class="admin-tab-content" id="tab-settings">
+                        <div class="panel-header">
+                            <h3>Cấu hình hệ thống & Mạng xã hội</h3>
+                        </div>
+                        <form id="admin-settings-form" style="max-width: 600px; background: white; padding: 30px; border-radius: 16px; border: 1px solid #dfe4ea; box-shadow: 0 10px 30px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 20px; text-align: left; margin: 20px 0;">
+                            <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+                                <label style="font-weight: 600; font-size: 14px; color: #2f3542;">GitHub URL:</label>
+                                <input type="url" id="setting-github" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://github.com/your-username">
+                            </div>
+                            <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+                                <label style="font-weight: 600; font-size: 14px; color: #2f3542;">Facebook URL:</label>
+                                <input type="url" id="setting-facebook" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://facebook.com/your-profile">
+                            </div>
+                            <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
+                                <label style="font-weight: 600; font-size: 14px; color: #2f3542;">Website cá nhân URL:</label>
+                                <input type="url" id="setting-website" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://your-website.com">
+                            </div>
+                            <button type="submit" class="btn-fill" style="align-self: flex-start; min-height: 44px; padding: 12px 24px; font-weight: 600; border-radius: 8px; cursor: pointer; border: none;">Lưu cấu hình</button>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal sửa người dùng -->
+    <div id="edit-user-modal" class="confirm-modal-overlay">
+        <div class="confirm-box" style="width: 400px; text-align: left;">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;"><i
+                    class="fa-solid fa-user-pen" style="color: #6c5ce7;"></i> Sửa thông tin tài khoản</h3>
+            <form id="edit-user-form">
+                <input type="hidden" id="edit-user-id">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Tên đăng
+                        nhập:</label>
+                    <input type="text" id="edit-user-username" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label
+                        style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Email:</label>
+                    <input type="email" id="edit-user-email" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Vai
+                        trò:</label>
+                    <select id="edit-user-role" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box; padding: 10px;" required>
+                        <option value="user">Học viên (user)</option>
+                        <option value="admin">Quản trị viên (admin)</option>
+                    </select>
+                </div>
+                <div class="confirm-buttons" style="justify-content: flex-end;">
+                    <button type="button" id="edit-user-cancel" class="btn-cancel">Hủy</button>
+                    <button type="submit" class="btn-ok" style="background: #6c5ce7;">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa từ vựng -->
+    <div id="vocab-modal" class="confirm-modal-overlay">
+        <div class="confirm-box" style="width: 500px; text-align: left; max-width: 95%;">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;" id="vocab-modal-title"><i
+                    class="fa-solid fa-language" style="color: #6c5ce7;"></i> Thêm từ vựng mới</h3>
+            <form id="vocab-form">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">ID từ vựng
+                        (Nhập hoặc để trống để tự băm MD5):</label>
+                    <input type="text" id="vocab-id" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" placeholder="Ví dụ: n5_taberu">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Chữ
+                        Kanji/Kana (Từ vựng) <span style="color: red;">*</span>:</label>
+                    <input type="text" id="vocab-word" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required
+                        placeholder="Ví dụ: 食べる">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Cách đọc
+                        (Reading) <span style="color: red;">*</span>:</label>
+                    <input type="text" id="vocab-reading" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required
+                        placeholder="Ví dụ: たべる">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng
+                        Anh:</label>
+                    <input type="text" id="vocab-meaning-en" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" placeholder="Ví dụ: to eat">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng
+                        Việt:</label>
+                    <input type="text" id="vocab-meaning-vi" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;"
+                        placeholder="Ví dụ: ăn (Tùy chọn)">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ loại
+                        (Roles/Type):</label>
+                    <input type="text" id="vocab-roles" class="auth-input"
+                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;"
+                        placeholder="Ví dụ: Động từ nhóm 2">
+                </div>
+                <div class="confirm-buttons" style="justify-content: flex-end;">
+                    <button type="button" id="vocab-cancel" class="btn-cancel">Hủy</button>
+                    <button type="submit" class="btn-ok" style="background: #6c5ce7;" id="btn-vocab-submit">Lưu dữ
+                        liệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Sửa từ vựng AI dịch chờ duyệt -->
+    <div id="edit-ai-vocab-modal" class="confirm-modal-overlay">
+        <div class="confirm-box" style="width: 500px; text-align: left; max-width: 95%;">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;"><i
+                    class="fa-solid fa-robot" style="color: #6c5ce7;"></i> Sửa từ vựng AI dịch</h3>
+            <form id="edit-ai-vocab-form">
+                <input type="hidden" id="edit-ai-vocab-id">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ vựng (Kanji/Kana) <span style="color: red;">*</span>:</label>
+                    <input type="text" id="edit-ai-vocab-word" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Cách đọc (Reading) <span style="color: red;">*</span>:</label>
+                    <input type="text" id="edit-ai-vocab-reading" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng Việt:</label>
+                    <input type="text" id="edit-ai-vocab-meaning-vi" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng Anh:</label>
+                    <input type="text" id="edit-ai-vocab-meaning-en" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ loại (Roles/Type):</label>
+                    <input type="text" id="edit-ai-vocab-roles" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                </div>
+                <div class="confirm-buttons" style="justify-content: flex-end;">
+                    <button type="button" id="edit-ai-vocab-cancel" class="btn-cancel">Hủy</button>
+                    <button type="submit" class="btn-ok" style="background: #6c5ce7;">Lưu & Duyệt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Xem Chi Tiết từ vựng -->
+    <div id="vocab-detail-modal" class="confirm-modal-overlay">
+        <div class="confirm-box" style="width: 450px; text-align: left; max-width: 95%;">
+            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px; color: #6c5ce7;"><i
+                    class="fa-solid fa-circle-info"></i> Chi tiết từ vựng</h3>
+            <div style="font-size: 0.95em; line-height: 1.6; color: #2f3542; margin-top: 15px;">
+                <p style="margin-bottom: 8px;"><strong>Mã ID:</strong> <span id="detail-vocab-id"
+                        style="font-family: monospace; background: #f1f2f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; word-break: break-all;"></span>
+                </p>
+                <p style="margin-bottom: 8px;"><strong>Từ vựng (Kanji):</strong> <span id="detail-vocab-word"
+                        style="font-size: 1.2em; font-weight: 600; color: #6c5ce7;"></span></p>
+                <p style="margin-bottom: 8px;"><strong>Cách đọc (Reading):</strong> <span id="detail-vocab-reading"
+                        style="font-weight: 500;"></span></p>
+                <p style="margin-bottom: 8px;"><strong>Nghĩa tiếng Anh:</strong> <span
+                        id="detail-vocab-meaning-en"></span></p>
+                <p style="margin-bottom: 8px;"><strong>Nghĩa tiếng Việt:</strong> <span id="detail-vocab-meaning-vi"
+                        style="font-weight: bold; color: #10b981;"></span></p>
+                <p style="margin-bottom: 8px;"><strong>Từ loại:</strong> <span id="detail-vocab-roles"
+                        class="tag-badge user"></span></p>
+            </div>
+            <div class="confirm-buttons" style="justify-content: flex-end; margin-top: 20px;">
+                <button type="button" id="vocab-detail-close" class="btn-ok"
+                    style="background: #6c5ce7; margin: 0; min-height: 40px; padding: 0 20px;">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../Global/global-utils.js"></script>
+    <script src="admin.js"></script>
+</body>
+
+</html>

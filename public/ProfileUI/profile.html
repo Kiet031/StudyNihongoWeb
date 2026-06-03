@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông tin tài khoản - Nihongo Web</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="profile.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
+
+        <div class="main-body">
+            <main class="main-content">
+                <div class="profile-container">
+                    <div class="profile-card">
+                        
+                        <!-- Khu vực 1: Giao diện xem thông tin tổng quan (Profile Dashboard View) -->
+                        <div class="profile-header-section">
+                            <div class="avatar-upload-wrapper">
+                                <div class="avatar-preview-container" id="avatar-container" title="Kéo thả hoặc nhấp để chọn ảnh đại diện mới">
+                                    <img id="profile-avatar-display" src="" alt="Avatar" style="display: none;">
+                                    <div id="profile-avatar-placeholder" class="avatar-placeholder-initials">U</div>
+                                    <div class="avatar-overlay-hint">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>Thay đổi ảnh</span>
+                                    </div>
+                                </div>
+                                <input type="file" id="avatar-file-input" accept="image/*" style="display: none;">
+                            </div>
+                            <div class="user-summary-info">
+                                <h2 id="summary-username">Tên người dùng</h2>
+                                <p id="summary-email" class="summary-email-text">email@example.com</p>
+                                <span class="member-since-badge">
+                                    <i class="fa-regular fa-calendar-days"></i> 
+                                    Thành viên từ: <span id="summary-created-at">--/--/----</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <hr class="profile-divider">
+
+                        <!-- Khu vực 2: Tính năng chỉnh sửa hồ sơ -->
+                        <form id="profile-edit-form" class="profile-form" autocomplete="off">
+                            <h3 class="form-title-section"><i class="fa-solid fa-user-pen"></i> Chỉnh sửa hồ sơ</h3>
+                            
+                            <div class="form-row-grid">
+                                <!-- Tên hiển thị -->
+                                <div class="form-group">
+                                    <label for="profile-username" class="form-label">Tên hiển thị</label>
+                                    <div class="input-with-icon">
+                                        <i class="fa-regular fa-user input-icon"></i>
+                                        <input type="text" id="profile-username" class="auth-input" placeholder="Nhập tên hiển thị" required minlength="3">
+                                    </div>
+                                </div>
+
+                                <!-- Email (Bắt buộc Khóa cứng - readonly/disabled) -->
+                                <div class="form-group">
+                                    <label for="profile-email" class="form-label">Địa chỉ Email (Chỉ đọc)</label>
+                                    <div class="input-with-icon disabled">
+                                        <i class="fa-regular fa-envelope input-icon"></i>
+                                        <input type="email" id="profile-email" class="auth-input disabled" readonly disabled value="email@example.com">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Phân vùng thay đổi mật khẩu (Conditional) -->
+                            <div id="password-change-section" class="password-section" style="display: none;">
+                                <h3 class="form-title-section"><i class="fa-solid fa-lock"></i> Thay đổi mật khẩu</h3>
+                                
+                                <div class="form-group">
+                                    <label for="current-password" class="form-label">Mật khẩu hiện tại</label>
+                                    <div class="input-with-icon">
+                                        <i class="fa-solid fa-shield-halved input-icon"></i>
+                                        <input type="password" id="current-password" class="auth-input" placeholder="Nhập mật khẩu hiện tại" autocomplete="current-password">
+                                        <span class="password-toggle-btn" data-target="current-password">
+                                            <i class="fa-regular fa-eye eye-open"></i>
+                                            <i class="fa-regular fa-eye-slash eye-closed" style="display: none;"></i>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="form-row-grid">
+                                    <div class="form-group">
+                                        <label for="new-password" class="form-label">Mật khẩu mới</label>
+                                        <div class="input-with-icon">
+                                            <i class="fa-solid fa-key input-icon"></i>
+                                            <input type="password" id="new-password" class="auth-input" placeholder="Mật khẩu mới (tối thiểu 6 ký tự)" autocomplete="new-password">
+                                            <span class="password-toggle-btn" data-target="new-password">
+                                                <i class="fa-regular fa-eye eye-open"></i>
+                                                <i class="fa-regular fa-eye-slash eye-closed" style="display: none;"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label for="confirm-new-password" class="form-label">Xác nhận mật khẩu mới</label>
+                                        <div class="input-with-icon">
+                                            <i class="fa-solid fa-check-double input-icon"></i>
+                                            <input type="password" id="confirm-new-password" class="auth-input" placeholder="Nhập lại mật khẩu mới" autocomplete="new-password">
+                                            <span class="password-toggle-btn" data-target="confirm-new-password">
+                                                <i class="fa-regular fa-eye eye-open"></i>
+                                                <i class="fa-regular fa-eye-slash eye-closed" style="display: none;"></i>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dòng thông báo liên kết Google (Conditional) -->
+                            <div id="google-linked-message" class="google-alert-box" style="display: none;">
+                                <i class="fa-brands fa-google google-icon-badge"></i>
+                                <div class="alert-content">
+                                    <strong>Tài khoản liên kết Google</strong>
+                                    <p>Tài khoản của bạn được liên kết thông qua Google, không cần quản lý mật khẩu trực tiếp.</p>
+                                </div>
+                            </div>
+
+                            <div class="form-submit-container">
+                                <button type="submit" id="btn-save-profile" class="btn-fill submit-profile-btn">
+                                    <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
+                                </button>
+                            </div>
+                        </form>
+
+                        <hr class="profile-divider">
+
+                        <!-- Khu vực 3: Danger Zone (Xóa tài khoản an toàn) -->
+                        <div class="danger-zone-section">
+                            <div class="danger-info">
+                                <h4>Xóa tài khoản</h4>
+                                <p>Hành động này không thể hoàn tác. Tất cả dữ liệu tiến trình học và thông tin tài khoản của bạn sẽ bị hủy vĩnh viễn.</p>
+                            </div>
+                            <button id="btn-delete-account" class="danger-delete-btn">
+                                <i class="fa-regular fa-trash-can"></i> Xóa tài khoản
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Nạp global utilities và file profile logic -->
+    <script src="../Global/global-utils.js"></script>
+    <script src="profile.js"></script>
+</body>
+
+</html>

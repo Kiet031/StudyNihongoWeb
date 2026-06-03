@@ -1,0 +1,239 @@
+/* =========================================================
+   REPORT.CSS - STYLING CHO PHÂN HỆ GỬI BÁO CÁO (LIGHT THEME)
+========================================================= */
+
+.report-container {
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 0 20px;
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.report-card {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    border: 1px solid var(--border-color);
+    padding: 40px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.report-card:hover {
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+/* ==========================================
+   1. REPORT HEADER
+========================================== */
+.report-header-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.report-icon-container {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    background: rgba(255, 71, 87, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--primary);
+    font-size: 26px;
+    flex-shrink: 0;
+}
+
+.report-header-text h2 {
+    margin: 0 0 6px 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.report-header-text p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14.5px;
+    line-height: 1.4;
+}
+
+.report-divider {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    margin: 30px 0;
+}
+
+/* ==========================================
+   2. FORM & INPUTS
+========================================== */
+.report-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.input-with-icon {
+    position: relative;
+    width: 100%;
+}
+
+.input-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 16px;
+    pointer-events: none;
+    transition: color 0.2s ease;
+    z-index: 10;
+}
+
+.input-with-icon input,
+.select-input {
+    margin-bottom: 0;
+    padding-left: 45px;
+    width: 100%;
+    box-sizing: border-box;
+    height: 48px;
+    border: 2px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-main);
+    border-radius: 12px;
+    font-size: 13px;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.input-with-icon input:focus,
+.select-input:focus,
+.report-textarea:focus {
+    border-color: #6c5ce7;
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+}
+
+.input-with-icon input:focus~.input-icon,
+.select-input:focus~.input-icon {
+    color: #6c5ce7;
+}
+
+/* Custom Textarea */
+.textarea-container {
+    width: 100%;
+}
+
+.report-textarea {
+    width: 100%;
+    min-height: 160px;
+    max-height: 350px;
+    padding: 15px;
+    box-sizing: border-box;
+    border: 2px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-main);
+    border-radius: 12px;
+    font-size: 15px;
+    line-height: 1.5;
+    outline: none;
+    resize: vertical;
+    transition: all 0.2s ease;
+}
+
+/* Submit Button Layout */
+.form-submit-container {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.submit-report-btn {
+    min-height: 48px;
+    padding: 10px 28px;
+    font-size: 15px;
+    font-weight: 600;
+    background: #6c5ce7;
+    border: none;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.submit-report-btn:hover {
+    background-color: #5b4bc4;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+    transform: translateY(-1px);
+}
+
+.submit-report-btn:active {
+    transform: scale(0.97);
+}
+
+/* ==========================================
+   3. RESPONSIVE MOBILE ADAPTATION LAYER
+========================================== */
+@media screen and (max-width: 768px) {
+    .report-container {
+        margin: 15px auto;
+        padding: 0 10px;
+    }
+
+    .report-card {
+        padding: 24px 16px;
+        border-radius: 12px;
+    }
+
+    .report-header-section {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
+    }
+
+    .report-header-text h2 {
+        font-size: 20px;
+    }
+
+    .report-divider {
+        margin: 20px 0;
+    }
+
+    .input-with-icon input,
+    .select-input {
+        height: 46px;
+        /* 46px >= 44px touch area minimum requirement */
+    }
+
+    .report-textarea {
+        min-height: 140px;
+    }
+
+    .form-submit-container {
+        width: 100%;
+    }
+
+    .submit-report-btn {
+        width: 100%;
+        /* Dãn rộng 100% để dễ chạm */
+        justify-content: center;
+        height: 48px;
+        /* Tối thiểu 44x44px */
+        font-size: 16px;
+    }
+}

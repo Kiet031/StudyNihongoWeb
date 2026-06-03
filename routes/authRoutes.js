@@ -11,5 +11,10 @@ router.post('/send-otp', authController.sendOTP); // Cổng mới để gửi OT
 // BỔ SUNG THÊM 2 DÒNG NÀY VÀO ĐÂY NHÉ:
 router.post('/refresh-token', authController.refreshToken);
 router.post('/logout', authMiddleware, authController.logout);
+router.get('/me', authMiddleware, authController.getMe);
+router.put('/profile', authMiddleware, authController.updateProfile);
+router.delete('/account', authMiddleware, authController.deleteAccount);
+router.post('/report', authMiddleware, authController.sendReport);
+router.get('/settings', authController.getSettings);
 
 module.exports = router;

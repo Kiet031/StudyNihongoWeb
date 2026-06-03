@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giới thiệu - Nihongo Web</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="about.css">
+</head>
+
+<body>
+    <div class="app-layout">
+        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
+
+        <div class="main-body">
+            <main class="main-content">
+                <div class="about-container">
+                    <div class="about-card">
+
+                        <!-- Hero Section -->
+                        <div class="about-hero">
+                            <div class="about-logo">⛩️</div>
+                            <h2>Học Tiếng Nhật Thông Minh</h2>
+                            <p class="about-version">Phiên bản 1.2.0</p>
+                        </div>
+
+                        <hr class="about-divider">
+
+                        <!-- Mô tả dự án -->
+                        <div class="about-description">
+                            <h3>Giới thiệu dự án</h3>
+                            <p><strong>Nihongo Web</strong> là nền tảng học tiếng Nhật toàn diện tích hợp Trí tuệ Nhân
+                                tạo (AI Sensei), giúp người học tra cứu từ vựng chi tiết, ghi nhớ hiệu quả qua Thẻ ghi
+                                nhớ (Flashcard) và Minigames sinh động, cùng hệ thống đọc báo JLPT đa dạng.</p>
+                            <p>Dự án được xây dựng với mục tiêu mang lại trải nghiệm học tập tối ưu, giao diện hiện đại
+                                và các công cụ bổ trợ học tập cá nhân hóa mạnh mẽ nhất.</p>
+                        </div>
+
+                        <hr class="about-divider">
+
+                        <!-- Nhà phát triển & Liên hệ -->
+                        <div class="about-developer-section">
+                            <h3>Thông tin nhà phát triển</h3>
+                            <div class="developer-info-card">
+                                <div class="developer-avatar-initials">AD</div>
+                                <div class="developer-text">
+                                    <h4>Quản trị viên & Phát triển hệ thống</h4>
+                                    <p>Chỉ là một sinh viên IT đang cố gằng học tiếng Nhật</p>
+                                </div>
+                            </div>
+
+                            <!-- Mạng xã hội của Admin (Cập nhật động) -->
+                            <div class="social-links-grid">
+                                <a id="about-github" href="#" target="_blank" class="social-link-item github"
+                                    data-tooltip="Ghé thăm trang GitHub cá nhân">
+                                    <div class="social-icon"><i class="fa-brands fa-github"></i></div>
+                                    <span class="social-label">GitHub</span>
+                                </a>
+                                <a id="about-facebook" href="#" target="_blank" class="social-link-item facebook"
+                                    data-tooltip="Kết nối qua Facebook">
+                                    <div class="social-icon"><i class="fa-brands fa-facebook-f"></i></div>
+                                    <span class="social-label">Facebook</span>
+                                </a>
+                                <a id="about-website" href="#" target="_blank" class="social-link-item website"
+                                    data-tooltip="Xem Website cá nhân">
+                                    <div class="social-icon"><i class="fa-solid fa-globe"></i></div>
+                                    <span class="social-label">Website</span>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Nạp global utilities và about logic -->
+    <script src="../Global/global-utils.js"></script>
+    <script src="about.js"></script>
+</body>
+
+</html>

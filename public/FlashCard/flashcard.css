@@ -131,12 +131,18 @@ body {
     cursor: pointer;
     position: relative;
     box-sizing: border-box;
+    z-index: 1;
 }
 
 .set-row:hover {
     border-color: #6c5ce7;
     box-shadow: 0 4px 15px rgba(108, 92, 231, 0.08);
     transform: translateX(4px);
+}
+
+.set-row:hover,
+.set-row:has(.set-row-dropdown.show) {
+    z-index: 50;
 }
 
 .set-row-left {
@@ -451,12 +457,6 @@ body {
     .set-row-meta {
         font-size: 12px;
     }
-}
-    transition: all 0.2s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 10;
 }
 
 .set-card-container:hover .quick-delete-btn {
@@ -1341,7 +1341,7 @@ input:checked+.slider:before {
     gap: 8px !important;
     padding: 10px 20px !important;
     border-radius: 8px !important;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.05) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
     transition: all 0.25s ease !important;
 }
 
@@ -1521,11 +1521,11 @@ input:checked+.slider:before {
         flex-direction: column;
         align-items: stretch;
     }
-    
+
     .split-inputs {
         flex-direction: column;
     }
-    
+
     .split-file-name {
         max-width: 100%;
     }

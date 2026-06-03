@@ -1,0 +1,290 @@
+/* =========================================================
+   ABOUT.CSS - STYLING CHO TRANG GIỚI THIỆU (LIGHT THEME)
+========================================================= */
+
+.about-container {
+    max-width: 700px;
+    margin: 40px auto;
+    padding: 0 20px;
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.about-card {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    border: 1px solid var(--border-color);
+    padding: 40px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.about-card:hover {
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+/* ==========================================
+   1. HERO SECTION
+========================================== */
+.about-hero {
+    text-align: center;
+    padding: 10px 0;
+}
+
+.about-logo {
+    font-size: 64px;
+    margin-bottom: 15px;
+    animation: bounce 2s infinite;
+}
+
+.about-hero h2 {
+    margin: 0 0 8px 0;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.about-version {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 14px;
+    background: #f1f2f6;
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+}
+
+.about-divider {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    margin: 30px 0;
+}
+
+/* ==========================================
+   2. CONTENT SECTION
+========================================== */
+.about-description h3, .about-developer-section h3 {
+    margin: 0 0 15px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-main);
+    text-align: left;
+}
+
+.about-description p {
+    color: #57606f;
+    font-size: 15px;
+    line-height: 1.6;
+    text-align: left;
+    margin: 0 0 12px 0;
+}
+
+.about-description p strong {
+    color: var(--primary);
+}
+
+.about-developer-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.developer-info-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    background: #f8f9fa;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 15px 20px;
+    text-align: left;
+}
+
+.developer-avatar-initials {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #ff4757, #ff6b81);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    flex-shrink: 0;
+    box-shadow: 0 4px 10px rgba(255, 71, 87, 0.15);
+}
+
+.developer-text h4 {
+    margin: 0 0 4px 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.developer-text p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+/* ==========================================
+   3. SOCIAL LINKS GRID & CSS TOOLTIPS
+========================================== */
+.social-links-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 10px;
+}
+
+.social-link-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-main);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 15px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-sizing: border-box;
+}
+
+.social-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+/* Custom styles for individual social networks */
+.social-link-item.github .social-icon { background: #2f3542; }
+.social-link-item.facebook .social-icon { background: #1a73e8; }
+.social-link-item.website .social-icon { background: #1dd1a1; }
+
+.social-link-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+}
+
+.social-link-item.github:hover {
+    border-color: #2f3542;
+    color: #2f3542;
+    background-color: rgba(47, 53, 66, 0.03);
+}
+
+.social-link-item.facebook:hover {
+    border-color: #1a73e8;
+    color: #1a73e8;
+    background-color: rgba(26, 115, 232, 0.03);
+}
+
+.social-link-item.website:hover {
+    border-color: #1dd1a1;
+    color: #1dd1a1;
+    background-color: rgba(29, 209, 161, 0.03);
+}
+
+/* pure CSS Tooltips */
+[data-tooltip] {
+    position: relative;
+}
+
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    background: #2f3542;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+}
+
+[data-tooltip]::before {
+    content: '';
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    border-width: 6px 6px 0;
+    border-style: solid;
+    border-color: #2f3542 transparent transparent;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+}
+
+[data-tooltip]:hover::after, [data-tooltip]:hover::before {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) scale(1);
+}
+
+/* Animations */
+@keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-10px); }
+    60% { transform: translateY(-5px); }
+}
+
+/* ==========================================
+   4. RESPONSIVE MOBILE ADAPTATION LAYER
+========================================== */
+@media screen and (max-width: 768px) {
+    .about-container {
+        margin: 15px auto;
+        padding: 0 10px;
+    }
+    
+    .about-card {
+        padding: 24px 16px;
+        border-radius: 12px;
+    }
+    
+    .about-logo {
+        font-size: 52px;
+    }
+    
+    .about-divider {
+        margin: 20px 0;
+    }
+    
+    /* Grid co giãn thành 1 cột dọc hoàn hảo */
+    .social-links-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    
+    .social-link-item {
+        padding: 16px 20px; /* Touch targets lớn >= 44px */
+        font-size: 16px;
+        justify-content: flex-start;
+    }
+    
+    /* Ẩn tooltips trên mobile để không làm che khuất các phần khác khi chạm */
+    [data-tooltip]::after, [data-tooltip]::before {
+        display: none !important;
+    }
+}

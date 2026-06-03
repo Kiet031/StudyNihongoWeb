@@ -1,0 +1,482 @@
+/* =========================================================
+   PROFILE.CSS - STYLING CHO TRANG THÔNG TIN TÀI KHOẢN (LIGHT THEME)
+========================================================= */
+
+.profile-container {
+    max-width: 800px;
+    margin: 40px auto;
+    padding: 0 20px;
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profile-card {
+    background: var(--panel-bg);
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    border: 1px solid var(--border-color);
+    padding: 40px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.profile-card:hover {
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+/* ==========================================
+   1. PROFILE HEADER (DASHBOARD SUMMARY)
+========================================== */
+.profile-header-section {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.avatar-upload-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.avatar-preview-container {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #f1f2f6;
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.avatar-preview-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.avatar-placeholder-initials {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 42px;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(135deg, #6c5ce7, #a8a0f3);
+    user-select: none;
+}
+
+.avatar-overlay-hint {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(47, 53, 66, 0.6);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    gap: 6px;
+}
+
+.avatar-overlay-hint i {
+    font-size: 20px;
+}
+
+.avatar-overlay-hint span {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Hover avatar effect */
+.avatar-preview-container:hover {
+    transform: scale(1.03);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.avatar-preview-container:hover .avatar-overlay-hint {
+    opacity: 1;
+}
+
+.avatar-preview-container:hover img {
+    transform: scale(1.05);
+}
+
+/* Dragover state */
+.avatar-preview-container.dragover {
+    border-color: #6c5ce7;
+    transform: scale(1.05);
+    box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.2);
+}
+
+.user-summary-info {
+    flex-grow: 1;
+}
+
+.user-summary-info h2 {
+    margin: 0 0 6px 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.summary-email-text {
+    margin: 0 0 12px 0;
+    color: var(--text-muted);
+    font-size: 15px;
+}
+
+.member-since-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f1f2f6;
+    color: var(--text-muted);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.member-since-badge i {
+    color: #6c5ce7;
+}
+
+.profile-divider {
+    border: 0;
+    border-top: 1px solid var(--border-color);
+    margin: 30px 0;
+}
+
+/* ==========================================
+   2. FORM & INPUTS
+========================================== */
+.profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.form-title-section {
+    margin: 0 0 10px 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.form-title-section i {
+    color: #6c5ce7;
+}
+
+.form-row-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.input-with-icon {
+    position: relative;
+    width: 100%;
+}
+
+.input-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 16px;
+    pointer-events: none;
+    transition: color 0.2s ease;
+}
+
+.input-with-icon input {
+    margin-bottom: 0;
+    padding-left: 45px;
+    width: 100%;
+    box-sizing: border-box;
+    height: 48px;
+    border: 2px solid var(--border-color);
+    background: #ffffff;
+    color: var(--text-main);
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.2s ease;
+}
+
+.input-with-icon input:focus {
+    border-color: #6c5ce7;
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+}
+
+.input-with-icon input:focus ~ .input-icon {
+    color: #6c5ce7;
+}
+
+/* Disabled/Readonly Input (Email Locking) */
+.input-with-icon.disabled input {
+    background: #f1f2f6 !important;
+    border-color: var(--border-color) !important;
+    color: var(--text-muted) !important;
+    cursor: not-allowed;
+    box-shadow: none !important;
+}
+
+.input-with-icon.disabled .input-icon {
+    color: #a4b0be;
+}
+
+/* Password Toggle Eye Button */
+.password-toggle-btn {
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.password-toggle-btn:hover {
+    color: var(--text-main);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Password Section */
+.password-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    border-top: 1px dashed var(--border-color);
+    padding-top: 25px;
+    margin-top: 5px;
+}
+
+/* Google Linked Message Alert */
+.google-alert-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    background-color: #f0f7ff;
+    border: 1px solid #c2e0ff;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-top: 10px;
+    animation: fadeIn 0.3s ease;
+}
+
+.google-icon-badge {
+    font-size: 22px;
+    color: #1a73e8;
+    margin-top: 2px;
+}
+
+.alert-content strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a73e8;
+    margin-bottom: 4px;
+}
+
+.alert-content p {
+    margin: 0;
+    font-size: 13px;
+    color: #42526e;
+    line-height: 1.5;
+}
+
+/* Submit Button Layout */
+.form-submit-container {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.submit-profile-btn {
+    min-height: 48px;
+    padding: 10px 28px;
+    font-size: 15px;
+    font-weight: 600;
+    background: #6c5ce7;
+    border-color: #6c5ce7;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 12px;
+}
+
+.submit-profile-btn:hover {
+    background-color: #5b4bc4;
+    border-color: #5b4bc4;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+}
+
+/* ==========================================
+   3. DANGER ZONE (ACCOUNT DELETION)
+========================================== */
+.danger-zone-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff8f8;
+    border: 1px solid #ffe3e3;
+    border-radius: 12px;
+    padding: 20px 24px;
+    transition: border-color 0.3s ease;
+}
+
+.danger-zone-section:hover {
+    border-color: #ffcccc;
+}
+
+.danger-info h4 {
+    margin: 0 0 6px 0;
+    color: #ff4757;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.danger-info p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.danger-delete-btn {
+    background: #ffebeb;
+    color: #ff4757;
+    border: 1px solid #ffcccc;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.danger-delete-btn:hover {
+    background: #ff4757;
+    color: #ffffff;
+    border-color: #ff4757;
+    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.15);
+    transform: translateY(-1px);
+}
+
+.danger-delete-btn:active {
+    transform: scale(0.97);
+}
+
+/* ==========================================
+   4. RESPONSIVE MOBILE ADAPTATION LAYER
+========================================== */
+@media screen and (max-width: 768px) {
+    .profile-container {
+        margin: 15px auto;
+        padding: 0 10px;
+    }
+    
+    .profile-card {
+        padding: 24px 16px;
+        border-radius: 12px;
+    }
+    
+    .profile-header-section {
+        flex-direction: column;
+        text-align: center;
+        gap: 15px;
+    }
+    
+    .user-summary-info h2 {
+        font-size: 20px;
+    }
+    
+    .profile-divider {
+        margin: 20px 0;
+    }
+    
+    /* Chuyển Grid thành 1 cột dọc co giãn 100% */
+    .form-row-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+    
+    .password-section {
+        padding-top: 20px;
+        gap: 15px;
+    }
+    
+    .input-with-icon input {
+        height: 46px; /* Hơi lùn đi một chút cho thanh thoát trên mobile */
+    }
+    
+    .form-submit-container {
+        width: 100%;
+    }
+    
+    .submit-profile-btn {
+        width: 100%; /* Dãn rộng 100% */
+        justify-content: center;
+        height: 48px;
+    }
+    
+    /* Vùng chạm nới rộng */
+    .avatar-preview-container {
+        width: 110px;
+        height: 110px;
+    }
+    
+    .avatar-overlay-hint {
+        opacity: 0.85; /* Hiển thị rõ hơn một chút trên di động vì không có hover */
+    }
+    
+    /* Danger Zone Mobile */
+    .danger-zone-section {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: left;
+        gap: 15px;
+        padding: 16px;
+    }
+    
+    .danger-delete-btn {
+        width: 100%; /* Dãn rộng 100% để dễ tương tác bằng ngón tay */
+        justify-content: center;
+        padding: 12px 20px; /* Nới rộng padding - vùng chạm lớn hơn */
+        font-size: 15px;
+    }
+}

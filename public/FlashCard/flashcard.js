@@ -406,9 +406,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function applyFilterAndSort() {
         const searchInput = document.getElementById('search-sets-input');
         const sortSelect = document.getElementById('sort-sets-select');
-        
+
         let filtered = [...allSets];
-        
+
         // A. LỌC TÌM KIẾM
         if (searchInput) {
             const query = searchInput.value.trim().toLowerCase();
@@ -416,7 +416,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 filtered = filtered.filter(set => set.title.toLowerCase().includes(query));
             }
         }
-        
+
         // B. SẮP XẾP
         if (sortSelect) {
             const val = sortSelect.value;
@@ -430,7 +430,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 filtered.sort((a, b) => a.id - b.id);
             }
         }
-        
+
         renderSets(filtered);
     }
 
@@ -547,9 +547,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 e.stopPropagation();
                 const id = this.getAttribute('data-id');
                 const title = this.getAttribute('data-title');
-                
+
                 this.closest('.set-row-dropdown').classList.remove('show');
-                
+
                 currentSetId = id;
                 currentDeckTitle = title;
                 openEditMode();
@@ -560,7 +560,7 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.addEventListener('click', function (e) {
                 e.stopPropagation();
                 this.closest('.set-row-dropdown').classList.remove('show');
-                
+
                 const id = this.getAttribute('data-id');
                 const title = this.getAttribute('data-title');
                 deleteDeckSet(id, title, this.closest('.set-row'));
@@ -569,7 +569,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Tự động ẩn menu khi di chuột ra ngoài (mouseleave)
         document.querySelectorAll('.set-row-dropdown').forEach(dd => {
-            dd.addEventListener('mouseleave', function() {
+            dd.addEventListener('mouseleave', function () {
                 this.classList.remove('show');
             });
         });
@@ -812,15 +812,25 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!currentSetId) return;
 
         // Ẩn các khu vực khác, hiện khu vực Sửa
-        mySetsSection.style.display = 'none';
-        flashcardWrapper.style.display = 'none';
-        importSection.style.display = 'none';
+        // Nếu element không tồn tại (null), lệnh style sẽ tự động bị bỏ qua
+        if (mySetsSection) mySetsSection.style.display = 'none';
+        if (flashcardWrapper) flashcardWrapper.style.display = 'none';
+        if (importSection) importSection.style.display = 'none';
+
         const backBar = document.getElementById('study-back-bar');
         if (backBar) backBar.style.display = 'none';
-        editSection.style.display = 'block';
 
-        document.getElementById('edit-set-title').value = currentDeckTitle;
-        editCardList.innerHTML = '<p style="text-align:center; color: var(--primary);">Đang tải toàn bộ dữ liệu... Vui lòng chờ giây lát.</p>';
+        // Đảm bảo editSection tồn tại trước khi bật
+        if (editSection) editSection.style.display = 'block';
+
+        const titleInput = document.getElementById('edit-set-title');
+        if (titleInput) titleInput.value = currentDeckTitle;
+
+        if (editCardList) {
+            editCardList.innerHTML = '<p style="text-align:center; color: var(--primary);">Đang tải toàn bộ dữ liệu... Vui lòng chờ giây lát.</p>';
+        } else {
+            return; // Dừng hàm nếu không có vùng danh sách thẻ để edit
+        }
 
         try {
             // Ép Backend trả về toàn bộ thẻ
@@ -969,12 +979,12 @@ document.addEventListener("DOMContentLoaded", () => {
         const urlParams = new URLSearchParams(window.location.search);
         const deckId = urlParams.get('deckId');
         if (deckId) {
-            flashcardWrapper.style.display = 'flex';
+            if (flashcardWrapper) flashcardWrapper.style.display = 'flex';
             const backBar = document.getElementById('study-back-bar');
             if (backBar) backBar.style.display = 'flex';
         } else {
-            mySetsSection.style.display = 'block';
-            importSection.style.display = 'block';
+            if (mySetsSection) mySetsSection.style.display = 'block';
+            if (importSection) importSection.style.display = 'block';
         }
         window.scrollTo(0, 0);
     });
