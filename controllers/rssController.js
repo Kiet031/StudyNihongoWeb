@@ -1,4 +1,4 @@
-const fetch = require('node-fetch').default || global.fetch; // Đảm bảo dùng fetch chuẩn
+// const fetch = require('node-fetch').default || global.fetch; // Đảm bảo dùng fetch chuẩn
 
 // Helper trích xuất thẻ XML đơn giản không cần thư viện ngoài
 function extractTag(xml, tagName) {
