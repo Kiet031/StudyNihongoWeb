@@ -279,7 +279,7 @@ document.addEventListener('click', (e) => {
         btnLogout.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
 
         // Gọi lên server để xóa Refresh Token
-        window.fetchWithAuth('http://localhost:3000/api/auth/logout', { method: 'POST' })
+        window.fetchWithAuth('/api/auth/logout', { method: 'POST' })
             .catch(err => console.error("Lỗi logout server", err))
             .finally(() => {
                 localStorage.clear(); // Xóa sạch sẽ toàn bộ token và thông tin user
@@ -402,7 +402,7 @@ async function handleGetOTP(btn) {
     btn.disabled = true;
 
     try {
-        const res = await fetch('http://localhost:3000/api/auth/send-otp', {
+        const res = await fetch('/api/auth/send-otp', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email })
@@ -463,7 +463,7 @@ async function handleSubmitAuth(btn) {
     const bodyData = isLoginMode ? { username, password } : { username, password, email, otp };
 
     try {
-        const response = await fetch(`http://localhost:3000${endpoint}`, {
+        const response = await fetch(`${endpoint}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(bodyData)
@@ -549,7 +549,7 @@ window.fetchUserProfile = async function () {
     const token = localStorage.getItem('token');
     if (!token) return;
     try {
-        const res = await window.fetchWithAuth('http://localhost:3000/api/auth/me');
+        const res = await window.fetchWithAuth('/api/auth/me');
         if (res.ok) {
             const data = await res.json();
             localStorage.setItem('role', data.role);
@@ -648,7 +648,7 @@ window.addEventListener('load', () => { setTimeout(renderGoogleButton, 500); });
 
 async function renderGoogleButton() {
     try {
-        const configRes = await fetch('http://localhost:3000/api/config');
+        const configRes = await fetch('/api/config');
         const configData = await configRes.json();
 
         if (window.google && window.google.accounts) {
@@ -666,7 +666,7 @@ async function renderGoogleButton() {
 
 async function handleGoogleLogin(response) {
     try {
-        const res = await fetch('http://localhost:3000/api/auth/google', {
+        const res = await fetch('/api/auth/google', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ credential: response.credential })
@@ -704,7 +704,7 @@ async function fetchWithAuth(url, options = {}) {
 
             if (refreshToken) {
                 try {
-                    const refreshRes = await fetch('http://localhost:3000/api/auth/refresh-token', {
+                    const refreshRes = await fetch('/api/auth/refresh-token', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ refreshToken })

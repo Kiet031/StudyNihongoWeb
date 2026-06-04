@@ -868,7 +868,7 @@ class LearnMode {
             const confirmed = await window.showConfirm("Xác nhận học lại", "Bạn có chắc chắn muốn đặt lại tiến trình học và bắt đầu lại từ đầu không?");
             if (confirmed) {
                 try {
-                    const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${this.setId}/reset-progress`, {
+                    const response = await fetchWithAuth(`/api/flashcards/set/${this.setId}/reset-progress`, {
                         method: 'POST',
                         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                     });
@@ -1113,7 +1113,7 @@ class LearnMode {
             sendBtn.textContent = "Đang gửi...";
 
             try {
-                const response = await fetchWithAuth('http://localhost:3000/api/flashcards/report-bug', {
+                const response = await fetchWithAuth('/api/flashcards/report-bug', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -1149,7 +1149,7 @@ class LearnMode {
 
         try {
             // Call express server endpoint
-            fetchWithAuth('http://localhost:3000/api/flashcards/update-progress', {
+            fetchWithAuth('/api/flashcards/update-progress', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

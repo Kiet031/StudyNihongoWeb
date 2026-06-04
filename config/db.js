@@ -8,7 +8,7 @@ const dbConfig = {
     password: process.env.MYSQL_PASSWORD,
     database: process.env.MYSQL_DBNAME,
     waitForConnections: true,
-    connectionLimit: 10, // TiDB Free không cần quá nhiều, 10-20 là vừa
+    connectionLimit: 3, // TiDB Free không cần quá nhiều, 10-20 là vừa
     queueLimit: 0,
     // Bổ sung Keep Alive để duy trì kết nối trên Cloud
     enableKeepAlive: true,
@@ -21,7 +21,7 @@ if (process.env.MYSQL_REQUIRE_SSL === 'true') {
     dbConfig.ssl = {
         minVersion: 'TLSv1.2',
         // Nếu TiDB báo lỗi chứng chỉ, hãy đổi true thành false
-        rejectUnauthorized: true 
+        rejectUnauthorized: true
     };
     console.log('☁️ Đang kết nối bằng Cloud Database (có SSL)');
 } else {

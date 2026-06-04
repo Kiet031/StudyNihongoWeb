@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             try {
-                const response = await window.fetchWithAuth('http://localhost:3000/api/auth/report', {
+                const response = await window.fetchWithAuth('/api/auth/report', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ category, title, description })

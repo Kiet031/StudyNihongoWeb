@@ -6,27 +6,27 @@ document.addEventListener("DOMContentLoaded", () => {
     const timerDisplay = document.getElementById('timer-display');
     const scoreDisplay = document.getElementById('score-display');
 
-    let cardsData = []; 
+    let cardsData = [];
     let firstCard = null;
     let secondCard = null;
     let matchedPairs = 0;
     let totalPairs = 0;
-    
+
     let score = 0;
     let startTime = null;
     let timerInterval = null;
     let isGameRunning = false;
-    
+
     let currentSourceCards = []; // Lưu trữ bộ thẻ hiện tại để reset
     let isPaused = false;
     let elapsedMs = 0;
 
     // 1. Lấy danh sách bộ thẻ hiển thị vào Dropdown
     async function loadDeckOptions() {
-        if(!localStorage.getItem('token')) return;
+        if (!localStorage.getItem('token')) return;
         try {
-            const response = await fetchWithAuth('http://localhost:3000/api/flashcards/my-sets', { 
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } 
+            const response = await fetchWithAuth('/api/flashcards/my-sets', {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
             if (response.ok && data.sets) {
@@ -60,8 +60,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             // Lấy danh sách TOÀN BỘ thẻ từ API
-            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/study`, { 
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } 
+            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
 
@@ -88,7 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 // Xáo trộn mảng ngẫu nhiên và cắt đúng số lượng user yêu cầu
                 const gameCards = filteredCards.sort(() => 0.5 - Math.random()).slice(0, actualPairCount);
-                
+
                 totalPairs = gameCards.length;
                 currentSourceCards = gameCards; // Lưu lại để reset khi cần
 
@@ -114,13 +114,13 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 window.showToast("Bộ thẻ này trống!", "warning");
             }
-        } catch (error) { 
-            window.showToast("Lỗi kết nối máy chủ", "error"); 
+        } catch (error) {
+            window.showToast("Lỗi kết nối máy chủ", "error");
             console.error(error);
-        } 
-        finally { 
-            btnStart.innerText = "Bắt đầu"; 
-            btnStart.disabled = false; 
+        }
+        finally {
+            btnStart.innerText = "Bắt đầu";
+            btnStart.disabled = false;
         }
     });
 
@@ -161,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
         scoreDisplay.innerText = "0";
         timerDisplay.innerText = "0.0s";
         board.innerHTML = "";
-        
+
         // Hàm loại bỏ thẻ HTML (nếu thẻ flashcard đang dùng HTML để trang trí)
         const stripHTML = (html) => {
             let tmp = document.createElement("DIV");
@@ -187,8 +187,8 @@ document.addEventListener("DOMContentLoaded", () => {
             cardEl.className = 'match-card';
             cardEl.innerText = item.text;
             // Thêm font tiếng Nhật nếu là mặt trước
-            if(item.type === 'front') cardEl.setAttribute('lang', 'ja');
-            
+            if (item.type === 'front') cardEl.setAttribute('lang', 'ja');
+
             // THUẬT TOÁN ĐIỀU CHỈNH PHÔNG CHỮ ĐỘNG (DYNAMIC FONT SCALING)
             const len = item.text.length;
             if (len > 35) {
@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (len > 10) {
                 cardEl.style.fontSize = 'clamp(11px, 2vh, 16px)';
             }
-            
+
             cardEl.addEventListener('click', () => handleCardClick(cardEl, item));
             board.appendChild(cardEl);
         });
@@ -230,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (firstCard.data.id === secondCard.data.id && firstCard.data.type !== secondCard.data.type) {
             firstCard.el.classList.add('matched');
             secondCard.el.classList.add('matched');
-            
+
             score += 100; // Cộng 100đ điểm cơ bản
             scoreDisplay.innerText = score;
             matchedPairs++;
@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const card2 = secondCard.el;
             card1.classList.add('wrong');
             card2.classList.add('wrong');
-            
+
             isGameRunning = false; // Tạm khóa click
             setTimeout(() => {
                 card1.classList.remove('selected', 'wrong');
@@ -273,7 +273,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (gameControlBar) gameControlBar.style.display = 'none';
 
         const finalTime = ((Date.now() - startTime) / 1000).toFixed(1);
-        
+
         // Thưởng điểm thời gian (Thời gian mốc 60s, càng dư nhiều càng nhiều điểm)
         let timeBonus = Math.max(0, Math.floor((60 - finalTime) * 10));
         score += timeBonus;
@@ -284,7 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Gọi API lưu Kỷ lục
         const setId = deckSelect.value;
         try {
-            await fetchWithAuth('http://localhost:3000/api/minigames/match/score', {
+            await fetchWithAuth('/api/minigames/match/score', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                 body: JSON.stringify({ setId: setId, score: score, timeSeconds: parseFloat(finalTime) })
@@ -307,7 +307,7 @@ document.addEventListener("DOMContentLoaded", () => {
         lbContent.innerHTML = '<p style="text-align:center; color:gray;">Đang tải bảng xếp hạng...</p>';
 
         try {
-            const res = await fetchWithAuth(`http://localhost:3000/api/minigames/match/leaderboard/${setId}`, {
+            const res = await fetchWithAuth(`/api/minigames/match/leaderboard/${setId}`, {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await res.json();
@@ -337,7 +337,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     closeLbBtn.addEventListener('click', () => { lbModal.style.display = 'none'; });
-    lbModal.addEventListener('click', (e) => { if(e.target === lbModal) lbModal.style.display = 'none'; });
+    lbModal.addEventListener('click', (e) => { if (e.target === lbModal) lbModal.style.display = 'none'; });
 
     // ==========================================
     // 7. XỬ LÝ THANH ĐIỀU KHIỂN GAME (BACK, RESET, PAUSE)

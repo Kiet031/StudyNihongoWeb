@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
         try {
-            const response = await fetchWithAuth(`http://localhost:3000/api/dictionary/search?q=${encodeURIComponent(query)}`, { headers });
+            const response = await fetchWithAuth(`/api/dictionary/search?q=${encodeURIComponent(query)}`, { headers });
             const data = await response.json();
 
             if (response.ok) {
@@ -210,7 +210,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 1. Tải bình luận từ API
         try {
-            const res = await fetch(`http://localhost:3000/api/dictionary/vocab/${vocabId}/comments`);
+            const res = await fetch(`/api/dictionary/vocab/${vocabId}/comments`);
             const cData = await res.json();
             if (cData.success && cData.comments.length > 0) {
                 commentsList.innerHTML = cData.comments.map(c => {
@@ -259,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const commentVal = document.getElementById('comment-input').value.trim();
                 if (!commentVal) return;
                 try {
-                    const response = await fetchWithAuth(`http://localhost:3000/api/dictionary/vocab/${vocabId}/comments`, {
+                    const response = await fetchWithAuth(`/api/dictionary/vocab/${vocabId}/comments`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ content: commentVal })
@@ -281,7 +281,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const suggestVal = document.getElementById('suggest-input').value.trim();
                 if (!suggestVal) return;
                 try {
-                    const response = await fetchWithAuth(`http://localhost:3000/api/dictionary/vocab/${vocabId}/suggestions`, {
+                    const response = await fetchWithAuth(`/api/dictionary/vocab/${vocabId}/suggestions`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ suggested_meaning: suggestVal })
@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded', () => {
             suggestTimer = setTimeout(async () => {
                 if (searchInput.value.trim().length === 0) return;
                 try {
-                    const res = await fetchWithAuth(`http://localhost:3000/api/dictionary/suggest?q=${encodeURIComponent(query)}`);
+                    const res = await fetchWithAuth(`/api/dictionary/suggest?q=${encodeURIComponent(query)}`);
                     const data = await res.json();
 
                     if (data.length > 0 && searchInput.value.trim().length > 0) {
@@ -457,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (token) {
             try {
-                const response = await fetchWithAuth('http://localhost:3000/api/history', {
+                const response = await fetchWithAuth('/api/history', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
@@ -542,7 +542,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const word = btn.getAttribute('data-word');
 
                 if (isLoggedIn) {
-                    await fetchWithAuth(`http://localhost:3000/api/history/${encodeURIComponent(word)}`, {
+                    await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
                         method: 'DELETE',
                         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                     });

@@ -497,7 +497,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         try {
-            const response = await fetchWithAuth('http://localhost:3000/api/flashcards/create-set', {
+            const response = await fetchWithAuth('/api/flashcards/create-set', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -602,7 +602,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Do not trigger twice if input was clicked (which triggers label click)
                 if (e.target.tagName === 'INPUT') return;
                 e.preventDefault();
-                
+
                 const idx = parseInt(this.getAttribute('data-index'));
                 const input = this.querySelector('input');
 
@@ -686,7 +686,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const livePreviewContainer = document.getElementById('live-card-preview');
         const previewFrontVal = document.getElementById('preview-front-val');
         const previewBackVal = document.getElementById('preview-back-val');
-        
+
         if (!livePreviewContainer || !previewFrontVal || !previewBackVal) return;
 
         // Show container if we have files
@@ -700,7 +700,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const file = activeFiles[0];
         const dataRows = hasHeaders ? file.rows.slice(1) : file.rows;
-        
+
         if (dataRows.length === 0) {
             previewFrontVal.innerHTML = '<span style="color: var(--dark-text-muted); font-style: italic;">Không có dữ liệu</span>';
             previewBackVal.innerHTML = '<span style="color: var(--dark-text-muted); font-style: italic;">Không có dữ liệu</span>';
@@ -1038,7 +1038,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 };
             });
 
-            const response = await fetchWithAuth('http://localhost:3000/api/flashcards/create-set', {
+            const response = await fetchWithAuth('/api/flashcards/create-set', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                 body: JSON.stringify({
@@ -1113,7 +1113,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             for (let i = 0; i < tasks.length; i++) {
                 const task = tasks[i];
-                const response = await fetchWithAuth('http://localhost:3000/api/flashcards/create-set', {
+                const response = await fetchWithAuth('/api/flashcards/create-set', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                     body: JSON.stringify(task)

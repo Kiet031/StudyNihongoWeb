@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // 4. Gọi API lấy thông tin người dùng từ máy chủ
     async function loadUserData() {
         try {
-            const response = await window.fetchWithAuth('http://localhost:3000/api/auth/me');
+            const response = await window.fetchWithAuth('/api/auth/me');
             if (!response.ok) {
                 throw new Error("Không thể tải hồ sơ người dùng.");
             }
@@ -127,7 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const summaryUsername = document.getElementById('summary-username');
             const summaryEmail = document.getElementById('summary-email');
             const summaryCreatedAt = document.getElementById('summary-created-at');
-            
+
             if (inputUsername) inputUsername.value = user.username || '';
             if (inputEmail) {
                 inputEmail.value = user.email || '';
@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (summaryUsername) summaryUsername.innerText = user.username || 'User';
             if (summaryEmail) summaryEmail.innerText = user.email || '';
-            
+
             if (summaryCreatedAt && user.created_at) {
                 const date = new Date(user.created_at);
                 // Định dạng ngày tham gia (DD/MM/YYYY)
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentPasswordInput = document.getElementById('current-password');
             const newPasswordInput = document.getElementById('new-password');
             const confirmNewPasswordInput = document.getElementById('confirm-new-password');
-            
+
             const currentPassword = currentPasswordInput ? currentPasswordInput.value : '';
             const newPassword = newPasswordInput ? newPasswordInput.value : '';
             const confirmNewPassword = confirmNewPasswordInput ? confirmNewPasswordInput.value : '';
@@ -245,7 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             try {
-                const response = await window.fetchWithAuth('http://localhost:3000/api/auth/profile', {
+                const response = await window.fetchWithAuth('/api/auth/profile', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(requestBody)
@@ -311,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnDeleteAccount.disabled = true;
 
             try {
-                const response = await window.fetchWithAuth('http://localhost:3000/api/auth/account', {
+                const response = await window.fetchWithAuth('/api/auth/account', {
                     method: 'DELETE'
                 });
 

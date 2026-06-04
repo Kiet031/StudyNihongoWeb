@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Gửi API lên Database
             if (currentCard.id && localStorage.getItem('token')) {
                 try {
-                    fetchWithAuth('http://localhost:3000/api/flashcards/update-progress', {
+                    fetchWithAuth('/api/flashcards/update-progress', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                         body: JSON.stringify({ cardId: currentCard.id, isKnown: isKnownVal })
@@ -278,7 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Cập nhật DB (set status về null để đưa từ vựng về trạng thái trung lập)
         if (isTracking && currentCard.id && localStorage.getItem('token')) {
             try {
-                fetchWithAuth('http://localhost:3000/api/flashcards/update-progress', {
+                fetchWithAuth('/api/flashcards/update-progress', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                     body: JSON.stringify({ cardId: currentCard.id, isKnown: null })
@@ -385,7 +385,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const confirmed = await window.showConfirm("Đặt lại tiến độ?", "Bạn có chắc muốn đặt lại trạng thái tất cả thẻ về 'Đang học' không?");
             if (confirmed) {
                 try {
-                    const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
+                    const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
                         method: 'POST',
                         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                     });
@@ -446,7 +446,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // Gửi API lên Server
             if (currentCard.id && localStorage.getItem('token')) {
                 try {
-                    await fetchWithAuth('http://localhost:3000/api/flashcards/star', {
+                    await fetchWithAuth('/api/flashcards/star', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                         body: JSON.stringify({ cardId: currentCard.id, isStarred: newStarStatus })
@@ -530,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         try {
-            const response = await fetchWithAuth('http://localhost:3000/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+            const response = await fetchWithAuth('/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
             const data = await response.json();
             if (response.ok) {
                 allSets = data.sets;
@@ -609,7 +609,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const confirmed = await window.showConfirm("Xác nhận xóa bộ thẻ", `Bạn có chắc chắn muốn xóa bộ thẻ "${setTitle}" không?`);
         if (confirmed) {
             try {
-                const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}`, {
+                const response = await fetchWithAuth(`/api/flashcards/set/${setId}`, {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                 });
@@ -803,7 +803,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentDeckTitle = title;
 
         try {
-            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/study?filter=${filter}`, {
+            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study?filter=${filter}`, {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
@@ -829,7 +829,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (knownCards.length === vocabList.length && vocabList.length > 0) {
                     // TRƯỜNG HỢP A: ĐÃ HỌC XONG 100% -> TỰ ĐỘNG RESET VỀ 0
-                    fetchWithAuth(`http://localhost:3000/api/flashcards/set/${setId}/reset-progress`, {
+                    fetchWithAuth(`/api/flashcards/set/${setId}/reset-progress`, {
                         method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                     });
 
@@ -948,7 +948,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (confirmDelete) {
                     try {
-                        const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}`, {
+                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}`, {
                             method: 'DELETE',
                             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                         });
@@ -973,7 +973,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (confirmReset) {
                     try {
-                        const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
+                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
                             method: 'POST',
                             headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
                         });
@@ -1035,7 +1035,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             // Ép Backend trả về toàn bộ thẻ
-            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/manage`, {
+            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/manage`, {
                 headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
             });
             const data = await response.json();
@@ -1221,7 +1221,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnSave.innerText = "Đang lưu..."; btnSave.disabled = true;
 
         try {
-            const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/edit`, {
+            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/edit`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
                 body: JSON.stringify({ title: newTitle, cards: cardsToSave })

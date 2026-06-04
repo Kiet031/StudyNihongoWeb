@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnTriggerTranslate.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang dịch...';
 
         try {
-            const response = await window.fetchWithAuth('http://localhost:3000/api/ai/translate', {
+            const response = await window.fetchWithAuth('/api/ai/translate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text, direction })

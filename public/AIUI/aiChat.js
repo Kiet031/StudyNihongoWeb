@@ -34,9 +34,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function appendMessage(sender, text) {
         const messageDiv = document.createElement('div');
         messageDiv.classList.add('message', sender === 'user' ? 'msg-user' : 'msg-ai');
-        
+
         if (sender === 'ai') {
-            messageDiv.innerHTML = marked.parse(text); 
+            messageDiv.innerHTML = marked.parse(text);
         } else {
             messageDiv.textContent = text;
         }
@@ -66,16 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // Hàm CHÍNH: Xử lý gửi tin nhắn
     async function handleSend() {
         const question = chatInput.value.trim();
-        if (!question) return; 
+        if (!question) return;
 
         // 1. Hiện câu hỏi của User và xóa trắng ô nhập
         appendMessage('user', question);
-        chatInput.value = ''; 
-        
+        chatInput.value = '';
+
         // 2. KHÓA NÚT GỬI & Ô NHẬP (Chống spam API)
         sendBtn.disabled = true;
         chatInput.disabled = true;
-        
+
         // 3. Hiện "Sensei đang suy nghĩ..."
         showTypingIndicator();
 
@@ -86,15 +86,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             // 4. Gọi điện lên Backend Node.js
-            const response = await fetchWithAuth('http://localhost:3000/api/ai/ask', {
+            const response = await fetchWithAuth('/api/ai/ask', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 // SỬA CHỖ NÀY: Gửi kèm lịch sử lên Backend
-                body: JSON.stringify({ 
-                    question: question, 
-                    history: conversationHistory 
+                body: JSON.stringify({
+                    question: question,
+                    history: conversationHistory
                 })
             });
 
@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
             // 7. Mở khóa lại nút gửi và ô nhập liệu
             sendBtn.disabled = false;
             chatInput.disabled = false;
-            chatInput.focus(); 
+            chatInput.focus();
         }
     }
 

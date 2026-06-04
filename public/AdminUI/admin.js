@@ -56,8 +56,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function loadSuggestionsCount() {
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/suggestions');
-            const resAi = await window.fetchWithAuth('http://localhost:3000/api/admin/ai-pending');
+            const res = await window.fetchWithAuth('/api/admin/suggestions');
+            const resAi = await window.fetchWithAuth('/api/admin/ai-pending');
             let count = 0;
             if (res.ok) {
                 const data = await res.json();
@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     async function loadAnalytics() {
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/analytics');
+            const res = await window.fetchWithAuth('/api/admin/analytics');
             if (!res.ok) throw new Error();
             const data = await res.json();
             const stats = data.analytics;
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
 
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/users');
+            const res = await window.fetchWithAuth('/api/admin/users');
             if (!res.ok) throw new Error();
             const data = await res.json();
 
@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const confirm = await window.showConfirm("Xóa tài khoản", "Xóa vĩnh viễn tài khoản này? Thao tác không thể thu hồi!");
                 if (!confirm) return;
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/users/${id}`, { method: 'DELETE' });
+                    const res = await window.fetchWithAuth(`/api/admin/users/${id}`, { method: 'DELETE' });
                     if (res.ok) {
                         window.showToast("Đã xóa thành công!");
                         loadUsers();
@@ -196,7 +196,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const role = document.getElementById('edit-user-role').value;
 
             try {
-                const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/users/${id}`, {
+                const res = await window.fetchWithAuth(`/api/admin/users/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, email, role })
@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
         // ... (Giữ nguyên logic load flashcard)
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/flashcard-sets');
+            const res = await window.fetchWithAuth('/api/admin/flashcard-sets');
             if (!res.ok) throw new Error();
             const data = await res.json();
 
@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const confirm = await window.showConfirm("Xóa bộ thẻ", "Xóa vĩnh viễn bộ thẻ và toàn bộ flashcard bên trong?");
                 if (!confirm) return;
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/flashcard-sets/${id}`, { method: 'DELETE' });
+                    const res = await window.fetchWithAuth(`/api/admin/flashcard-sets/${id}`, { method: 'DELETE' });
                     if (res.ok) {
                         window.showToast("Đã xóa bộ thẻ thành công!");
                         loadFlashcardSets();
@@ -279,7 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
 
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/suggestions');
+            const res = await window.fetchWithAuth('/api/admin/suggestions');
             if (!res.ok) throw new Error();
             const data = await res.json();
 
@@ -315,7 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
 
         try {
-            const res = await window.fetchWithAuth('http://localhost:3000/api/admin/ai-pending');
+            const res = await window.fetchWithAuth('/api/admin/ai-pending');
             if (!res.ok) throw new Error();
             const data = await res.json();
 
@@ -367,7 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnApprove) {
                 const id = btnApprove.getAttribute('data-id');
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/suggestions/${id}/approve`, { method: 'POST' });
+                    const res = await window.fetchWithAuth(`/api/admin/suggestions/${id}/approve`, { method: 'POST' });
                     if (res.ok) {
                         window.showToast("Đã duyệt góp ý thành công!");
                         loadSuggestions();
@@ -379,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btnReject) {
                 const id = btnReject.getAttribute('data-id');
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/suggestions/${id}/reject`, { method: 'POST' });
+                    const res = await window.fetchWithAuth(`/api/admin/suggestions/${id}/reject`, { method: 'POST' });
                     if (res.ok) {
                         window.showToast("Đã từ chối góp ý.");
                         loadSuggestions();
@@ -414,7 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const confirm = await window.showConfirm("Từ chối từ vựng AI", "Bạn có chắc muốn từ chối đề xuất dịch thuật của AI này?");
                 if (!confirm) return;
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/ai-pending/${id}`, { method: 'DELETE' });
+                    const res = await window.fetchWithAuth(`/api/admin/ai-pending/${id}`, { method: 'DELETE' });
                     if (res.ok) {
                         window.showToast("Đã từ chối từ vựng AI dịch.");
                         loadSuggestions();
@@ -454,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btnSubmit.disabled = true;
 
             try {
-                const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/ai-pending/${id}`, {
+                const res = await window.fetchWithAuth(`/api/admin/ai-pending/${id}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ word, reading, meaning_vi, meaning_en, roles })
@@ -493,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
 
         try {
-            const url = `http://localhost:3000/api/admin/vocabularies?page=${page}&search=${encodeURIComponent(search)}`;
+            const url = `/api/admin/vocabularies?page=${page}&search=${encodeURIComponent(search)}`;
             const res = await window.fetchWithAuth(url);
             if (!res.ok) throw new Error();
             const data = await res.json();
@@ -595,7 +595,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const confirm = await window.showConfirm("Xóa từ vựng", "Xóa vĩnh viễn từ vựng này? Hành động này không thể hoàn tác!");
                 if (!confirm) return;
                 try {
-                    const res = await window.fetchWithAuth(`http://localhost:3000/api/admin/vocabularies/${id}`, { method: 'DELETE' });
+                    const res = await window.fetchWithAuth(`/api/admin/vocabularies/${id}`, { method: 'DELETE' });
                     if (res.ok) {
                         window.showToast("Đã xóa từ vựng thành công!");
                         loadVocabularies(vocabCurrentPage, vocabSearchQuery);
@@ -644,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const bodyData = { word, reading, meaning_en, meaning_vi, roles };
             if (!isEdit && id) bodyData.id = id;
 
-            const url = isEdit ? `http://localhost:3000/api/admin/vocabularies/${id}` : `http://localhost:3000/api/admin/vocabularies`;
+            const url = isEdit ? `/api/admin/vocabularies/${id}` : `/api/admin/vocabularies`;
             const method = isEdit ? 'PUT' : 'POST';
 
             const btnSubmit = document.getElementById('btn-vocab-submit');
@@ -749,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             try {
-                const res = await window.fetchWithAuth('http://localhost:3000/api/admin/settings', {
+                const res = await window.fetchWithAuth('/api/admin/settings', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ github_url, facebook_url, website_url, contact_gmail })

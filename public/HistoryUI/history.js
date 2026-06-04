@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (token) {
             // Đã đăng nhập -> Kéo lịch sử từ API Server
             try {
-                const response = await fetchWithAuth('http://localhost:3000/api/history/all', {
+                const response = await fetchWithAuth('/api/history/all', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 if (response.ok) {
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const groupedData = {};
-        
+
         // Mốc thời gian 0h00 của "Hôm nay" để làm chuẩn so sánh
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -58,9 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // Lấy thời gian tra cứu. Nếu dữ liệu cũ bị lỗi (NaN), mặc định gán là hiện tại
             let dateObj = new Date(item.last_searched);
             if (isNaN(dateObj.getTime())) {
-                dateObj = new Date(); 
+                dateObj = new Date();
             }
-            
+
             // Đưa thời gian tra cứu về mốc 0h00 để so sánh số ngày cho chuẩn
             const targetDate = new Date(dateObj);
             targetDate.setHours(0, 0, 0, 0);
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 dateString = `ngày ${dateObj.getDate()} tháng ${dateObj.getMonth() + 1}, ${dateObj.getFullYear()}`;
             }
-            
+
             if (!groupedData[dateString]) {
                 groupedData[dateString] = []; // Nếu ngày này chưa có, tạo 1 khay trống
             }
@@ -93,7 +93,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const [date, items] of Object.entries(groupedData)) {
             html += `<div class="history-date-group">${date}</div>`;
             html += `<div class="history-list-full">`;
-            
+
             // Duyệt qua từng từ vựng trong ngày đó
             items.forEach(item => {
                 html += `
@@ -137,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (token) {
                     // Xóa trên MySQL (Gọi API bạn đã viết sẵn ở bài trước)
-                    await fetchWithAuth(`http://localhost:3000/api/history/${encodeURIComponent(word)}`, {
+                    await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
                         method: 'DELETE',
                         headers: { 'Authorization': `Bearer ${token}` }
                     });
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
     //         const token = localStorage.getItem('token');
     //         if (token) {
     //             // (Tùy chọn: Nếu backend của bạn có API /api/history/all thì nó sẽ chạy cái này)
-    //             await fetchWithAuth('http://localhost:3000/api/history/all', {
+    //             await fetchWithAuth('/api/history/all', {
     //                 method: 'DELETE',
     //                 headers: { 'Authorization': `Bearer ${token}` }
     //             });
@@ -179,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 2. Đóng Modal
     const closeModal = () => modalOverlay.classList.remove("show");
-    
+
     if (btnCancel) btnCancel.addEventListener("click", closeModal);
     modalOverlay.addEventListener("click", (e) => {
         if (e.target === modalOverlay) closeModal();
@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // ==========================================
                     // TRƯỜNG HỢP 1: USER ĐÃ ĐĂNG NHẬP (Gọi API)
                     // ==========================================
-                    const response = await fetchWithAuth('http://localhost:3000/api/history/all', {
+                    const response = await fetchWithAuth('/api/history/all', {
                         method: 'DELETE',
                         headers: {
                             'Authorization': `Bearer ${userToken}`
@@ -231,9 +231,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     // TRƯỜNG HỢP 2: KHÁCH - GUEST (Xóa LocalStorage)
                     // ==========================================
                     // Lưu ý: Đảm bảo 'search_history' là tên key bạn dùng để lưu lịch sử khách
-                    localStorage.removeItem('search_history'); 
+                    localStorage.removeItem('search_history');
                     console.log("Đã xóa lịch sử LocalStorage cho khách.");
-                    
+
                     // Giả lập độ trễ 0.3s cho giống với việc gọi API để UX mượt hơn
                     setTimeout(() => {
                         clearHistoryUI(); // Xóa UI
