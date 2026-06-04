@@ -9,8 +9,8 @@ const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(express.json({ limit: '4.5mb' }));
+app.use(express.urlencoded({ limit: '4.5mb', extended: true }));
 
 // Phục vụ trực tiếp giao diện từ thư mục public
 app.use(express.static('public'));
@@ -46,7 +46,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/rss-news', rssRoutes);
 
 // Kiểm tra DB từ vựng khi server khởi động
-dictionaryController.initDictionaryCache();
+// dictionaryController.initDictionaryCache();
 
 // Khởi động Server
 const PORT = process.env.PORT || 3000;
@@ -54,3 +54,5 @@ app.listen(PORT, () => {
     console.log(`🚀 Server đang chạy tại: http://localhost:${PORT}`);
     console.log(`👉 Mở giao diện Web tại: http://localhost:${PORT}`);
 });
+
+module.exports = app;
