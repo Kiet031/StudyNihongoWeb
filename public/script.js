@@ -4,6 +4,17 @@
 ========================================================= */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Helper to escape HTML safely
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     // =========================================================
     // 1. TABS NAVIGATION (CHUYỂN TRANG)
     // =========================================================
@@ -68,6 +79,29 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await response.json();
 
             if (response.ok) {
+                if (data.isTranslation) {
+                    resultCard.innerHTML = `
+                        <div class="ai-translation-result" style="text-align: left; background: #f8f9ff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; box-shadow: 0 10px 25px rgba(108, 92, 231, 0.05); margin-top: 10px;">
+                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid #edf2f7; padding-bottom: 12px;">
+                                <div style="background: #ffeef0; color: #ff4757; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2em; box-shadow: 0 4px 8px rgba(255, 71, 87, 0.15);"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                                <div>
+                                    <h4 style="margin: 0; font-size: 1.1em; color: #2f3542; font-weight: 700;">Kết quả dịch thuật Gemini AI</h4>
+                                    <span style="font-size: 0.75em; color: #747d8c; font-weight: 500;">Tự động nhận diện ngôn ngữ tra cứu</span>
+                                </div>
+                            </div>
+                            <div class="translation-block" style="margin-bottom: 18px;">
+                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-language"></i> Văn bản gốc (${data.sourceLang}):</div>
+                                <div style="font-size: 15px; color: #2f3542; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #ffffff; padding: 12px 16px; border-radius: 8px; border: 1px solid #edf2f7;">${escapeHtml(data.originalText)}</div>
+                            </div>
+                            <div class="translation-block" style="border-top: 1px dashed #dfe4ea; padding-top: 18px;">
+                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> Bản dịch AI (${data.targetLang}):</div>
+                                <div style="font-size: 16px; color: #10b981; font-weight: 700; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #f0fdf4; padding: 12px 16px; border-radius: 8px; border: 1px solid #d1fae5;">${escapeHtml(data.translatedText)}</div>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
                 let displayCount = 1;
 
                 if (token) {

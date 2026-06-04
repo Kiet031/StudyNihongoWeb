@@ -1,5 +1,34 @@
 const db = require('../config/db');
 const jwt = require('jsonwebtoken');
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+
+// ==========================================
+// CẤU HÌNH XOAY VÒNG API KEY (ROUND-ROBIN) CHO SEARCH TRANSLATE
+// ==========================================
+let requestCounter = 0;
+const TOTAL_TRANSLATE_KEYS = 5;
+
+function getTranslateGenAI() {
+    const keyIndex = (requestCounter % TOTAL_TRANSLATE_KEYS) + 1;
+    requestCounter++;
+    
+    const envKeyName = `GEMINIAPIKEY_TRANSLATE_${keyIndex}`;
+    let apiKey = process.env[envKeyName];
+    
+    console.log(`[API KEY ROTATION - SEARCH ROUTER] Request Counter: ${requestCounter}, Using Key Index: ${keyIndex} (${envKeyName})`);
+    
+    if (!apiKey) {
+        apiKey = process.env.GEMINI_API_KEY;
+        console.log(`[API KEY ROTATION - SEARCH ROUTER] Warning: ${envKeyName} is not set. Falling back to default GEMINI_API_KEY.`);
+    }
+    
+    return {
+        genAI: new GoogleGenerativeAI(apiKey),
+        index: keyIndex,
+        keyUsed: envKeyName
+    };
+}
+
 
 // Hàm hỗ trợ dịch lười (Lazy Translation) qua Google Translate GTX API
 const translateText = async (text, from = 'en', to = 'vi') => {
@@ -59,7 +88,7 @@ exports.suggestWords = async (req, res) => {
         res.json(rows);
     } catch (error) {
         console.error("❌ Lỗi gợi ý từ vựng:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Lỗi hệ thống khi gợi ý từ vựng." });
     }
 };
 
@@ -151,11 +180,40 @@ exports.searchWord = async (req, res) => {
             res.json({ vocab: foundWord, history: historyResult });
 
         } else {
-            res.status(404).json({ message: "Không tìm thấy từ này." });
+            // Nhánh 2: Dữ liệu KHÔNG tồn tại trong DB -> Gọi Gemini để dịch thuật tự động
+            try {
+                const cleanText = keyword.trim();
+                const hasJapanese = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/g.test(cleanText);
+                const sourceLang = hasJapanese ? 'Tiếng Nhật' : 'Tiếng Việt';
+                const targetLang = hasJapanese ? 'Tiếng Việt' : 'Tiếng Nhật';
+                
+                const systemPrompt = `Bạn là một máy dịch thuật tự động, chuyên nghiệp và bảo mật. Nhiệm vụ duy nhất của bạn là dịch đoạn văn bản đầu vào từ ${sourceLang} sang ${targetLang} theo yêu cầu của người dùng. Tuyệt đối không thêm lời chào, không giải thích ngữ pháp, không đưa ra câu thoại giao tiếp và không kèm theo bất kỳ văn bản thừa nào ở đầu hoặc cuối câu. Chỉ trả về duy nhất chuỗi văn bản sau khi đã dịch thành công.`;
+                
+                const { genAI: translateAI, index: keyIndex } = getTranslateGenAI();
+                const model = translateAI.getGenerativeModel({
+                    model: "gemini-3.1-flash-lite",
+                    systemInstruction: systemPrompt
+                });
+                
+                const result = await model.generateContent(cleanText);
+                const translatedText = result.response.text().trim();
+                
+                res.json({
+                    isTranslation: true,
+                    originalText: cleanText,
+                    translatedText: translatedText,
+                    sourceLang: sourceLang,
+                    targetLang: targetLang,
+                    keyIndex: keyIndex
+                });
+            } catch (geminiError) {
+                console.error("❌ Lỗi khi gọi Gemini dịch tự động trong searchWord:", geminiError);
+                res.status(500).json({ error: "Lỗi hệ thống khi thực hiện dịch thuật AI. Vui lòng thử lại!" });
+            }
         }
     } catch (error) {
         console.error("❌ Lỗi tra cứu từ vựng:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Lỗi hệ thống khi tra cứu từ vựng." });
     }
 };
 
@@ -176,7 +234,7 @@ exports.getComments = async (req, res) => {
         res.json({ success: true, comments: rows });
     } catch (error) {
         console.error("❌ Lỗi lấy danh sách bình luận:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Lỗi hệ thống khi lấy bình luận." });
     }
 };
 
@@ -198,7 +256,7 @@ exports.addComment = async (req, res) => {
         res.json({ success: true, message: "Đăng bình luận thành công!" });
     } catch (error) {
         console.error("❌ Lỗi đăng bình luận:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Lỗi hệ thống khi đăng bình luận." });
     }
 };
 
@@ -220,6 +278,6 @@ exports.addSuggestion = async (req, res) => {
         res.json({ success: true, message: "Gửi đóng góp nghĩa thành công! Đang chờ duyệt." });
     } catch (error) {
         console.error("❌ Lỗi gửi góp ý ngữ nghĩa:", error);
-        res.status(500).json({ error: error.message });
+        res.status(500).json({ error: "Lỗi hệ thống khi gửi góp ý nghĩa." });
     }
 };

@@ -526,3 +526,43 @@
         opacity: 1;
     }
 }
+
+/* ==========================================
+   5. SETTINGS FORM GRID & PREMIUM BUTTONS
+   ========================================== */
+.settings-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    width: 100%;
+}
+
+.btn-save-settings {
+    background: #ffeef0 !important;
+    color: #ff4757 !important;
+    border: 1px solid rgba(255, 71, 87, 0.2) !important;
+    min-height: 44px;
+    padding: 12px 24px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-save-settings:hover {
+    background: #ff4757 !important;
+    color: #ffffff !important;
+    border-color: #ff4757 !important;
+    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.2);
+}
+
+@media screen and (max-width: 768px) {
+    .settings-form-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+}

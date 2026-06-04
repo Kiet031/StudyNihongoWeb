@@ -133,7 +133,7 @@
 ========================================== */
 .social-links-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 15px;
     margin-top: 10px;
 }
@@ -170,6 +170,7 @@
 .social-link-item.github .social-icon { background: #2f3542; }
 .social-link-item.facebook .social-icon { background: #1a73e8; }
 .social-link-item.website .social-icon { background: #1dd1a1; }
+.social-link-item.gmail .social-icon { background: #ea4335; }
 
 .social-link-item:hover {
     transform: translateY(-2px);
@@ -192,6 +193,12 @@
     border-color: #1dd1a1;
     color: #1dd1a1;
     background-color: rgba(29, 209, 161, 0.03);
+}
+
+.social-link-item.gmail:hover {
+    border-color: #ea4335;
+    color: #ea4335;
+    background-color: rgba(234, 67, 53, 0.03);
 }
 
 /* pure CSS Tooltips */

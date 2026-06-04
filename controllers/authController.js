@@ -115,7 +115,8 @@ exports.login = async (req, res) => {
             username: user.username
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("❌ Lỗi đăng nhập:", err);
+        res.status(500).json({ error: "Lỗi hệ thống khi đăng nhập." });
     }
 };
 
@@ -222,7 +223,8 @@ exports.getMe = async (req, res) => {
         if (rows.length === 0) return res.status(404).json({ error: "Người dùng không tồn tại" });
         res.json(rows[0]);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error("❌ Lỗi tải hồ sơ:", err);
+        res.status(500).json({ error: "Lỗi hệ thống khi tải thông tin hồ sơ." });
     }
 };
 

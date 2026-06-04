@@ -275,3 +275,38 @@ input, button, textarea, select {
     .header-left .brand { display: none; }
     .auth-box { width: 90%; padding: 30px 20px; }
 }
+
+/* Đảm bảo vùng chạm của các nút modal >= 44x44px */
+.confirm-buttons button, 
+.btn-cancel, 
+.btn-ok {
+    min-height: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 10px 25px !important;
+    box-sizing: border-box !important;
+}
+
+@media (max-width: 480px) {
+    .confirm-box {
+        width: 92% !important; /* Chiếm tối đa 90-95% màn hình */
+        max-width: 92% !important;
+        padding: 25px 20px !important;
+    }
+
+    .toast-container {
+        top: 15px !important;
+        right: 5% !important;
+        left: 5% !important;
+        width: 90% !important;
+        box-sizing: border-box !important;
+    }
+
+    .toast {
+        min-width: 0 !important;
+        width: 100% !important;
+        word-break: break-word !important;
+        box-sizing: border-box !important;
+    }
+}

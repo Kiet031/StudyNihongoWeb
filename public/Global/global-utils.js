@@ -105,7 +105,7 @@ function renderLayout() {
                     </a>
                     <a href="${basePath}TranslateUI/translate.html" class="nav-item" data-path="translate.html" style="text-decoration: none;">
                         <span class="nav-icon"><i class="fa-solid fa-language"></i></span>
-                        <span class="nav-label">Dịch thuật AI</span>
+                        <span class="nav-label">AI Dịch thuật</span>
                     </a>
                     
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
@@ -579,8 +579,28 @@ window.showConfirm = function (title, message) {
         document.getElementById('confirm-title').innerText = title || "Xác nhận";
         document.getElementById('confirm-message').innerText = message || "Bạn có chắc chắn không?";
         modal.style.display = 'flex';
-        document.getElementById('confirm-ok-btn').onclick = () => { modal.style.display = 'none'; resolve(true); };
-        document.getElementById('confirm-cancel-btn').onclick = () => { modal.style.display = 'none'; resolve(false); };
+
+        const cleanup = (value) => {
+            modal.style.display = 'none';
+            modal.onclick = null;
+            modal.ontouchend = null;
+            document.getElementById('confirm-ok-btn').onclick = null;
+            document.getElementById('confirm-cancel-btn').onclick = null;
+            resolve(value);
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
+        document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+
+        modal.onclick = (e) => {
+            if (e.target === modal) cleanup(false);
+        };
+        modal.ontouchend = (e) => {
+            if (e.target === modal) {
+                e.preventDefault();
+                cleanup(false);
+            }
+        };
     });
 };
 
@@ -594,9 +614,30 @@ window.showPrompt = function (title, message, defaultValue = "") {
         inputField.value = defaultValue;
         modal.style.display = 'flex';
         inputField.focus();
-        document.getElementById('input-ok-btn').onclick = () => { modal.style.display = 'none'; resolve(inputField.value.trim()); };
-        document.getElementById('input-cancel-btn').onclick = () => { modal.style.display = 'none'; resolve(null); };
-        inputField.onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('input-ok-btn').click(); };
+
+        const cleanup = (value) => {
+            modal.style.display = 'none';
+            modal.onclick = null;
+            modal.ontouchend = null;
+            document.getElementById('input-ok-btn').onclick = null;
+            document.getElementById('input-cancel-btn').onclick = null;
+            inputField.onkeydown = null;
+            resolve(value);
+        };
+
+        document.getElementById('input-ok-btn').onclick = () => cleanup(inputField.value.trim());
+        document.getElementById('input-cancel-btn').onclick = () => cleanup(null);
+        inputField.onkeydown = (e) => { if (e.key === 'Enter') cleanup(inputField.value.trim()); };
+
+        modal.onclick = (e) => {
+            if (e.target === modal) cleanup(null);
+        };
+        modal.ontouchend = (e) => {
+            if (e.target === modal) {
+                e.preventDefault();
+                cleanup(null);
+            }
+        };
     });
 };
 

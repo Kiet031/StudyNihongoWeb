@@ -88,6 +88,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let excelColumns = [];
     let selectedFrontOrder = [];
     let selectedBackOrder = [];
+    let frontColumnIndex = 0;
+    let backColumnIndex = [];
     let hasHeaders = false;
     let currentProcessMode = 'merge'; // 'merge' hoặc 'split'
     let mergedCards = [];
@@ -570,52 +572,151 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =========================================================
        EXCEL / CSV / TXT MULTI-FILE PARALLEL IMPORTER LOGIC
     ========================================================= */
-    function renderSelectableColumns(containerId, columns, selectedArray, isFront) {
+    function renderSelectableColumns(containerId, columns, isFront) {
         const container = document.getElementById(containerId);
         if (!container) return;
 
         container.innerHTML = columns.map((col, i) => {
-            const isDefault = isFront ? (i === 0) : (i !== 0);
-            const activeClass = isDefault ? "checked" : "";
-            const orderValue = isDefault ? selectedArray.indexOf(col) + 1 : "";
-
-            return `
-                <label class="checkbox-item ${activeClass}" data-column="${col}" data-order="${orderValue}">
-                    <input type="checkbox" value="${col}" style="display:none;" ${isDefault ? 'checked' : ''}> 
-                    ${col}
-                </label>
-            `;
+            if (isFront) {
+                const isActive = (i === frontColumnIndex);
+                return `
+                    <label class="column-badge-btn ${isActive ? 'active' : ''}" data-index="${i}">
+                        <input type="radio" name="front-column-radio" value="${i}" ${isActive ? 'checked' : ''}>
+                        <span>${col}</span>
+                    </label>
+                `;
+            } else {
+                const isActive = backColumnIndex.includes(i);
+                return `
+                    <label class="column-badge-btn ${isActive ? 'active-back' : ''}" data-index="${i}">
+                        <input type="checkbox" name="back-column-checkbox" value="${i}" ${isActive ? 'checked' : ''}>
+                        <span>${col}</span>
+                    </label>
+                `;
+            }
         }).join('');
 
-        container.querySelectorAll('.checkbox-item').forEach(item => {
-            item.onclick = function (e) {
+        // Bind events
+        container.querySelectorAll('.column-badge-btn').forEach(btn => {
+            btn.onclick = function (e) {
+                // Do not trigger twice if input was clicked (which triggers label click)
+                if (e.target.tagName === 'INPUT') return;
                 e.preventDefault();
-                const cb = this.querySelector('input');
-                const colName = cb.value;
+                
+                const idx = parseInt(this.getAttribute('data-index'));
+                const input = this.querySelector('input');
 
-                if (!cb.checked) {
-                    cb.checked = true;
-                    selectedArray.push(colName);
+                if (isFront) {
+                    frontColumnIndex = idx;
+                    // Update classes and checked state of all badges in this container
+                    container.querySelectorAll('.column-badge-btn').forEach(b => {
+                        const bIdx = parseInt(b.getAttribute('data-index'));
+                        const bInput = b.querySelector('input');
+                        if (bIdx === idx) {
+                            b.classList.add('active');
+                            bInput.checked = true;
+                        } else {
+                            b.classList.remove('active');
+                            bInput.checked = false;
+                        }
+                    });
                 } else {
-                    cb.checked = false;
-                    const idx = selectedArray.indexOf(colName);
-                    if (idx > -1) selectedArray.splice(idx, 1);
+                    if (backColumnIndex.includes(idx)) {
+                        // Keep at least one column checked
+                        if (backColumnIndex.length > 1) {
+                            backColumnIndex = backColumnIndex.filter(val => val !== idx);
+                            this.classList.remove('active-back');
+                            input.checked = false;
+                        } else {
+                            window.showToast("Phải chọn ít nhất 1 cột định nghĩa cho mặt sau!", "warning");
+                        }
+                    } else {
+                        backColumnIndex.push(idx);
+                        this.classList.add('active-back');
+                        input.checked = true;
+                    }
                 }
 
-                // Cập nhật số thứ tự trên UI
-                container.querySelectorAll('.checkbox-item').forEach(lbl => {
-                    const val = lbl.querySelector('input').value;
-                    const pos = selectedArray.indexOf(val);
-                    if (pos > -1) {
-                        lbl.classList.add('checked');
-                        lbl.setAttribute('data-order', pos + 1);
-                    } else {
-                        lbl.classList.remove('checked');
-                        lbl.setAttribute('data-order', '');
-                    }
-                });
+                // Sync selectedFrontOrder and selectedBackOrder
+                selectedFrontOrder = [excelColumns[frontColumnIndex]];
+                selectedBackOrder = backColumnIndex.map(i => excelColumns[i]);
+
+                // Update live preview
+                updateLivePreview();
             };
         });
+
+        // Bind raw inputs changes as backup
+        container.querySelectorAll('input').forEach(input => {
+            input.onchange = function (e) {
+                e.stopPropagation();
+                const idx = parseInt(this.closest('.column-badge-btn').getAttribute('data-index'));
+                if (isFront) {
+                    frontColumnIndex = idx;
+                    container.querySelectorAll('.column-badge-btn').forEach(b => {
+                        const bIdx = parseInt(b.getAttribute('data-index'));
+                        b.classList.toggle('active', bIdx === idx);
+                    });
+                } else {
+                    const isChecked = this.checked;
+                    if (!isChecked) {
+                        if (backColumnIndex.length > 1) {
+                            backColumnIndex = backColumnIndex.filter(val => val !== idx);
+                            this.closest('.column-badge-btn').classList.remove('active-back');
+                        } else {
+                            this.checked = true;
+                            window.showToast("Phải chọn ít nhất 1 cột định nghĩa cho mặt sau!", "warning");
+                        }
+                    } else {
+                        if (!backColumnIndex.includes(idx)) {
+                            backColumnIndex.push(idx);
+                        }
+                        this.closest('.column-badge-btn').classList.add('active-back');
+                    }
+                }
+
+                selectedFrontOrder = [excelColumns[frontColumnIndex]];
+                selectedBackOrder = backColumnIndex.map(i => excelColumns[i]);
+                updateLivePreview();
+            };
+        });
+    }
+
+    function updateLivePreview() {
+        const livePreviewContainer = document.getElementById('live-card-preview');
+        const previewFrontVal = document.getElementById('preview-front-val');
+        const previewBackVal = document.getElementById('preview-back-val');
+        
+        if (!livePreviewContainer || !previewFrontVal || !previewBackVal) return;
+
+        // Show container if we have files
+        const activeFiles = uploadedFiles.filter(f => f !== null);
+        if (activeFiles.length === 0 || !activeFiles[0].rows || activeFiles[0].rows.length === 0) {
+            livePreviewContainer.style.display = 'none';
+            return;
+        }
+
+        livePreviewContainer.style.display = 'block';
+
+        const file = activeFiles[0];
+        const dataRows = hasHeaders ? file.rows.slice(1) : file.rows;
+        
+        if (dataRows.length === 0) {
+            previewFrontVal.innerHTML = '<span style="color: var(--dark-text-muted); font-style: italic;">Không có dữ liệu</span>';
+            previewBackVal.innerHTML = '<span style="color: var(--dark-text-muted); font-style: italic;">Không có dữ liệu</span>';
+            return;
+        }
+
+        const sampleRow = dataRows[0];
+
+        const buildFront = getMappedCardHTML(hasHeaders, selectedFrontOrder, true);
+        const buildBack = getMappedCardHTML(hasHeaders, selectedBackOrder, false);
+
+        const frontHTML = buildFront(sampleRow);
+        const backHTML = buildBack(sampleRow);
+
+        previewFrontVal.innerHTML = frontHTML || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
+        previewBackVal.innerHTML = backHTML || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
     }
 
     // 1. ĐỌC NHIỀU FILE SONG SONG VÀ KIỂM TRA LỖI CẤU TRÚC
@@ -695,8 +796,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 excelColumns = Array.from({ length: firstFileColCount }, (_, i) => `Cột ${i + 1}`);
             }
 
-            selectedFrontOrder = [excelColumns[0]];
-            selectedBackOrder = excelColumns.slice(1);
+            frontColumnIndex = 0;
+            backColumnIndex = Array.from({ length: excelColumns.length - 1 }, (_, i) => i + 1);
+            if (backColumnIndex.length === 0) {
+                backColumnIndex = [0];
+            }
+            selectedFrontOrder = [excelColumns[frontColumnIndex]];
+            selectedBackOrder = backColumnIndex.map(idx => excelColumns[idx]);
 
             // Cập nhật giao diện tệp tin
             loadedFilesList.innerHTML = results.map(f => `
@@ -718,16 +824,18 @@ document.addEventListener("DOMContentLoaded", () => {
         currentProcessMode = 'merge';
         loadedFilesPanel.style.display = 'none';
         mappingArea.style.display = 'block';
-        renderSelectableColumns('front-checkboxes', excelColumns, selectedFrontOrder, true);
-        renderSelectableColumns('back-checkboxes', excelColumns, selectedBackOrder, false);
+        renderSelectableColumns('front-checkboxes', excelColumns, true);
+        renderSelectableColumns('back-checkboxes', excelColumns, false);
+        updateLivePreview();
     };
 
     btnSelectSplitMode.onclick = () => {
         currentProcessMode = 'split';
         loadedFilesPanel.style.display = 'none';
         mappingArea.style.display = 'block';
-        renderSelectableColumns('front-checkboxes', excelColumns, selectedFrontOrder, true);
-        renderSelectableColumns('back-checkboxes', excelColumns, selectedBackOrder, false);
+        renderSelectableColumns('front-checkboxes', excelColumns, true);
+        renderSelectableColumns('back-checkboxes', excelColumns, false);
+        updateLivePreview();
     };
 
     btnBackToUpload.onclick = () => {

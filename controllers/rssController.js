@@ -236,7 +236,7 @@ exports.getRSSNews = async (req, res) => {
             }
         } catch (err) {
             console.error(`❌ Lỗi GNews cho chuyên mục ${category}:`, err.message);
-            return res.status(500).json({ success: false, error: `Lỗi kết nối GNews: ${err.message}` });
+            return res.status(500).json({ success: false, error: "Không thể kết nối đến máy chủ tin tức GNews." });
         }
     }
 

@@ -277,7 +277,7 @@ exports.resetProgress = async (req, res) => {
         await db.query(`
             UPDATE user_progress up
             INNER JOIN flashcards f ON up.card_id = f.id
-            SET up.is_known = 0
+            SET up.is_known = NULL
             WHERE f.set_id = ? AND up.user_id = ?
         `, [setId, userId]);
 

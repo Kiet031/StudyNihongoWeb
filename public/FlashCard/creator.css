@@ -1124,3 +1124,165 @@ body {
         font-size: 18px;
     }
 }
+
+/* =========================================================
+   INTERACTIVE COLUMN MAPPER & LIVE CARD PREVIEW
+========================================================= */
+.column-mapper-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px !important;
+    background: #f8fafc !important;
+    border: 1px solid var(--light-border) !important;
+    border-radius: 12px !important;
+    min-height: 60px;
+    max-height: none !important; /* Allow growing instead of fixed overflow */
+    overflow-y: visible !important;
+    flex-direction: row !important; /* Row layout on desktop */
+}
+
+.column-badge-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ffffff;
+    border: 1.5px solid var(--light-border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--charcoal-text);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    min-height: 46px; /* easily >= 44px touch target */
+}
+
+.column-badge-btn:hover {
+    border-color: var(--accent-purple);
+    background: rgba(108, 92, 231, 0.02);
+    transform: translateY(-1px);
+}
+
+/* Front active: soft purple */
+.column-badge-btn.active {
+    background: #f3e8ff !important;
+    border-color: #c084fc !important;
+    color: #581c87 !important;
+    box-shadow: 0 4px 10px rgba(168, 85, 247, 0.15) !important;
+}
+
+/* Back active: soft blue-gray / blue */
+.column-badge-btn.active-back {
+    background: #e0f2fe !important;
+    border-color: #38bdf8 !important;
+    color: #0369a1 !important;
+    box-shadow: 0 4px 10px rgba(56, 189, 248, 0.15) !important;
+}
+
+.column-badge-btn input[type="radio"],
+.column-badge-btn input[type="checkbox"] {
+    margin: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-purple);
+    cursor: pointer;
+}
+
+.column-badge-btn.active-back input[type="checkbox"] {
+    accent-color: #0ea5e9;
+}
+
+/* Live Card Preview Index Card Style */
+.preview-card-wrapper {
+    display: flex;
+    gap: 20px;
+}
+
+.preview-card-half {
+    flex: 1;
+    min-width: 250px;
+    background: #ffffff;
+    border: 1px solid var(--light-border);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 24px rgba(108, 92, 231, 0.04);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    border-left: 4px solid var(--accent-purple);
+}
+
+.preview-card-half.back-half {
+    border-left-color: #0ea5e9;
+}
+
+.preview-card-half::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 60px;
+    background: radial-gradient(circle, rgba(108, 92, 231, 0.03) 0%, transparent 70%);
+    border-radius: 50%;
+}
+
+.preview-card-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--charcoal-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.preview-card-content-val {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--charcoal-text);
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    line-height: 1.4;
+    word-break: break-word;
+}
+
+/* Mobile responsive rules for Column Mapper & Live Preview */
+@media (max-width: 768px) {
+    .mapping-controls {
+        flex-direction: column !important;
+        gap: 15px !important;
+    }
+    
+    .mapping-group {
+        width: 100% !important;
+    }
+    
+    .column-mapper-list {
+        padding: 10px !important;
+        gap: 8px;
+    }
+    
+    .column-badge-btn {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 14px 16px; /* Expand touch area slightly */
+    }
+
+    .preview-card-wrapper {
+        flex-direction: column !important;
+        gap: 15px !important;
+    }
+    
+    .preview-card-half {
+        width: 100% !important;
+    }
+}

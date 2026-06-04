@@ -31,6 +31,10 @@ const flashcardRoutes = require('./routes/flashcardRoutes');
 const minigameRoutes = require('./routes/minigameRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const rssRoutes = require('./routes/rssRoutes');
+const validationMiddleware = require('./middleware/validationMiddleware');
+
+// Áp dụng middleware kiểm tra và làm sạch dữ liệu đầu vào cho toàn bộ API
+app.use('/api', validationMiddleware);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/history', historyRoutes);

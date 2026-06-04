@@ -1209,6 +1209,15 @@ document.addEventListener("DOMContentLoaded", () => {
             if (fcControls) fcControls.style.display = 'flex';
             if (learnWrapper) learnWrapper.style.display = 'none';
 
+            // Reset and trigger auto-hide shortcut bar after 2 seconds
+            if (fcScene) {
+                fcScene.classList.remove('hide-shortcut');
+                if (window.shortcutTimeout) clearTimeout(window.shortcutTimeout);
+                window.shortcutTimeout = setTimeout(() => {
+                    fcScene.classList.add('hide-shortcut');
+                }, 2000);
+            }
+
             // Remove dark theme body class
             document.body.classList.remove('learn-active-page');
 

@@ -99,6 +99,7 @@ exports.deleteUser = async (req, res) => {
 
         // 1.4. Xóa bình luận và lịch sử tra cứu (Bọc trong try-catch để bỏ qua an toàn nếu bảng không tồn tại)
         try { await db.query('DELETE FROM comments WHERE user_id = ?', [id]); } catch (e) { }
+        try { await db.query('DELETE FROM vocab_comments WHERE user_id = ?', [id]); } catch (e) { }
         try { await db.query('DELETE FROM search_history WHERE user_id = ?', [id]); } catch (e) { }
 
         // 🛠️ BƯỚC 2: XÓA TÀI KHOẢN NGƯỜI DÙNG (Lúc này không còn bị MySQL chặn nữa)
@@ -373,9 +374,9 @@ exports.deleteVocabulary = async (req, res) => {
 // CẬP NHẬT CẤU HÌNH HỆ THỐNG (SETTINGS)
 // ==========================================
 exports.updateSettings = async (req, res) => {
-    const { github_url, facebook_url, website_url } = req.body;
+    const { github_url, facebook_url, website_url, contact_gmail } = req.body;
     try {
-        const settings = { github_url, facebook_url, website_url };
+        const settings = { github_url, facebook_url, website_url, contact_gmail };
         for (const [key, value] of Object.entries(settings)) {
             if (value !== undefined) {
                 await db.query(

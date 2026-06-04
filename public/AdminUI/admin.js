@@ -720,10 +720,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const githubInput = document.getElementById('setting-github');
                 const facebookInput = document.getElementById('setting-facebook');
                 const websiteInput = document.getElementById('setting-website');
+                const gmailInput = document.getElementById('setting-gmail');
 
                 if (githubInput) githubInput.value = data.settings.github_url || '';
                 if (facebookInput) facebookInput.value = data.settings.facebook_url || '';
                 if (websiteInput) websiteInput.value = data.settings.website_url || '';
+                if (gmailInput) gmailInput.value = data.settings.contact_gmail || '';
             }
         } catch (err) {
             console.error("Lỗi tải cấu hình:", err);
@@ -737,6 +739,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const github_url = document.getElementById('setting-github').value.trim();
             const facebook_url = document.getElementById('setting-facebook').value.trim();
             const website_url = document.getElementById('setting-website').value.trim();
+            const contact_gmail = document.getElementById('setting-gmail').value.trim();
 
             const btnSubmit = adminSettingsForm.querySelector('button[type="submit"]');
             const originalText = btnSubmit ? btnSubmit.innerText : 'Lưu cấu hình';
@@ -749,7 +752,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const res = await window.fetchWithAuth('http://localhost:3000/api/admin/settings', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ github_url, facebook_url, website_url })
+                    body: JSON.stringify({ github_url, facebook_url, website_url, contact_gmail })
                 });
                 if (res.ok) {
                     window.showToast("Cập nhật cấu hình hệ thống thành công!");

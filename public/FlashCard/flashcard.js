@@ -46,6 +46,14 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        if (currentSetId) {
+            localStorage.setItem('flashcard_index_' + currentSetId, index);
+            const currentCard = currentRoundCards[index];
+            if (currentCard && currentCard.id) {
+                localStorage.setItem('flashcard_current_card_id_' + currentSetId, currentCard.id);
+            }
+        }
+
         const word = currentRoundCards[index];
         const frontFace = document.querySelector('.fc-front .fc-content');
         const backFace = document.querySelector('.fc-back .fc-content');
@@ -174,38 +182,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 // Vẫn đang trong vòng học -> Tải thẻ kế tiếp
                 loadCard(currentIndex);
             } else {
-                // KẾT THÚC 1 VÒNG HỌC
-                if (nextRoundCards.length > 0) {
-                    window.showToast(`Chuyển sang vòng tiếp theo để ôn lại ${nextRoundCards.length} thẻ đang học!`, "warning");
-                    currentRoundCards = [...nextRoundCards];
-                    nextRoundCards = [];
-                    currentIndex = 0;
-                    historyStack = [];
-                    loadCard(currentIndex);
-                } else {
-                    // HOÀN THÀNH 100% TOÀN BỘ CÁC TỪ
-                    window.showToast("🎉 Xuất sắc! Bạn đã ghi nhớ 100% bộ thẻ này.", "success");
-
-                    // TỰ ĐỘNG RESET SAU 2 GIÂY ĐỂ SẴN SÀNG HỌC LẠI TỪ ĐẦU
-                    setTimeout(() => {
-                        fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
-                            method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
-
-                        vocabList.forEach(c => c.sessionState = 'unswiped');
-                        currentRoundCards = [...vocabList];
-                        nextRoundCards = [];
-                        currentIndex = 0;
-                        historyStack = [];
-
-                        sessionLearningCount = 0;
-                        sessionKnownCount = 0;
-                        elLearningCount.textContent = "0";
-                        elKnownCount.textContent = "0";
-
-                        loadCard(currentIndex);
-                    }, 2000);
-                }
+                // Đã quẹt hết số thẻ của vòng này -> Hiện popup báo cáo kết quả
+                showSummaryModal();
             }
 
             void flashcard.offsetWidth;
@@ -258,6 +236,182 @@ document.addEventListener("DOMContentLoaded", () => {
             flashcard.classList.remove('fc-undo-anim');
             isSwiping = false;
         }, 400);
+    }
+
+    function goBackCard() {
+        if (currentIndex <= 0) {
+            window.showToast("Đây là thẻ đầu tiên, không thể quay lại!", "warning");
+            return;
+        }
+
+        if (isSwiping) return;
+        isSwiping = true;
+
+        currentIndex--;
+        const currentCard = currentRoundCards[currentIndex];
+        const oldState = currentCard.sessionState;
+
+        const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
+        const isTracking = progressToggle ? progressToggle.checked : true;
+
+        // Xử lý bộ đếm và trạng thái
+        if (oldState === 'known') {
+            sessionKnownCount = Math.max(0, sessionKnownCount - 1);
+        } else if (oldState === 'learning') {
+            sessionLearningCount = Math.max(0, sessionLearningCount - 1);
+        }
+
+        currentCard.sessionState = 'unswiped';
+        currentCard.is_known = null;
+
+        // Xóa khỏi danh sách ôn tập vòng sau nếu có
+        nextRoundCards = nextRoundCards.filter(c => c.id !== currentCard.id);
+
+        // Khấu trừ lịch sử nếu có
+        if (historyStack.length > 0) {
+            historyStack.pop();
+        }
+
+        elKnownCount.textContent = sessionKnownCount;
+        elLearningCount.textContent = sessionLearningCount;
+
+        // Cập nhật DB (set status về null để đưa từ vựng về trạng thái trung lập)
+        if (isTracking && currentCard.id && localStorage.getItem('token')) {
+            try {
+                fetchWithAuth('http://localhost:3000/api/flashcards/update-progress', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                    body: JSON.stringify({ cardId: currentCard.id, isKnown: null })
+                });
+            } catch (e) { console.error("Lỗi lưu DB:", e); }
+        }
+
+        loadCard(currentIndex);
+
+        // Hiệu ứng hoàn tác
+        flashcard.classList.remove('fc-undo-anim');
+        void flashcard.offsetWidth;
+        flashcard.classList.add('fc-undo-anim');
+
+        setTimeout(() => {
+            flashcard.classList.remove('fc-undo-anim');
+            isSwiping = false;
+        }, 400);
+    }
+
+    function showSummaryModal() {
+        // Tạo modal overlay
+        const overlay = document.createElement('div');
+        overlay.className = 'summary-modal-overlay';
+        overlay.id = 'session-summary-modal';
+
+        const totalCards = vocabList.length;
+        const knownPercent = totalCards > 0 ? Math.round((sessionKnownCount / totalCards) * 100) : 0;
+        const learningPercent = 100 - knownPercent;
+
+        overlay.innerHTML = `
+            <div class="summary-modal-box">
+                <div style="font-size: 54px; margin-bottom: 10px; animation: victoryBounce 1s infinite alternate;">🏆</div>
+                <h3 class="summary-modal-title">Kết Quả Phiên Học!</h3>
+                <p class="summary-modal-desc">Chúc mừng bạn đã hoàn thành bộ thẻ <strong>"${currentDeckTitle}"</strong>!</p>
+                
+                <!-- Donut Chart -->
+                <div class="donut-chart-container" style="position: relative; width: 160px; height: 160px; margin: 20px auto;">
+                    <div class="donut-chart" style="width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(#1dd1a1 0% ${knownPercent}%, #ff9f43 ${knownPercent}% 100%);"></div>
+                    <div class="donut-center" style="position: absolute; top: 18px; left: 18px; width: 124px; height: 124px; border-radius: 50%; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 2px 6px rgba(0,0,0,0.06);">
+                        <span style="font-size: 26px; font-weight: 800; color: #2d3436;">${knownPercent}%</span>
+                        <span style="font-size: 11px; color: #636e72; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Đã thuộc</span>
+                    </div>
+                </div>
+
+                <!-- Legend -->
+                <div class="summary-legend">
+                    <div class="legend-item">
+                        <div class="legend-color known"></div>
+                        <span>Đã biết: ${sessionKnownCount}</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color learning"></div>
+                        <span>Đang học: ${sessionLearningCount}</span>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="summary-modal-actions">
+                    <button class="summary-btn primary" id="btn-summary-continue">
+                        <i class="fa-solid fa-graduation-cap"></i> Học tiếp
+                    </button>
+                    <button class="summary-btn danger" id="btn-summary-reset">
+                        <i class="fa-solid fa-rotate-right"></i> Đặt lại tiến độ
+                    </button>
+                    <button class="summary-btn secondary" id="btn-summary-exit">
+                        <i class="fa-solid fa-right-from-bracket"></i> Thoát
+                    </button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        // Click-outside backdrop or Tap-outside dismissal
+        const dismissModal = (e) => {
+            if (e.target === overlay) {
+                overlay.remove();
+            }
+        };
+        overlay.addEventListener('click', dismissModal);
+        overlay.addEventListener('touchend', (e) => {
+            if (e.target === overlay) {
+                e.preventDefault();
+                overlay.remove();
+            }
+        }, { passive: false });
+
+        // Bind events
+        document.getElementById('btn-summary-continue').onclick = () => {
+            overlay.remove();
+            if (sessionLearningCount > 0) {
+                window.showToast("Bắt đầu ôn luyện các từ chưa thuộc...", "info");
+                loadSetToStudy(currentSetId, currentDeckTitle, 'learning');
+            } else {
+                window.showToast("Bạn đã thuộc tất cả các từ! Đang chuyển sang Học thông minh...", "success");
+                const tabLearn = document.getElementById('tab-learn');
+                if (tabLearn) tabLearn.click();
+            }
+        };
+
+        document.getElementById('btn-summary-reset').onclick = async () => {
+            overlay.remove(); // Đóng hoàn toàn Hộp thoại báo cáo trước khi hiện xác nhận
+            const confirmed = await window.showConfirm("Đặt lại tiến độ?", "Bạn có chắc muốn đặt lại trạng thái tất cả thẻ về 'Đang học' không?");
+            if (confirmed) {
+                try {
+                    const response = await fetchWithAuth(`http://localhost:3000/api/flashcards/set/${currentSetId}/reset-progress`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                    });
+
+                    if (response.ok) {
+                        window.showToast("Đã đặt lại tiến độ thành công!", "success");
+                        localStorage.setItem('flashcard_index_' + currentSetId, 0);
+                        localStorage.setItem('flashcard_current_card_id_' + currentSetId, '');
+                        loadSetToStudy(currentSetId, currentDeckTitle, 'all');
+                    } else {
+                        window.showToast("Lỗi khi đặt lại tiến độ!", "error");
+                        showSummaryModal();
+                    }
+                } catch (err) {
+                    window.showToast("Lỗi kết nối đến máy chủ.", "error");
+                    showSummaryModal();
+                }
+            } else {
+                showSummaryModal();
+            }
+        };
+
+        document.getElementById('btn-summary-exit').onclick = () => {
+            overlay.remove();
+            window.location.href = 'flashcard.html';
+        };
     }
 
     // =========================================================
@@ -319,7 +473,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (flashcard) flashcard.addEventListener('click', flipCard);
     if (btnNext) btnNext.addEventListener('click', () => updateCardProgress('remembered'));
     if (btnPrev) btnPrev.addEventListener('click', () => updateCardProgress('forgot'));
-    if (btnUndo) btnUndo.addEventListener('click', undoAction);
+    if (btnUndo) btnUndo.addEventListener('click', goBackCard);
 
     // Sự kiện quay lại Bảng điều khiển (Trang 1)
     const btnBackToDashboard = document.getElementById('btn-back-to-dashboard');
@@ -330,13 +484,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     document.addEventListener('keydown', (e) => {
+        const summaryModal = document.getElementById('session-summary-modal');
+        if (summaryModal) {
+            e.preventDefault();
+            summaryModal.remove();
+            return;
+        }
+
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
         if (document.getElementById('auth-modal')?.style.display === 'flex') return;
 
         if (e.code === 'Space') { e.preventDefault(); flipCard(); }
         else if (e.code === 'ArrowRight' || e.key === '>' || e.key === '.') { updateCardProgress('remembered'); }
         else if (e.code === 'ArrowLeft' || e.key === '<' || e.key === ',') { updateCardProgress('forgot'); }
-        else if (e.code === 'Backspace' || (e.ctrlKey && e.code === 'KeyZ')) { e.preventDefault(); undoAction(); }
+        else if (e.code === 'Backspace' || (e.ctrlKey && e.code === 'KeyZ')) { e.preventDefault(); goBackCard(); }
     });
 
     let startX = 0, endX = 0;
@@ -673,6 +834,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     });
 
                     vocabList.forEach(c => { c.is_known = null; c.sessionState = 'unswiped'; });
+                    localStorage.setItem('flashcard_index_' + setId, 0);
+                    localStorage.setItem('flashcard_current_card_id_' + setId, '');
                     sessionKnownCount = 0;
                     sessionLearningCount = 0;
                     currentRoundCards = [...vocabList]; // Học lại toàn bộ từ đầu
@@ -682,6 +845,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     // TRƯỜNG HỢP B: BẮT ĐẦU MỚI TINH HOẶC VỪA BẤM NÚT "RESET TIẾN ĐỘ"
                     // Ép tất cả thẻ về trạng thái "Chưa quẹt" để hai bộ đếm xuất phát từ số 0
                     vocabList.forEach(c => c.sessionState = 'unswiped');
+                    localStorage.setItem('flashcard_index_' + setId, 0);
+                    localStorage.setItem('flashcard_current_card_id_' + setId, '');
                     sessionKnownCount = 0;
                     sessionLearningCount = 0;
                     currentRoundCards = [...vocabList];
@@ -696,6 +861,30 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 currentIndex = 0;
+                const savedCardId = localStorage.getItem('flashcard_current_card_id_' + setId);
+                if (savedCardId) {
+                    const cardIdNum = parseInt(savedCardId, 10);
+                    const foundIndex = currentRoundCards.findIndex(c => c.id === cardIdNum);
+                    if (foundIndex !== -1) {
+                        currentIndex = foundIndex;
+                    } else {
+                        const savedIndexStr = localStorage.getItem('flashcard_index_' + setId);
+                        if (savedIndexStr !== null) {
+                            const savedIdx = parseInt(savedIndexStr, 10);
+                            if (savedIdx >= 0 && savedIdx < currentRoundCards.length) {
+                                currentIndex = savedIdx;
+                            }
+                        }
+                    }
+                } else {
+                    const savedIndexStr = localStorage.getItem('flashcard_index_' + setId);
+                    if (savedIndexStr !== null) {
+                        const savedIdx = parseInt(savedIndexStr, 10);
+                        if (savedIdx >= 0 && savedIdx < currentRoundCards.length) {
+                            currentIndex = savedIdx;
+                        }
+                    }
+                }
                 historyStack = [];
                 nextRoundCards = [];
 
@@ -705,6 +894,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 document.getElementById('flashcard-wrapper').style.display = 'flex';
                 loadCard(currentIndex);
+
+                // Tự động ẩn thanh gợi ý thao tác sau 2 giây
+                const fcScene = document.querySelector('.fc-scene');
+                if (fcScene) {
+                    fcScene.classList.remove('hide-shortcut');
+                    if (window.shortcutTimeout) clearTimeout(window.shortcutTimeout);
+                    window.shortcutTimeout = setTimeout(() => {
+                        fcScene.classList.add('hide-shortcut');
+                    }, 2000);
+                }
 
                 // Expose current deck data to the global scope for the Learn module
                 window.currentVocabList = vocabList;
@@ -781,6 +980,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         if (response.ok) {
                             window.showToast("Đã đặt lại tiến độ thành công!", "success");
+                            localStorage.setItem('flashcard_index_' + currentSetId, 0);
+                            localStorage.setItem('flashcard_current_card_id_' + currentSetId, '');
 
                             // Tải lại bộ thẻ ngay lập tức để giao diện đếm lại số lượng
                             const currentFilter = document.getElementById('fc-filter-select')?.value || 'all';
@@ -1038,4 +1239,16 @@ document.addEventListener("DOMContentLoaded", () => {
             btnSave.innerText = "Hoàn tất"; btnSave.disabled = false;
         }
     });
+
+    // Khôi phục trạng thái nút toggle theo dõi tiến độ từ localStorage
+    const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
+    if (progressToggle) {
+        const savedTracking = localStorage.getItem('progress_tracking_enabled');
+        if (savedTracking !== null) {
+            progressToggle.checked = (savedTracking === 'true');
+        }
+        progressToggle.addEventListener('change', () => {
+            localStorage.setItem('progress_tracking_enabled', progressToggle.checked);
+        });
+    }
 });
