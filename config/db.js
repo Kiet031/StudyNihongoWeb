@@ -8,7 +8,7 @@ const dbConfig = {
     password: process.env.MYSQL_PASSWORD,
     database: process.env.MYSQL_DBNAME,
     waitForConnections: true,
-    connectionLimit: 3, // TiDB Free không cần quá nhiều, 10-20 là vừa
+    connectionLimit: 5, // TiDB Free không cần quá nhiều, 10-20 là vừa
     queueLimit: 0,
     // Bổ sung Keep Alive để duy trì kết nối trên Cloud
     enableKeepAlive: true,
