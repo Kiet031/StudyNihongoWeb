@@ -310,3 +310,105 @@ input, button, textarea, select {
         box-sizing: border-box !important;
     }
 }
+
+/* =========================================================
+   CSS TOOLTIP SYSTEM (HOVER & LONG-PRESS ON MOBILE)
+   ========================================================= */
+[data-tooltip] {
+    position: relative;
+    cursor: pointer;
+}
+
+[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: 125%;
+    left: 50%;
+    transform: translateX(-50%) translateY(5px);
+    background: #2f3542;
+    color: #ffffff;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    z-index: 10000;
+}
+
+[data-tooltip]::before {
+    content: "";
+    position: absolute;
+    bottom: 110%;
+    left: 50%;
+    transform: translateX(-50%) translateY(5px);
+    border-width: 6px;
+    border-style: solid;
+    border-color: #2f3542 transparent transparent transparent;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+    z-index: 10000;
+}
+
+[data-tooltip]:hover::after,
+[data-tooltip]:hover::before,
+[data-tooltip]:focus::after,
+[data-tooltip]:focus::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Touch-friendly optimization for mobile */
+@media (max-width: 768px) {
+    [data-tooltip]::after,
+    [data-tooltip]::before {
+        display: none !important; /* Hide hover tooltips on mobile to avoid layout obstruction */
+    }
+}
+
+/* Custom TTS Button base styling with touch target 44px */
+.tts-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #a4b0be;
+    transition: all 0.2s ease;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+.tts-btn i {
+    font-size: 1.1em;
+}
+
+.tts-btn:hover {
+    color: #6c5ce7;
+    background-color: rgba(108, 92, 231, 0.08);
+}
+
+.tts-btn:active {
+    transform: scale(0.9);
+}
+
+/* Tự động ẩn hoàn toàn nút phát âm nếu thiết bị thiếu gói ngôn ngữ tương ứng */
+body.no-tts-ja .tts-ja {
+    display: none !important;
+}
+
+body.no-tts-vi .tts-vi {
+    display: none !important;
+}
+

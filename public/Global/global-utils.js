@@ -39,6 +39,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (urlParams.get('action') === 'login' && !localStorage.getItem('token')) {
         setTimeout(() => openAuthModal(true), 200);
     }
+
+    if (typeof window.checkTtsLanguagesSupport === 'function') {
+        window.checkTtsLanguagesSupport();
+    }
 });
 
 // ==========================================
@@ -773,3 +777,121 @@ window.showAuthRedirectModal = function (message) {
         redirectToLogin();
     };
 };
+
+// =========================================================
+// 7. HỆ THỐNG PHÁT ÂM TỰ ĐỘNG (WEB SPEECH API CORE ENGINE)
+// =========================================================
+window.speakText = function (text, langCode) {
+    if (!window.speechSynthesis) {
+        console.warn("Speech Synthesis không được hỗ trợ trên trình duyệt này.");
+        return;
+    }
+
+    // Ngắt toàn bộ âm thanh đang phát trước đó
+    window.speechSynthesis.cancel();
+
+    if (!text || !text.trim()) return;
+
+    // Loại bỏ các thẻ HTML
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = text;
+    const cleanText = tempDiv.textContent || tempDiv.innerText || "";
+
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+
+    // 🛠️ FIX 1: GIẢM TỐC ĐỘ ĐỌC (Rate)
+    // Mặc định là 1. Đặt 0.85 để âm thanh phát ra rõ ràng, tròn vành rõ chữ hơn
+    utterance.rate = 0.5;
+
+    // Thiết lập thuộc tính ngôn ngữ
+    let lang = 'ja-JP';
+    if (langCode === 'vi' || langCode === 'vi-VN') {
+        lang = 'vi-VN';
+    } else if (langCode === 'ja' || langCode === 'ja-JP') {
+        lang = 'ja-JP';
+    } else if (langCode === 'en' || langCode === 'en-US') {
+        lang = 'en-US';
+    } else {
+        lang = langCode;
+    }
+    utterance.lang = lang;
+
+    // Ưu tiên chọn giọng đọc tự nhiên chuẩn bản xứ
+    const voices = window.speechSynthesis.getVoices();
+    let selectedVoice = null;
+
+    const langVoices = voices.filter(v => v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase());
+
+    if (langVoices.length > 0) {
+        selectedVoice = langVoices.find(v => {
+            const name = v.name.toLowerCase();
+            return name.includes('google') || name.includes('natural') || name.includes('haruka') || name.includes('ichiro') || name.includes('an') || name.includes('standard');
+        }) || langVoices[0];
+        utterance.voice = selectedVoice;
+    } else {
+        // Fallback: Tìm giọng có mã ngôn ngữ tương tự
+        const partialVoices = voices.filter(v => v.lang.toLowerCase().startsWith(lang.split('-')[0].toLowerCase()));
+        if (partialVoices.length > 0) {
+            utterance.voice = partialVoices[0];
+        } else {
+            console.warn(`Không tìm thấy gói giọng nói nào cho ngôn ngữ: ${lang}. Trình duyệt sẽ dùng giọng mặc định (có thể đọc sai).`);
+        }
+    }
+    console.log(lang);
+    window.speechSynthesis.speak(utterance);
+};
+
+window.ttsSupportedLanguages = {
+    ja: false,
+    vi: false
+};
+
+window.isLangSupported = function (langCode) {
+    if (!window.speechSynthesis) return false;
+    const voices = window.speechSynthesis.getVoices();
+    let normalized = langCode.toLowerCase().replace('_', '-');
+    let base = normalized.split('-')[0];
+    return voices.some(v => {
+        const vLang = v.lang.toLowerCase().replace('_', '-');
+        return vLang === normalized || vLang === base || vLang.startsWith(normalized + '-') || vLang.startsWith(base + '-');
+    });
+};
+
+window.checkTtsLanguagesSupport = function () {
+    if (!window.speechSynthesis) return;
+    
+    const jaSupported = window.isLangSupported('ja-JP');
+    const viSupported = window.isLangSupported('vi-VN');
+    
+    window.ttsSupportedLanguages.ja = jaSupported;
+    window.ttsSupportedLanguages.vi = viSupported;
+
+    if (document.body) {
+        if (!jaSupported) {
+            document.body.classList.add('no-tts-ja');
+        } else {
+            document.body.classList.remove('no-tts-ja');
+        }
+        
+        if (!viSupported) {
+            document.body.classList.add('no-tts-vi');
+        } else {
+            document.body.classList.remove('no-tts-vi');
+        }
+    }
+    
+    document.dispatchEvent(new CustomEvent('ttsVoicesUpdated'));
+};
+
+// Khởi chạy nạp trước danh sách voices và kiểm tra hỗ trợ
+if (window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+    setTimeout(window.checkTtsLanguagesSupport, 100);
+    
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => {
+            window.speechSynthesis.getVoices();
+            window.checkTtsLanguagesSupport();
+        };
+    }
+}

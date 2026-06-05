@@ -66,9 +66,14 @@
                             <div class="workspace-panel src-panel">
                                 <div class="panel-top-info">
                                     <span class="panel-label" id="src-panel-title">Tiếng Nhật</span>
-                                    <button id="btn-clear-text" class="icon-btn-action" title="Xóa văn bản">
-                                        <i class="fa-solid fa-xmark"></i>
-                                    </button>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <button id="btn-tts-source" class="icon-btn-action tts-ja" data-tooltip="Nghe phát âm">
+                                            <i class="fa-solid fa-volume-high"></i>
+                                        </button>
+                                        <button id="btn-clear-text" class="icon-btn-action" title="Xóa văn bản">
+                                            <i class="fa-solid fa-xmark"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <textarea id="src-textarea" class="translate-textarea"
                                     placeholder="Nhập từ vựng, câu hoặc đoạn văn cần dịch..."
@@ -82,10 +87,15 @@
                             <div class="workspace-panel dest-panel">
                                 <div class="panel-top-info">
                                     <span class="panel-label" id="dest-panel-title">Tiếng Việt</span>
-                                    <button id="btn-copy-result" class="icon-btn-action" title="Sao chép kết quả"
-                                        disabled>
-                                        <i class="fa-solid fa-copy"></i>
-                                    </button>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <button id="btn-tts-dest" class="icon-btn-action tts-vi" data-tooltip="Nghe phát âm" disabled>
+                                            <i class="fa-solid fa-volume-high"></i>
+                                        </button>
+                                        <button id="btn-copy-result" class="icon-btn-action" title="Sao chép kết quả"
+                                            disabled>
+                                            <i class="fa-solid fa-copy"></i>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="result-container-wrapper">
                                     <div id="result-placeholder" class="result-placeholder">

@@ -456,6 +456,44 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    // Sự kiện bấm nút Loa phát âm
+    document.querySelectorAll('.fc-speak-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Ngăn lật thẻ khi bấm loa
+            if (vocabList.length === 0) return;
+
+            const isFlipped = flashcard.classList.contains('is-flipped');
+            let textToSpeak = "";
+            
+            // Hàm kiểm tra xem văn bản có chứa ký tự tiếng Nhật không
+            const containsJapanese = (text) => /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf]/.test(text);
+
+            if (isFlipped) {
+                // Nếu đang lật mặt sau
+                const readingEl = document.getElementById('fc-reading-back');
+                const backEl = document.querySelector('.fc-back .fc-content');
+                const backText = backEl ? backEl.textContent.trim() : "";
+                
+                if (readingEl && readingEl.textContent.trim()) {
+                    textToSpeak = readingEl.textContent.trim();
+                } else if (containsJapanese(backText)) {
+                    textToSpeak = backText;
+                } else {
+                    // Fallback sang chữ Kanji mặt trước
+                    const frontEl = document.querySelector('.fc-front .fc-content');
+                    textToSpeak = frontEl ? frontEl.textContent.trim() : "";
+                }
+            } else {
+                // Nếu đang ở mặt trước, phát âm chữ Kanji/Kana ở mặt trước
+                const frontEl = document.querySelector('.fc-front .fc-content');
+                textToSpeak = frontEl ? frontEl.textContent.trim() : "";
+            }
+
+            // Gọi dịch vụ phát âm lõi tiếng Nhật
+            window.speakText(textToSpeak, 'ja-JP');
+        });
+    });
+
     // Sự kiện Filter thay đổi
     const filterSelect = document.getElementById('fc-filter-select');
     if (filterSelect) {

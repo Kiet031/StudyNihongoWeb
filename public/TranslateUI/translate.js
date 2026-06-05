@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnClearText = document.getElementById('btn-clear-text');
 
     const btnCopyResult = document.getElementById('btn-copy-result');
+    const btnTtsSource = document.getElementById('btn-tts-source');
+    const btnTtsDest = document.getElementById('btn-tts-dest');
     const resultPlaceholder = document.getElementById('result-placeholder');
     const resultContentBox = document.getElementById('result-content-box');
     const translationLoader = document.getElementById('translation-loader');
@@ -38,11 +40,35 @@ document.addEventListener('DOMContentLoaded', () => {
         'en': 'Tiếng Anh'
     };
 
-    // 3. HÀM CẬP NHẬT TIÊU ĐỀ KHUNG DỊCH
+    // 3. HÀM CẬP NHẬT TIÊU ĐỀ KHUNG DỊCH VÀ ẨN/HIỆN NÚT LOA THEO NGÔN NGỮ KHẢ DỤNG
     function updatePanelTitles() {
         if (srcPanelTitle) srcPanelTitle.innerText = langNames[srcSelect.value];
         if (destPanelTitle) destPanelTitle.innerText = langNames[destSelect.value];
+        updateTtsButtonsVisibility();
     }
+
+    function updateTtsButtonsVisibility() {
+        if (!srcSelect || !destSelect) return;
+        
+        const srcLang = srcSelect.value === 'ja' ? 'ja-JP' : (srcSelect.value === 'vi' ? 'vi-VN' : 'en-US');
+        const destLang = destSelect.value === 'ja' ? 'ja-JP' : (destSelect.value === 'vi' ? 'vi-VN' : 'en-US');
+
+        // Cập nhật class để nhận diện
+        if (btnTtsSource) {
+            btnTtsSource.className = `icon-btn-action tts-${srcSelect.value === 'ja' ? 'ja' : (srcSelect.value === 'vi' ? 'vi' : 'en')}`;
+            const supported = typeof window.isLangSupported === 'function' ? window.isLangSupported(srcLang) : true;
+            btnTtsSource.style.setProperty('display', supported ? '' : 'none', 'important');
+        }
+
+        if (btnTtsDest) {
+            btnTtsDest.className = `icon-btn-action tts-${destSelect.value === 'ja' ? 'ja' : (destSelect.value === 'vi' ? 'vi' : 'en')}`;
+            const supported = typeof window.isLangSupported === 'function' ? window.isLangSupported(destLang) : true;
+            btnTtsDest.style.setProperty('display', supported ? '' : 'none', 'important');
+        }
+    }
+
+    // Đăng ký sự kiện thay đổi giọng nói bất đồng bộ
+    document.addEventListener('ttsVoicesUpdated', updateTtsButtonsVisibility);
 
     // 4. KIỂM SOÁT TÍNH HỢP LỆ CỦA CẶP NGÔN NGỮ (Anh <-> Nhật, Việt <-> Nhật)
     srcSelect.addEventListener('change', () => {
@@ -103,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (resultPlaceholder) resultPlaceholder.style.display = 'block';
         if (btnCopyResult) btnCopyResult.disabled = true;
+        if (btnTtsDest) btnTtsDest.disabled = true;
         if (translationMeta) translationMeta.innerHTML = '';
         srcTextarea.focus();
     });
@@ -117,6 +144,27 @@ document.addEventListener('DOMContentLoaded', () => {
             window.showToast("Không thể sao chép văn bản.", "error");
         }
     });
+
+    // Sự kiện phát âm cho khung nguồn và đích
+    if (btnTtsSource) {
+        btnTtsSource.addEventListener('click', () => {
+            const text = srcTextarea.value.trim();
+            if (!text) {
+                window.showToast("Vui lòng nhập nội dung cần phát âm!", "warning");
+                return;
+            }
+            const lang = srcSelect.value === 'ja' ? 'ja-JP' : (srcSelect.value === 'vi' ? 'vi-VN' : 'en-US');
+            window.speakText(text, lang);
+        });
+    }
+
+    if (btnTtsDest) {
+        btnTtsDest.addEventListener('click', () => {
+            if (!currentTranslation) return;
+            const lang = destSelect.value === 'ja' ? 'ja-JP' : (destSelect.value === 'vi' ? 'vi-VN' : 'en-US');
+            window.speakText(currentTranslation, lang);
+        });
+    }
 
     // 6. GỌI API DỊCH THUẬT
     btnTriggerTranslate.addEventListener('click', async () => {
@@ -158,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     resultContentBox.style.display = 'block';
                 }
                 if (btnCopyResult) btnCopyResult.disabled = false;
+                if (btnTtsDest) btnTtsDest.disabled = false;
 
                 // Hiển thị nguồn dịch
                 if (translationMeta) {
@@ -179,6 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (translationLoader) translationLoader.style.display = 'none';
             if (resultPlaceholder) resultPlaceholder.style.display = 'block';
             if (btnCopyResult) btnCopyResult.disabled = true;
+            if (btnTtsDest) btnTtsDest.disabled = true;
         } finally {
             btnTriggerTranslate.disabled = false;
             btnTriggerTranslate.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Dịch thuật';

@@ -418,4 +418,12 @@
         justify-content: center;
         min-height: 52px; /* Touch target lớn */
     }
+
+    /* Đảm bảo kích thước vùng chạm của các nút hành động đạt tối thiểu 44x44px trên mobile */
+    .icon-btn-action {
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 1.15em;
+    }
 }
+

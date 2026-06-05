@@ -27,9 +27,11 @@
             <main class="main-content" style="padding: 20px; overflow-y: auto;">
 
                 <div class="my-sets-section" id="my-sets-section">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
                         <h3 style="margin: 0;">📚 Các bộ thẻ của tôi</h3>
-                        <a href="creator.html" class="primary-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #6c5ce7; border-radius: 8px; padding: 10px 20px;">
+                        <a href="creator.html" class="primary-btn"
+                            style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #6c5ce7; border-radius: 8px; padding: 10px 20px;">
                             <i class="fa-solid fa-plus"></i> Tạo Học Phần Mới
                         </a>
                     </div>
@@ -147,7 +149,13 @@
 
                         <div class="fc-card" id="flashcard">
                             <div class="fc-face fc-front">
-                                <div class="fc-hint-icon">💡 <span class="hide-mobile-text">Hiển thị gợi ý</span></div>
+                                <div class="fc-top-left-actions">
+                                    <div class="fc-hint-icon">💡 <span class="hide-mobile-text">Hiển thị gợi ý</span>
+                                    </div>
+                                    <button class="fc-speak-btn tts-ja" data-tooltip="Nghe phát âm">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </button>
+                                </div>
                                 <button class="fc-star-btn" title="Đánh dấu sao"><i
                                         class="fa-regular fa-star"></i></button>
 
@@ -155,6 +163,9 @@
                             </div>
 
                             <div class="fc-face fc-back">
+                                <button class="fc-speak-btn fc-back-speak-btn tts-ja" data-tooltip="Nghe phát âm">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
                                 <button class="fc-star-btn" title="Đánh dấu sao"><i
                                         class="fa-regular fa-star"></i></button>
 
@@ -227,7 +238,8 @@
             <div class="sheet-body">
                 <button class="sheet-opt-btn opt-view"><i class="fa-solid fa-eye"></i> Xem bài học</button>
                 <button class="sheet-opt-btn opt-edit"><i class="fa-solid fa-pen-to-square"></i> Sửa bộ thẻ</button>
-                <button class="sheet-opt-btn opt-delete text-danger"><i class="fa-solid fa-trash-can"></i> Xóa bộ thẻ</button>
+                <button class="sheet-opt-btn opt-delete text-danger"><i class="fa-solid fa-trash-can"></i> Xóa bộ
+                    thẻ</button>
                 <button class="sheet-opt-btn opt-cancel" id="btn-close-sheet">Hủy</button>
             </div>
         </div>

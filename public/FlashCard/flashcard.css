@@ -836,13 +836,58 @@ body {
     font-weight: normal;
 }
 
-.fc-hint-icon {
+.fc-top-left-actions {
     position: absolute;
-    top: 20px;
+    top: 15px;
     left: 20px;
-    color: #b2bec3;
-    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 10;
 }
+
+.fc-top-left-actions .fc-hint-icon {
+    position: static;
+    margin: 0;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+}
+
+.fc-speak-btn {
+    background: transparent;
+    border: none;
+    font-size: 20px;
+    color: #b2bec3;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+}
+
+.fc-speak-btn:hover {
+    color: #6c5ce7;
+    background-color: rgba(108, 92, 231, 0.08);
+}
+
+.fc-speak-btn:active {
+    transform: scale(0.9);
+}
+
+.fc-back-speak-btn {
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    z-index: 10;
+}
+
 
 /* Nút Star */
 .fc-star-btn {

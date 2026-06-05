@@ -90,15 +90,32 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                             </div>
                             <div class="translation-block" style="margin-bottom: 18px;">
-                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-language"></i> Văn bản gốc (${data.sourceLang}):</div>
+                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-language"></i> Văn bản gốc (${data.sourceLang}):</div>
+                                    <button class="tts-btn dict-tts-btn tts-ja" id="btn-speak-original" data-tooltip="Nghe phát âm">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </button>
+                                </div>
                                 <div style="font-size: 15px; color: #2f3542; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #ffffff; padding: 12px 16px; border-radius: 8px; border: 1px solid #edf2f7;">${escapeHtml(data.originalText)}</div>
                             </div>
                             <div class="translation-block" style="border-top: 1px dashed #dfe4ea; padding-top: 18px;">
-                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> Bản dịch AI (${data.targetLang}):</div>
+                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> Bản dịch AI (${data.targetLang}):</div>
+                                    <button class="tts-btn dict-tts-btn tts-vi" id="btn-speak-translated" data-tooltip="Nghe phát âm">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </button>
+                                </div>
                                 <div style="font-size: 16px; color: #10b981; font-weight: 700; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #f0fdf4; padding: 12px 16px; border-radius: 8px; border: 1px solid #d1fae5;">${escapeHtml(data.translatedText)}</div>
                             </div>
                         </div>
                     `;
+                    // Đăng ký sự kiện click phát âm an toàn
+                    document.getElementById('btn-speak-original').onclick = () => {
+                        window.speakText(data.originalText, 'ja-JP');
+                    };
+                    document.getElementById('btn-speak-translated').onclick = () => {
+                        window.speakText(data.translatedText, 'vi-VN');
+                    };
                     return;
                 }
 
@@ -115,8 +132,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 resultCard.innerHTML = `
                     <div class="furigana">${data.vocab.reading || ''}</div>
-                    <div class="word-header">
-                        <h3 class="word-title">${data.vocab.kanji}</h3>
+                    <div class="word-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <h3 class="word-title" style="margin: 0;">${data.vocab.kanji}</h3>
+                            <button class="tts-btn dict-tts-btn tts-ja" id="btn-speak-vocab" data-tooltip="Nghe phát âm">
+                                <i class="fa-solid fa-volume-high"></i>
+                            </button>
+                        </div>
                         <span class="tag-level">${data.vocab.type || 'Từ vựng'}</span>
                     </div>
                     <div class="word-details">
@@ -128,6 +150,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         </p>
                     </div>
                 `;
+
+                // Đăng ký sự kiện click phát âm tiếng Nhật
+                document.getElementById('btn-speak-vocab').onclick = () => {
+                    window.speakText(data.vocab.kanji, 'ja-JP');
+                };
+
 
                 // Tích hợp khu vực Bình luận & Đóng góp ý nghĩa cộng đồng
                 resultCard.insertAdjacentHTML('beforeend', `
