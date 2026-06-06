@@ -690,8 +690,22 @@ async function handleGoogleLogin(response) {
 }
 
 // =========================================================
-// HÀM FETCH THÔNG MINH (TỰ ĐỘNG REFRESH TOKEN KHI HẾT HẠN)
+// HÀM FETCH THÔNG MINH (CÓ KHÓA HÀNG ĐỢI CHỐNG VĂNG TÀI KHOẢN)
 // =========================================================
+let isRefreshing = false; // Cờ theo dõi xem có đang lấy token mới không
+let refreshSubscribers = []; // Hàng đợi chứa các API bị kẹt cần chờ token mới
+
+// Hàm lưu các request đang chờ refresh token
+const subscribeTokenRefresh = (cb) => {
+    refreshSubscribers.push(cb);
+};
+
+// Hàm chạy lại toàn bộ các request đang chờ sau khi có token mới
+const onRefreshed = (token) => {
+    refreshSubscribers.forEach((cb) => cb(token));
+    refreshSubscribers = [];
+};
+
 async function fetchWithAuth(url, options = {}) {
     let token = localStorage.getItem('token');
 
@@ -701,9 +715,23 @@ async function fetchWithAuth(url, options = {}) {
     let response = await fetch(url, options);
 
     if (response.status === 401) {
-        const errorData = await response.clone().json();
+        // Clone response để đọc lỗi an toàn
+        const errorData = await response.clone().json().catch(() => ({}));
 
         if (errorData.error === "TokenExpired") {
+
+            // BƯỚC 1: Nếu đang có 1 request khác đi đổi token rồi, thì request này phải vào hàng đợi xếp hàng
+            if (isRefreshing) {
+                return new Promise((resolve) => {
+                    subscribeTokenRefresh((newToken) => {
+                        options.headers['Authorization'] = `Bearer ${newToken}`;
+                        resolve(fetch(url, options)); // Chạy lại API gốc khi có token mới
+                    });
+                });
+            }
+
+            // BƯỚC 2: Nếu chưa có ai đổi, khóa cửa lại (bật cờ) và đi đổi Token
+            isRefreshing = true;
             const refreshToken = localStorage.getItem('refreshToken');
 
             if (refreshToken) {
@@ -717,9 +745,15 @@ async function fetchWithAuth(url, options = {}) {
                     if (refreshRes.ok) {
                         const newData = await refreshRes.json();
 
+                        // Cập nhật Token mới vào kho lưu trữ
                         localStorage.setItem('token', newData.accessToken);
                         localStorage.setItem('refreshToken', newData.refreshToken);
 
+                        // Mở khóa và gọi lại TẤT CẢ các API đang xếp hàng
+                        isRefreshing = false;
+                        onRefreshed(newData.accessToken);
+
+                        // Chạy lại API gốc của chính hàm này
                         options.headers['Authorization'] = `Bearer ${newData.accessToken}`;
                         return await fetch(url, options);
                     }
@@ -728,9 +762,11 @@ async function fetchWithAuth(url, options = {}) {
                 }
             }
 
+            // BƯỚC 3: Nếu Refresh Token thất bại (Do hết hạn 7 ngày hoặc bị revoke thật)
+            isRefreshing = false;
             localStorage.clear();
             window.showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", "warning");
-            setTimeout(() => window.location.reload(), 1500); // Đổi thành reload thay vì trỏ cứng đường dẫn
+            setTimeout(() => window.location.reload(), 1500);
             return response;
         }
     }
@@ -859,10 +895,10 @@ window.isLangSupported = function (langCode) {
 
 window.checkTtsLanguagesSupport = function () {
     if (!window.speechSynthesis) return;
-    
+
     const jaSupported = window.isLangSupported('ja-JP');
     const viSupported = window.isLangSupported('vi-VN');
-    
+
     window.ttsSupportedLanguages.ja = jaSupported;
     window.ttsSupportedLanguages.vi = viSupported;
 
@@ -872,14 +908,14 @@ window.checkTtsLanguagesSupport = function () {
         } else {
             document.body.classList.remove('no-tts-ja');
         }
-        
+
         if (!viSupported) {
             document.body.classList.add('no-tts-vi');
         } else {
             document.body.classList.remove('no-tts-vi');
         }
     }
-    
+
     document.dispatchEvent(new CustomEvent('ttsVoicesUpdated'));
 };
 
@@ -887,7 +923,7 @@ window.checkTtsLanguagesSupport = function () {
 if (window.speechSynthesis) {
     window.speechSynthesis.getVoices();
     setTimeout(window.checkTtsLanguagesSupport, 100);
-    
+
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
         window.speechSynthesis.onvoiceschanged = () => {
             window.speechSynthesis.getVoices();
