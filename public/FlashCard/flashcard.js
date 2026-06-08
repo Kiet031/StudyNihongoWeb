@@ -34,6 +34,36 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentSetId = null;
     let currentDeckTitle = "";
 
+    // LẤY VÀ LƯU TRỮ CÁC COMPONENT ĐỂ THỰC HIỆN UNMOUNT/MOUNT TRÁNH RÒ RỈ
+    const flashcardWrapper = document.getElementById('flashcard-wrapper');
+    const mySetsSection = document.getElementById('my-sets-section');
+    const importSection = document.getElementById('import-section');
+    const editSection = document.getElementById('edit-section');
+    const mainContent = document.querySelector('.main-content');
+
+    window.fcComponents = {
+        wrapper: flashcardWrapper,
+        mySets: mySetsSection,
+        importSec: importSection,
+        editSec: editSection,
+        mainContent: mainContent,
+        header: document.querySelector('#flashcard-wrapper .qz-header'),
+        stats: document.querySelector('#flashcard-wrapper .qz-stats'),
+        scene: document.querySelector('#flashcard-wrapper .fc-scene'),
+        controls: document.querySelector('#flashcard-wrapper .qz-controls'),
+        learnWrapper: document.getElementById('learn-wrapper')
+    };
+
+    // Phân tách luồng giao diện lập tức theo URL
+    const initUrlParams = new URLSearchParams(window.location.search);
+    const initDeckId = initUrlParams.get('deckId');
+    if (initDeckId) {
+        if (mySetsSection) mySetsSection.remove();
+        if (importSection) importSection.remove();
+    } else {
+        if (flashcardWrapper) flashcardWrapper.remove();
+    }
+
     /* =========================================================
        KHỐI 2: LOGIC XỬ LÝ FLASHCARD & SRS (CỘNG DỒN ĐA VÒNG)
     ========================================================= */
@@ -311,15 +341,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         overlay.innerHTML = `
             <div class="summary-modal-box">
-                <div style="font-size: 54px; margin-bottom: 10px; animation: victoryBounce 1s infinite alternate;">🏆</div>
+                <div style="font-size: 54px; margin-bottom: 10px; animation: victoryBounce 1s infinite alternate;"><i class="fa-solid fa-trophy" style="color: gold;"></i></div>
                 <h3 class="summary-modal-title">Kết Quả Phiên Học!</h3>
                 <p class="summary-modal-desc">Chúc mừng bạn đã hoàn thành bộ thẻ <strong>"${currentDeckTitle}"</strong>!</p>
                 
                 <!-- Donut Chart -->
                 <div class="donut-chart-container" style="position: relative; width: 160px; height: 160px; margin: 20px auto;">
-                    <div class="donut-chart" style="width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(#1dd1a1 0% ${knownPercent}%, #ff9f43 ${knownPercent}% 100%);"></div>
+                    <div class="donut-chart" style="width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(#1dd1a1 0% 0%, #ff9f43 0% 100%);"></div>
                     <div class="donut-center" style="position: absolute; top: 18px; left: 18px; width: 124px; height: 124px; border-radius: 50%; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 2px 6px rgba(0,0,0,0.06);">
-                        <span style="font-size: 26px; font-weight: 800; color: #2d3436;">${knownPercent}%</span>
+                        <span id="summary-percentage-text" style="font-size: 26px; font-weight: 800; color: #2d3436;">0%</span>
                         <span style="font-size: 11px; color: #636e72; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Đã thuộc</span>
                     </div>
                 </div>
@@ -352,6 +382,33 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         document.body.appendChild(overlay);
+
+        // Animate circular chart and percentage count
+        const duration = 1000; // 1 second
+        const startTime = performance.now();
+        const donutChartEl = overlay.querySelector('.donut-chart');
+        const percentTextEl = overlay.querySelector('#summary-percentage-text');
+        
+        function animateDonut(timestamp) {
+            const elapsed = timestamp - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            // Ease out cubic
+            const easeProgress = 1 - Math.pow(1 - progress, 3);
+            const currentPercent = Math.round(easeProgress * knownPercent);
+            
+            if (donutChartEl) {
+                donutChartEl.style.background = `conic-gradient(#1dd1a1 0% ${currentPercent}%, #ff9f43 ${currentPercent}% 100%)`;
+            }
+            if (percentTextEl) {
+                percentTextEl.textContent = `${currentPercent}%`;
+            }
+            
+            if (progress < 1) {
+                requestAnimationFrame(animateDonut);
+            }
+        }
+        requestAnimationFrame(animateDonut);
 
         // Click-outside backdrop or Tap-outside dismissal
         const dismissModal = (e) => {
@@ -464,7 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const isFlipped = flashcard.classList.contains('is-flipped');
             let textToSpeak = "";
-            
+
             // Hàm kiểm tra xem văn bản có chứa ký tự tiếng Nhật không
             const containsJapanese = (text) => /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf]/.test(text);
 
@@ -473,7 +530,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const readingEl = document.getElementById('fc-reading-back');
                 const backEl = document.querySelector('.fc-back .fc-content');
                 const backText = backEl ? backEl.textContent.trim() : "";
-                
+
                 if (readingEl && readingEl.textContent.trim()) {
                     textToSpeak = readingEl.textContent.trim();
                 } else if (containsJapanese(backText)) {
@@ -564,7 +621,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function fetchWithAuthMySets() {
         if (!localStorage.getItem('token')) {
-            setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
+            if (setsContainer) setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
             return;
         }
         try {
@@ -580,9 +637,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (deckId) {
                     const matchedSet = data.sets.find(s => s.id.toString() === deckId);
                     if (matchedSet) {
-                        // Ẩn Trang 1
-                        mySetsSection.style.display = 'none';
-                        if (importSection) importSection.style.display = 'none';
+                        // Unmount Trang 1 hoàn toàn để cách ly giao diện
+                        if (mySetsSection) mySetsSection.remove();
+                        if (importSection) importSection.remove();
+
+                        // Mount Trang 2 (Học) vào DOM
+                        if (flashcardWrapper && !flashcardWrapper.isConnected) {
+                            mainContent.appendChild(flashcardWrapper);
+                        }
+
                         // Hiện nút back ở Trang 2
                         const backBar = document.getElementById('study-back-bar');
                         if (backBar) backBar.style.display = 'flex';
@@ -593,6 +656,17 @@ document.addEventListener("DOMContentLoaded", () => {
                         window.history.replaceState({}, '', 'flashcard.html');
                     }
                 } else {
+                    // Unmount Trang 2 hoàn toàn để cách ly giao diện
+                    if (flashcardWrapper) flashcardWrapper.remove();
+
+                    // Mount Trang 1 (Danh sách bộ thẻ) vào DOM
+                    if (mySetsSection && !mySetsSection.isConnected) {
+                        mainContent.appendChild(mySetsSection);
+                    }
+                    if (importSection && !importSection.isConnected) {
+                        mainContent.appendChild(importSection);
+                    }
+
                     // Nếu đang ở Trang 1 (Dashboard), ẩn nút quay lại
                     const backBar = document.getElementById('study-back-bar');
                     if (backBar) backBar.style.display = 'none';
@@ -665,6 +739,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderSets(sets) {
+        if (!setsContainer) return;
         if (!sets || sets.length === 0) {
             setsContainer.innerHTML = '<p style="color: #636e72; text-align: center; padding: 30px 0;">Không tìm thấy bộ thẻ nào.</p>';
             return;
@@ -1041,11 +1116,6 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =========================================================
        KHỐI 7: GIAO DIỆN SỬA BỘ THẺ (TÍCH HỢP KÉO THẢ)
     ========================================================= */
-    const editSection = document.getElementById('edit-section');
-    const editCardList = document.getElementById('edit-card-list');
-    const mySetsSection = document.getElementById('my-sets-section');
-    const flashcardWrapper = document.getElementById('flashcard-wrapper');
-    const importSection = document.getElementById('import-section');
 
     async function openEditMode() {
         if (!currentSetId) return;
@@ -1280,6 +1350,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Khôi phục trạng thái nút toggle theo dõi tiến độ từ localStorage
     const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
+    
+    function showProgressToast(enabled) {
+        let container = document.getElementById('progress-toast-container');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'progress-toast-container';
+            container.className = 'progress-toast-container';
+            document.body.appendChild(container);
+        }
+        
+        container.innerHTML = '';
+        const toast = document.createElement('div');
+        toast.className = 'progress-toast';
+        toast.textContent = enabled ? "Đã bật theo dõi tiến độ học tập" : "Đã tắt theo dõi tiến độ học tập";
+        
+        container.appendChild(toast);
+        void toast.offsetWidth; // Force reflow
+        toast.classList.add('show');
+        
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                toast.remove();
+            }, 300);
+        }, 1500);
+    }
+
     if (progressToggle) {
         const savedTracking = localStorage.getItem('progress_tracking_enabled');
         if (savedTracking !== null) {
@@ -1287,6 +1384,30 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         progressToggle.addEventListener('change', () => {
             localStorage.setItem('progress_tracking_enabled', progressToggle.checked);
+            showProgressToast(progressToggle.checked);
+        });
+    }
+
+    // Tích hợp Chú thích động (Tooltip/Popover) cho nút gạt Switch Tiến độ trên mobile khi chạm/nhấp giữ
+    const toggleContainer = document.querySelector('.qz-toggle');
+    if (toggleContainer) {
+        toggleContainer.setAttribute('data-tooltip', 'Theo dõi tiến độ');
+
+        let tooltipTimeout;
+        const showTooltip = () => {
+            toggleContainer.classList.add('show-mobile-tooltip');
+            if (tooltipTimeout) clearTimeout(tooltipTimeout);
+            tooltipTimeout = setTimeout(() => {
+                toggleContainer.classList.remove('show-mobile-tooltip');
+            }, 2000);
+        };
+
+        toggleContainer.addEventListener('touchstart', (e) => {
+            showTooltip();
+        }, { passive: true });
+
+        toggleContainer.addEventListener('click', (e) => {
+            showTooltip();
         });
     }
 });

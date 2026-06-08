@@ -41,15 +41,15 @@
 /* Base Wrapper for Learn View */
 .learn-wrapper {
     width: 100%;
-    max-width: 1000px;
-    margin: 0 auto 15px auto;
-    padding: 0 20px;
+    max-width: 62.5rem;
+    margin: 0 auto;
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 25px;
-    font-family: 'Inter', 'Noto Sans JP', -apple-system, sans-serif;
-    color: var(--learn-text-primary);
+    gap: 1.25rem;
     box-sizing: border-box;
+    /* Dùng vh để đảm bảo khung chứa luôn vừa tầm mắt */
+    /* min-height: calc(100vh - 6.25rem); */
 }
 
 /* --- SEGMENTED PROGRESS BAR SYSTEM --- */
@@ -57,21 +57,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
+    gap: 0.9375rem;
     width: 100%;
-    margin-bottom: 5px;
+    margin-bottom: 0.3125rem;
     position: relative;
 }
 
 .learn-progress-circle {
-    width: 36px;
-    height: 36px;
+    width: 2.25rem;
+    height: 2.25rem;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 14px;
+    font-size: 0.875rem;
     z-index: 5;
     flex-shrink: 0;
 }
@@ -89,42 +89,42 @@
 .learn-progress-segments {
     display: flex;
     flex: 1;
-    gap: 8px;
-    height: 16px;
+    gap: 0.5rem;
+    height: 1rem;
     align-items: center;
     position: relative;
 }
 
 .learn-progress-segment {
     flex: 1;
-    height: 10px;
+    height: 0.625rem;
     background-color: var(--learn-progress-empty);
-    border-radius: 5px;
+    border-radius: 0.3125rem;
     position: relative;
     overflow: hidden;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    box-shadow: inset 0 0.0625rem 0.1875rem rgba(0, 0, 0, 0.4);
 }
 
 .learn-progress-fill-bar {
     height: 100%;
     width: 0%;
     background: linear-gradient(90deg, #ffd32a, var(--learn-progress-fill));
-    border-radius: 5px;
+    border-radius: 0.3125rem;
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 0 8px var(--learn-progress-fill);
+    box-shadow: 0 0 0.5rem var(--learn-progress-fill);
 }
 
 /* STREAK FLAME BADGE */
 .learn-streak-flame {
     position: absolute;
-    top: -8px;
-    width: 16px;
-    height: 16px;
+    top: -0.5rem;
+    width: 1rem;
+    height: 1rem;
     border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
     background: linear-gradient(135deg, #ff9f43, #ff4757);
-    box-shadow: 0 0 12px rgba(255, 71, 87, 0.8), 0 0 20px rgba(255, 159, 67, 0.4);
+    box-shadow: 0 0 0.75rem rgba(255, 71, 87, 0.8), 0 0 1.25rem rgba(255, 159, 67, 0.4);
     color: #ffffff;
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-weight: 800;
     display: flex;
     align-items: center;
@@ -139,13 +139,13 @@
 .learn-streak-flame::before {
     content: "🔥";
     position: absolute;
-    top: -12px;
-    font-size: 14px;
+    top: -0.75rem;
+    font-size: 0.875rem;
 }
 
 .learn-streak-flame-count {
-    margin-top: 6px;
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+    margin-top: 0.375rem;
+    text-shadow: 0.0625rem 0.0625rem 0.125rem rgba(0, 0, 0, 0.6);
 }
 
 @keyframes firePulse {
@@ -155,41 +155,50 @@
 
     100% {
         transform: translate(-50%, -15%) scale(1.1);
-        box-shadow: 0 0 16px rgba(255, 71, 87, 0.9), 0 0 24px rgba(255, 159, 67, 0.6);
+        box-shadow: 0 0 1rem rgba(255, 71, 87, 0.9), 0 0 1.5rem rgba(255, 159, 67, 0.6);
     }
 }
 
 /* --- STUDY CARD CONTAINER --- */
 .learn-card {
     background-color: var(--learn-card-bg);
-    border-radius: 16px;
-    padding: 30px;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25);
-    border: 1px solid var(--learn-border);
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 0.625rem 2.5rem rgba(0, 0, 0, 0.25);
+    border: 0.0625rem solid var(--learn-border);
     position: relative;
-    min-height: 480px;
+    box-sizing: border-box;
+
+    /* Kích thước PC */
+    width: 100%;
+    max-width: 56.25rem;
+    margin: 0 auto;
+
+    /* Cấu trúc flex cho nội dung bên trong */
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    /* Nội dung dồn lên trên cho PC */
+    gap: 1.25rem;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 /* Header: Question/Definition display */
 .learn-question-header {
-    margin-bottom: 25px;
+    margin-bottom: 1.5625rem;
 }
 
 .learn-label {
-    font-size: 12px;
+    font-size: 0.75rem;
     font-weight: 600;
-    letter-spacing: 1px;
+    letter-spacing: 0.0625rem;
     text-transform: uppercase;
     color: var(--learn-text-secondary);
-    margin-bottom: 12px;
+    margin-bottom: 0.75rem;
 }
 
 .learn-question-text {
-    font-size: clamp(18px, 4vw, 26px);
+    font-size: clamp(1.125rem, 4vw, 1.625rem);
     line-height: 1.4;
     color: var(--learn-text-primary);
     font-weight: 500;
@@ -202,16 +211,16 @@
 .learn-options-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
-    margin-top: 15px;
+    gap: 0.9375rem;
+    margin-top: 0.9375rem;
 }
 
 .learn-option-btn {
     background-color: #21263d;
-    border: 2px solid var(--learn-border);
-    border-radius: 12px;
-    padding: 22px 25px;
-    font-size: 18px;
+    border: 0.125rem solid var(--learn-border);
+    border-radius: 0.75rem;
+    padding: 1.375rem 1.5625rem;
+    font-size: 1.125rem;
     text-align: left;
     color: var(--learn-text-primary);
     cursor: pointer;
@@ -224,27 +233,27 @@
 
 .learn-option-btn:hover {
     border-color: var(--learn-border-hover);
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+    transform: translateY(-0.125rem);
+    box-shadow: 0 0.3125rem 0.9375rem rgba(0, 0, 0, 0.2);
     background-color: #262c47;
 }
 
 .learn-option-btn:active {
-    transform: translateY(0);
+    transform: scale(0.98);
 }
 
 .learn-option-number {
-    font-size: 13px;
+    font-size: 0.8125rem;
     font-weight: 700;
     color: var(--learn-text-purple);
-    border: 1.5px solid var(--learn-border);
-    border-radius: 6px;
-    width: 24px;
-    height: 24px;
+    border: 0.0938rem solid var(--learn-border);
+    border-radius: 0.375rem;
+    width: 1.5rem;
+    height: 1.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 15px;
+    margin-right: 0.9375rem;
     flex-shrink: 0;
     transition: all 0.2s ease;
 }
@@ -257,7 +266,7 @@
 
 .learn-option-text {
     font-weight: 500;
-    font-size: clamp(14px, 3vw, 19px);
+    font-size: clamp(0.875rem, 3vw, 1.1875rem);
     word-break: break-word;
     overflow-wrap: break-word;
 }
@@ -619,108 +628,6 @@
 body.learn-active-page {
     background-color: var(--learn-bg) !important;
     transition: background-color 0.4s ease;
-}
-
-/* Responsive Adjustments - HIGHLY OPTIMIZED FOR MOBILE */
-@media (max-width: 768px) {
-    .learn-wrapper {
-        padding: 0 8px;
-        gap: 15px;
-    }
-
-    .qz-modes-tabs {
-        justify-content: center;
-        margin-bottom: 15px;
-        width: 100%;
-    }
-
-    .qz-mode-tab {
-        padding: 10px 12px;
-        font-size: 14px;
-    }
-
-    .learn-options-grid {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-
-    .learn-card {
-        width: 95%;
-        margin: 0 auto;
-        padding: 16px;
-        min-height: 400px;
-        gap: 15px;
-    }
-
-    .learn-question-header {
-        margin-bottom: 15px;
-    }
-
-    .learn-question-text {
-        font-size: 20px;
-    }
-
-    .learn-option-btn {
-        padding: 16px;
-        font-size: 16px;
-    }
-
-    .learn-option-text {
-        font-size: 16px;
-    }
-
-    .learn-char-pad {
-        grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-        gap: 6px;
-        padding: 8px;
-        max-height: 240px;
-    }
-
-    .learn-char-key {
-        width: 42px;
-        height: 42px;
-        /* standard 40px+ tap target size */
-        font-size: 15px;
-    }
-
-    .learn-progress-circle {
-        width: 28px;
-        height: 28px;
-        font-size: 11px;
-    }
-
-    .learn-progress-segment {
-        height: 8px;
-    }
-
-    .feedback-box-correct,
-    .feedback-box-wrong,
-    .feedback-box-dashed-correct {
-        padding: 12px 16px;
-        gap: 10px;
-    }
-
-    .feedback-word-value {
-        font-size: 18px;
-    }
-
-    .feedback-footer-nav {
-        flex-direction: column;
-        gap: 15px;
-        align-items: center;
-        margin-top: 20px;
-    }
-
-    .feedback-instruction-text {
-        text-align: center;
-        font-size: 12px;
-    }
-
-    .feedback-continue-btn {
-        width: 100%;
-        text-align: center;
-        padding: 12px;
-    }
 }
 
 /* =========================================================
@@ -1125,5 +1032,138 @@ body.learn-active-page {
 
     to {
         transform: scaleX(0);
+    }
+}
+
+@media (max-width: 768px) {
+
+    /* 1. Wrapper: Chiếm trọn màn hình, loại bỏ padding thừa và px */
+    .learn-wrapper {
+        height: 100vh !important;
+        height: 100dvh !important;
+        padding: 0.3125rem !important;
+        gap: 0.625rem !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 2. Tabs: Căn giữa để trông gọn gàng */
+    .qz-modes-tabs {
+        justify-content: center !important;
+        margin-bottom: 0.625rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-mode-tab {
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.875rem !important;
+    }
+
+    /* 3. Thẻ học: Lấp đầy không gian còn lại một cách linh hoạt (flex: 1 1 auto) */
+    .learn-card {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0.9375rem !important;
+        gap: clamp(0px, (100vw - 400px) * 1000, 20px) !important;
+        border-radius: 0.75rem !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+    }
+
+    /* 4. Nội dung bên trong thẻ: Định nghĩa có thể tự cuộn nếu quá dài */
+    .learn-question-header {
+        margin-top: clamp(0px, (100vw - 400px) * 1000, 20px) !important;
+        margin-bottom: 0.625rem !important;
+        flex-shrink: 0 !important;
+        max-height: 25vh !important;
+        overflow-y: auto !important;
+        padding-right: 0.3125rem !important;
+    }
+
+    .learn-label {
+        display: none;
+    }
+
+    .learn-question-text {
+        font-size: clamp(1.125rem, (100vw - 400px) * 1000, 22px) !important;
+        word-break: break-word !important;
+    }
+
+    /* 5. Vùng lưới đáp án: Có thể tự cuộn dọc độc lập nếu quá dài */
+    .learn-options-grid {
+        flex: 1 1 auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: clamp(10px, (100vw - 400px) * 1000, 20px) !important;
+        overflow-y: auto !important;
+        max-height: 55vh !important;
+        padding-right: 0.3125rem !important;
+    }
+
+    .learn-option-btn {
+        padding: 1rem 1rem !important;
+        font-size: clamp(0.9375rem, 4.5vw, 1.125rem) !important;
+        min-height: max(3.125rem, 9vh) !important;
+        border-radius: 0.875rem !important;
+        box-sizing: border-box !important;
+        transition: all 0.15s ease !important;
+    }
+
+    .learn-option-btn:active {
+        transform: scale(0.98) !important;
+        background-color: var(--learn-border) !important;
+    }
+
+    .learn-option-text {
+        font-size: clamp(0.9375rem, (100vw - 400px) * 1000, 18px) !important;
+        font-weight: 500 !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+    }
+
+    .learn-option-number {
+        width: 1.875rem !important;
+        height: 1.875rem !important;
+        font-size: clamp(0.9375rem, (100vw - 400px) * 1000, 18px) !important;
+        margin-right: 1.125rem !important;
+    }
+
+    /* 6. Chân trang (Nút bấm) */
+    .learn-footer {
+        padding-top: 0.625rem !important;
+        margin-top: 0.625rem !important;
+        flex-shrink: 0 !important;
+        border-top: 0.0625rem solid rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .learn-progress-container {
+        margin-bottom: 0.625rem !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* 7. Tối ưu hóa kích thước hình ảnh & biểu tượng */
+    .qz-mode-tab i,
+    .learn-action-link i,
+    .learn-flag-btn i,
+    .learn-wrapper img,
+    .learn-wrapper svg {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    .feedback-continue-btn {
+        padding: 1rem 1rem !important;
+    }
+
+    .feedback-instruction-text {
+        width: 60%;
     }
 }

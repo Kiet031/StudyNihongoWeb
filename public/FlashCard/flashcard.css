@@ -846,13 +846,13 @@ body {
     z-index: 10;
 }
 
-.fc-top-left-actions .fc-hint-icon {
+/* .fc-top-left-actions .fc-hint-icon {
     position: static;
     margin: 0;
     line-height: 1;
     display: flex;
     align-items: center;
-}
+} */
 
 .fc-speak-btn {
     background: transparent;
@@ -1162,129 +1162,389 @@ input:checked+.slider:before {
 }
 
 @media (max-width: 768px) {
-    .qz-controls {
-        display: grid !important;
-        grid-template-columns: 1fr 1fr !important;
-        grid-template-rows: auto auto !important;
-        gap: 20px !important;
-        width: 100% !important;
-        padding: 0 15px !important;
+
+    /* Cố định màn hình học, không có thanh cuộn dọc */
+    html,
+    body {
+        height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+
+    .app-layout {
+        height: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .main-body {
+        height: 100% !important;
+        overflow: hidden !important;
+    }
+
+    .main-content {
+        height: 100% !important;
+        padding: 10px 12px !important;
         box-sizing: border-box !important;
-        margin-top: 20px !important;
+        overflow-y: auto !important;
+        /* Cuộn cho dashboard / sửa bộ thẻ */
+    }
+
+    /* Khóa cuộn dọc của body và main-content khi đang mở màn hình học */
+    body:has(#flashcard-wrapper) {
+        overflow: hidden !important;
+    }
+
+    body:has(#flashcard-wrapper) .main-content {
+        overflow: hidden !important;
+    }
+
+    /* Khung học chính bắt buộc vừa vặn màn hình */
+    .qz-wrapper {
+        height: 100% !important;
+        /* Dùng 100% thay vì 100vh để tránh tràn thanh URL */
+        max-height: 100% !important;
+        box-sizing: border-box !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        /* LÕI SỐ 1: KHÔNG đẩy nội dung xuống đáy */
+        overflow: hidden !important;
+        gap: 12px !important;
+        padding: 0 4px !important;
+    }
+
+    /* 1. TINH GỌN THANH TIÊU ĐỀ CHÍNH (HEADER NAV CONSOLIDATION) */
+    .qz-top-nav {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
+        margin-top: 10px;
+        width: 100% !important;
+        flex-shrink: 0 !important;
+    }
+
+    .study-back-bar {
+        display: flex !important;
+        width: auto !important;
+        margin-bottom: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .btn-back {
+        height: 40px !important;
+        width: 40px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        box-sizing: border-box !important;
+    }
+
+    .btn-back .back-text {
+        display: none !important;
+        /* Ẩn chữ Quay lại Bảng điều khiển */
+    }
+
+    .qz-modes-tabs {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: flex-start !important;
+        gap: 6px !important;
+        margin-bottom: 0 !important;
+        border-bottom: none !important;
+        flex-grow: 1 !important;
+        padding-bottom: 0 !important;
+    }
+
+    .qz-mode-tab {
+        padding: 8px 12px !important;
+        font-size: 14px !important;
+        border-bottom: 3.5px solid transparent !important;
+        border-radius: 0 !important;
+    }
+
+    .qz-mode-tab.active {
+        border-bottom-color: #6c5ce7 !important;
+    }
+
+    .qz-mode-tab.active::after {
+        display: none !important;
+    }
+
+    /* 2. TỐI GIẢN PHÂN KHU THÔNG TIN BỘ THẺ VÀ HIỆU ỨNG MỜ DẦN */
+    .qz-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        gap: 8px !important;
+        padding-bottom: 6px !important;
+        margin-bottom: 2px !important;
+        border-bottom: 1px solid #dfe6e9 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-title {
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+        font-size: 14px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-title-text {
+        display: none !important;
+        /* Ẩn nhãn tính năng "Thẻ ghi nhớ" */
+    }
+
+    .qz-progress-text {
+        flex-grow: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        min-width: 0 !important;
+        font-size: 14px !important;
+        line-height: 1.2 !important;
+    }
+
+    .qz-deck-name {
+        max-width: 140px !important;
+        width: 100% !important;
+        margin-top: 2px !important;
+        font-size: 11px !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
+        /* Hiệu ứng mờ dần cho tên bài học quá dài */
+        -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%) !important;
+        mask-image: linear-gradient(to right, black 80%, transparent 100%) !important;
+    }
+
+    .qz-options {
+        flex-shrink: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+        gap: 4px !important;
+    }
+
+    /* Vòng tròn tiến độ và bộ đếm Đang học / Đã biết */
+    .qz-stats {
+        display: flex !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        margin-bottom: 4px !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-stat-box {
+        font-size: 12px !important;
+        font-weight: 700 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-stat-box .circle {
+        width: 32px !important;
+        height: 32px !important;
+        font-size: 12px !important;
+        flex-shrink: 0 !important;
+    }
+
+    /* Kích thước khung thẻ học chính */
+    .fc-scene {
+        flex: 1 1 auto !important;
+        /* Cho phép tự động co giãn lấp đầy khoảng trống */
+        height: auto !important;
+        min-height: 0 !important;
+        /* Quan trọng: Ngăn flexbox bị tràn */
+        margin-bottom: 0 !important;
+        touch-action: pan-y !important;
+    }
+
+    .fc-card {
+        height: 100% !important;
+    }
+
+    .fc-face {
+        padding: 20px !important;
+        border-radius: 12px !important;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .fc-content {
+        font-size: clamp(22px, 5.5vw, 32px) !important;
+        width: 100% !important;
+        word-break: break-word !important;
+    }
+
+    .fc-back .fc-reading {
+        font-size: clamp(14px, 3.5vw, 20px) !important;
+        margin-bottom: 6px !important;
+    }
+
+    .fc-back .fc-meaning {
+        font-size: clamp(20px, 5vw, 28px) !important;
+    }
+
+    /* ---------------------------------------------------
+       TỐI ƯU THANH GỢI Ý MÀU TÍM NẰM BÊN TRONG THẺ
+    --------------------------------------------------- */
+    .qz-shortcut-bar {
+        position: absolute !important;
+        /* Rút khỏi luồng, nổi đè lên thẻ */
+        bottom: 0 !important;
+        /* Bám sát mép đáy thẻ */
+        left: 0 !important;
+        width: 100% !important;
+        height: 34px !important;
+        z-index: 50 !important;
+        border-radius: 0 0 12px 12px !important;
+        /* Bo tròn khớp với góc thẻ */
+
+        /* Ẩn dòng text mặc định dài dòng của bản PC */
+        color: transparent !important;
+    }
+
+    .qz-shortcut-bar::before {
+        content: "💡 Vuốt Trái/Phải để chuyển thẻ" !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        font-size: 13px;
+        /* Kích thước cố định để không bị quá to */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        white-space: nowrap;
+        /* Ép không được xuống dòng */
+        overflow: hidden;
+        /* Cắt phần tràn ra ngoài */
+        text-overflow: ellipsis;
+        /* Thêm dấu ... nếu chữ quá dài */
+        padding: 0 10px;
+        /* Tạo khoảng cách với viền thẻ */
+        box-sizing: border-box;
+    }
+
+    .qz-shortcut-bar span {
+        display: none !important;
+    }
+
+    /* 3. GỘP THANH ĐIỀU KHIỂN ĐÁY VỀ MỘT HÀNG DUY NHẤT */
+    .qz-controls {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: center !important;
+        width: 100% !important;
+        padding: 8px 10px !important;
+        box-sizing: border-box !important;
+        margin-top: auto !important;
+        /* LÕI SỐ 2: Tự động đẩy dàn nút bám sát đáy một cách tự nhiên */
+        gap: 10px !important;
+        flex-shrink: 0 !important;
+        border-top: 1px solid #edf2f7 !important;
+    }
+
+    .qz-toggle {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 !important;
+        padding: 6px !important;
+        position: relative !important;
+        flex-shrink: 0 !important;
+    }
+
+    .qz-toggle .toggle-label {
+        display: none !important;
+        /* Ẩn chữ "Theo dõi tiến độ" */
     }
 
     .qz-action-buttons {
-        grid-column: 1 / span 2 !important;
-        grid-row: 1 !important;
         display: flex !important;
         justify-content: center !important;
         align-items: center !important;
-        gap: 30px !important;
+        gap: 12px !important;
+        margin: 0 !important;
+        flex-grow: 1 !important;
     }
 
     .qz-btn {
         width: 52px !important;
         height: 52px !important;
         font-size: 22px !important;
+        border-radius: 50% !important;
         display: flex !important;
         justify-content: center !important;
         align-items: center !important;
-        border-radius: 50% !important;
         box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08) !important;
     }
 
-    .qz-toggle {
-        grid-column: 1 !important;
-        grid-row: 2 !important;
-        justify-self: start !important;
-        align-self: center !important;
-        font-size: 13px !important;
-        color: #636e72 !important;
-        font-weight: 600 !important;
-        margin-left: 5px !important;
-    }
-
     .qz-extra-tools {
-        grid-column: 2 !important;
-        grid-row: 2 !important;
-        justify-self: end !important;
-        align-self: center !important;
-        margin-right: 5px !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        margin: 0 !important;
+        flex-shrink: 0 !important;
     }
 
     .qz-extra-tools .icon-btn {
-        width: 44px !important;
-        height: 44px !important;
-        min-width: 44px !important;
-        min-height: 44px !important;
+        width: 52px !important;
+        height: 52px !important;
+        min-width: 52px !important;
+        min-height: 52px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
-        background: #f1f5f9 !important;
+        background: #ffffff !important;
+        border: 2px solid #dfe6e9 !important;
         border-radius: 50% !important;
         color: #6c5ce7 !important;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.05) !important;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08) !important;
+        padding: 0 !important;
     }
 
-    .qz-shortcut-bar span {
-        display: none;
+    .qz-extra-tools .icon-btn svg {
+        color: #6c5ce7 !important;
+        width: 22px !important;
+        height: 22px !important;
     }
 
-    .qz-shortcut-bar {
-        font-size: 12px;
+    /* --- BỔ SUNG FIX LỖI THẺ BỊ PHÌNH TO ĐẨY NÚT --- */
+
+    /* 1. Tự động thu nhỏ chữ Kanji khi trên điện thoại */
+    .fc-front h2,
+    .fc-dynamic-field {
+        /* Chữ to nhất là 40px, tự thu nhỏ dần theo màn hình, nhỏ nhất là 24px */
+        font-size: clamp(24px, 8vw, 40px) !important;
+        word-break: break-word !important;
+        text-align: center !important;
     }
 
-    .qz-shortcut-bar::before {
-        content: "Vuốt Trái/Phải để chuyển thẻ";
-        font-weight: bold;
+    /* 2. Đóng khung thẻ cứng lại, không cho phép phình ra ngoài */
+    .fc-face {
+        overflow: hidden !important;
     }
 
-    /* Chống đè chữ tại thanh header */
-    .qz-header {
-        display: flex !important;
-        justify-content: space-between !important;
-        align-items: center !important;
-        gap: 10px !important;
-        position: relative !important;
-    }
-    
-    .qz-title {
-        flex-shrink: 0 !important;
-    }
-    
-    .qz-progress-text {
-        flex-shrink: 0 !important;
+    /* 3. Bật thanh cuộn bên trong thẻ nếu nội dung quá dài */
+    .fc-content {
+        height: 100% !important;
+        width: 100% !important;
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        min-width: 0 !important;
-        flex: 1 !important;
-    }
-
-    .qz-deck-name {
-        max-width: 130px !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        white-space: nowrap !important;
-        margin-top: 2px !important;
-        font-size: 12px !important;
-    }
-
-    .qz-options {
-        flex-shrink: 0 !important;
-    }
-    
-    /* Vòng tròn tiến độ và bộ đếm Đang học / Đã biết */
-    .qz-stats {
-        justify-content: space-around !important;
-    }
-    
-    .qz-stat-box {
-        flex-shrink: 0 !important;
-    }
-    
-    .qz-stat-box .circle {
-        flex-shrink: 0 !important;
+        justify-content: center !important;
+        padding: 20px !important;
+        box-sizing: border-box !important;
+        overflow-y: auto !important;
+        /* Cuộn nếu chữ quá nhiều */
     }
 }
 
@@ -1754,8 +2014,9 @@ input:checked+.slider:before {
 .donut-chart-container {
     margin: 25px auto;
 }
+
 .donut-chart {
-    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
 }
 
 .summary-legend {
@@ -1779,9 +2040,11 @@ input:checked+.slider:before {
     height: 12px;
     border-radius: 3px;
 }
+
 .legend-color.known {
     background-color: #1dd1a1;
 }
+
 .legend-color.learning {
     background-color: #ff9f43;
 }
@@ -1814,6 +2077,7 @@ input:checked+.slider:before {
     background-color: #6c5ce7;
     color: #ffffff;
 }
+
 .summary-btn.primary:hover {
     background-color: #5b4bc4;
     transform: translateY(-2px);
@@ -1824,6 +2088,7 @@ input:checked+.slider:before {
     background-color: #ff7675;
     color: #ffffff;
 }
+
 .summary-btn.danger:hover {
     background-color: #d63031;
     transform: translateY(-2px);
@@ -1835,41 +2100,185 @@ input:checked+.slider:before {
     color: #2d3436;
     border: 1px solid #ced6e0;
 }
+
 .summary-btn.secondary:hover {
     background-color: #dfe4ea;
     transform: translateY(-2px);
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes slideUp {
-    from { transform: translateY(40px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+    from {
+        transform: translateY(40px);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
 }
 
 @keyframes victoryBounce {
-    from { transform: translateY(0); }
-    to { transform: translateY(-8px); }
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(-8px);
+    }
 }
 
 @media (max-width: 480px) {
+    .summary-modal-overlay {
+        height: 100vh !important;
+        height: 100dvh !important;
+        overflow: hidden !important;
+        padding: 10px !important;
+    }
+
     .summary-modal-box {
-        padding: 30px 20px;
-        margin: 10px;
+        padding: 15px 20px !important;
+        margin: 0 !important;
+        max-height: 95dvh !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important; /* Force light theme background */
+        color: #2d3436 !important; /* Force light theme dark text */
+        border-radius: 20px !important;
     }
-    
+
+    .summary-modal-box > div[style*="victoryBounce"] {
+        font-size: 38px !important; /* Smaller trophy */
+        margin-bottom: 5px !important;
+    }
+
+    .summary-modal-title {
+        font-size: 20px !important;
+        margin: 5px 0 !important;
+        color: #2d3436 !important;
+    }
+
+    .summary-modal-desc {
+        font-size: 13px !important;
+        margin-bottom: 10px !important;
+        color: #636e72 !important;
+    }
+
+    .donut-chart-container {
+        width: 110px !important;
+        height: 110px !important;
+        margin: 10px auto !important;
+    }
+
+    .donut-center {
+        top: 12px !important;
+        left: 12px !important;
+        width: 86px !important;
+        height: 86px !important;
+        background: #ffffff !important;
+    }
+
+    .donut-center span {
+        font-size: 20px !important;
+        color: #2d3436 !important;
+    }
+
+    .donut-center span[style*="font-size: 11px"] {
+        font-size: 9px !important;
+    }
+
+    .summary-legend {
+        margin-bottom: 15px !important;
+        gap: 15px !important;
+        font-size: 13px !important;
+        color: #2d3436 !important;
+    }
+
     .summary-modal-actions {
-        flex-direction: column;
-        gap: 12px;
+        flex-direction: column !important;
+        gap: 8px !important;
+        width: 100% !important;
     }
-    
+
     .summary-btn {
+        width: 100% !important;
+        min-height: 44px !important; /* Kích thước tối thiểu 44px */
+        padding: 10px 15px !important;
+        font-size: 14px !important;
+        box-sizing: border-box !important;
+    }
+}
+
+/* Hiển thị tooltip trên thiết bị di động khi chạm/click */
+[data-tooltip].show-mobile-tooltip::after {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateX(-50%) translateY(0) !important;
+}
+
+/* =========================================================
+   11. PROGRESS TOAST NOTIFICATION (GLASSMORPHISM STYLE)
+   ========================================================= */
+.progress-toast-container {
+    position: fixed;
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: auto;
+    max-width: 90%;
+}
+
+.progress-toast {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    color: #2d3436;
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+    transition: opacity 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-align: center;
+    white-space: nowrap;
+}
+
+.progress-toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@media (max-width: 480px) {
+    .progress-toast-container {
+        top: 20px;
+        width: calc(100% - 40px);
+        left: 20px;
+        transform: none;
+        max-width: none;
+    }
+    .progress-toast {
         width: 100%;
-        min-height: 48px;
-        padding: 14px 20px;
-        font-size: 15px;
+        white-space: normal;
+        word-break: break-word;
     }
 }

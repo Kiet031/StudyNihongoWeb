@@ -837,7 +837,7 @@ window.speakText = function (text, langCode) {
 
     // 🛠️ FIX 1: GIẢM TỐC ĐỘ ĐỌC (Rate)
     // Mặc định là 1. Đặt 0.85 để âm thanh phát ra rõ ràng, tròn vành rõ chữ hơn
-    utterance.rate = 0.5;
+    utterance.rate = 0.6;
 
     // Thiết lập thuộc tính ngôn ngữ
     let lang = 'ja-JP';

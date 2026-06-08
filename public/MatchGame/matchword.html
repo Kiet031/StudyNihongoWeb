@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,41 +8,49 @@
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <link rel="stylesheet" href="../Global/gloabal.css"> 
+
+    <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="matchword.css">
 </head>
+
 <body>
     <div class="app-layout">
         <div class="main-body">
             <main class="main-content">
                 <div class="match-container">
-                    
+
                     <div class="match-header">
                         <div>
-                            <h2 style="margin: 0; display: flex; align-items: center; gap: 10px; color: var(--text-main);">
+                            <h2
+                                style="margin: 0; display: flex; align-items: center; gap: 10px; color: var(--text-main);">
                                 <i class="fa-solid fa-puzzle-piece"></i> Trò chơi Ghép thẻ
                             </h2>
                             <p style="margin: 5px 0 0 0; color: var(--text-muted); font-size: 14px;">
-                                Ghép các thẻ có ý nghĩa tương ứng để làm chúng biến mất. Càng nhanh điểm càng cao!
+                                Ghép các thẻ có ý nghĩa tương ứng. Càng nhanh điểm càng cao!
                             </p>
                         </div>
-                        
-                        <div class="match-controls" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <select id="deck-select" class="auth-input" style="margin: 0; width: 220px; cursor: pointer;">
+
+                        <div class="match-controls"
+                            style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <select id="deck-select" class="auth-input"
+                                style="margin: 0; width: 220px; cursor: pointer;">
                                 <option value="">-- Chọn bộ thẻ --</option>
                             </select>
 
-                            <select id="filter-select" class="auth-input" style="margin: 0; width: 160px; cursor: pointer;">
+                            <select id="filter-select" class="auth-input"
+                                style="margin: 0; width: 160px; cursor: pointer;">
                                 <option value="all">Tất cả thẻ</option>
                                 <option value="learning">🔴 Đang học</option>
                                 <option value="known">🟢 Đã biết</option>
                                 <option value="starred">⭐ Đã gắn sao</option>
                             </select>
 
-                            <select id="size-select" class="auth-input" style="margin: 0; width: 140px; cursor: pointer;">
+                            <select id="size-select" class="auth-input"
+                                style="margin: 0; width: 140px; cursor: pointer;">
                                 <option value="6">6 x 6</option>
                                 <option value="8">8 x 8</option>
                                 <option value="10">10 x 10</option>
@@ -50,7 +59,9 @@
                             </select>
 
                             <button id="btn-start-game" class="btn-fill">Bắt đầu</button>
-                            <button id="btn-show-leaderboard" class="btn-outline" style="display: none;" title="Bảng xếp hạng">🏆 Kỷ lục</button>
+                            <button id="btn-show-leaderboard" class="btn-outline" style="display: none;"
+                                title="Bảng xếp hạng"><i class="fa-solid fa-trophy" style="color: gold;"></i> Kỷ
+                                lục</button>
                         </div>
                     </div>
 
@@ -81,7 +92,8 @@
 
                     <div id="match-board" class="match-board">
                         <div class="empty-state">
-                            <i class="fa-solid fa-layer-group" style="font-size: 50px; color: #dfe6e9; margin-bottom: 15px;"></i>
+                            <i class="fa-solid fa-layer-group"
+                                style="font-size: 50px; color: #dfe6e9; margin-bottom: 15px;"></i>
                             <p>Hãy chọn một bộ thẻ ở trên và bấm <b>Bắt đầu</b> để rèn luyện trí nhớ!</p>
                         </div>
                     </div>
@@ -93,10 +105,12 @@
 
     <div class="confirm-modal-overlay" id="leaderboard-modal" style="display: none;">
         <div class="confirm-box" style="max-width: 500px; width: 90%;">
-            <span class="close-modal" id="close-leaderboard" style="position: absolute; right: 20px; top: 15px; cursor: pointer; font-size: 20px; color: #a4b0be;">✕</span>
-            <div class="confirm-icon" style="color: #f1c40f; margin-bottom: 10px;"><i class="fa-solid fa-trophy"></i></div>
+            <span class="close-modal" id="close-leaderboard"
+                style="position: absolute; right: 20px; top: 15px; cursor: pointer; font-size: 20px; color: #a4b0be;">✕</span>
+            <div class="confirm-icon" style="color: #f1c40f; margin-bottom: 10px;"><i class="fa-solid fa-trophy"></i>
+            </div>
             <h3 style="margin-bottom: 20px;">Bảng Xếp Hạng</h3>
-            
+
             <div id="leaderboard-content">
                 <p>Đang tải dữ liệu...</p>
             </div>
@@ -106,4 +120,5 @@
     <script src="../Global/global-utils.js"></script>
     <script src="matchword.js"></script>
 </body>
+
 </html>

@@ -85,25 +85,35 @@
                 </div>
 
                 <div class="qz-wrapper" id="flashcard-wrapper" style="display: none;">
-                    <!-- THANH QUAY LẠI BẢNG ĐIỀU KHIỂN -->
-                    <div class="study-back-bar" id="study-back-bar">
-                        <button id="btn-back-to-dashboard" class="btn-back">
-                            <i class="fa-solid fa-arrow-left"></i> Quay lại Bảng điều khiển
-                        </button>
-                    </div>
+                    <div class="qz-top-nav" id="qz-top-nav">
+                        <!-- THANH QUAY LẠI BẢNG ĐIỀU KHIỂN -->
+                        <div class="study-back-bar" id="study-back-bar">
+                            <button id="btn-back-to-dashboard" class="btn-back">
+                                <i class="fa-solid fa-arrow-left"></i> <span class="back-text">Quay lại Bảng điều
+                                    khiển</span>
+                            </button>
+                        </div>
 
-                    <!-- TABS CHỌN CHẾ ĐỘ ÔN TẬP -->
-                    <div class="qz-modes-tabs">
-                        <button class="qz-mode-tab active" id="tab-flashcard"><i class="fa-solid fa-sticky-note"></i>
-                            Thẻ ghi nhớ</button>
-                        <button class="qz-mode-tab" id="tab-learn"><i class="fa-solid fa-graduation-cap"></i> Học thông
-                            minh</button>
+                        <!-- TABS CHỌN CHẾ ĐỘ ÔN TẬP -->
+                        <div class="qz-modes-tabs">
+                            <button class="qz-mode-tab active" id="tab-flashcard"><i
+                                    class="fa-solid fa-sticky-note"></i>
+                                Thẻ ghi nhớ</button>
+                            <button class="qz-mode-tab" id="tab-learn"><i class="fa-solid fa-graduation-cap"></i> Học
+                                thông
+                                minh</button>
+                        </div>
                     </div>
 
                     <div class="qz-header">
-                        <div class="qz-title"><span class="icon">🟦</span> Thẻ ghi nhớ</div>
+                        <div class="qz-title"><span class="icon">🟦</span> <span class="qz-title-text">Thẻ ghi
+                                nhớ</span></div>
                         <div class="qz-progress-text">
-                            <span id="fc-current-index">1</span> / <span id="fc-total">10</span>
+                            <div
+                                style="display: flex; gap: 4px; align-items: center; justify-content: center; font-weight: bold;">
+                                <span id="fc-current-index">1</span> / <span id="fc-total">10</span>
+                            </div>
+
                             <div class="qz-deck-name" id="qz-deck-name">Đang tải...</div>
                         </div>
 
@@ -112,8 +122,8 @@
                             <select id="fc-filter-select" class="auth-input"
                                 style="margin: 0; padding: 6px 10px; width: auto; border-radius: 8px; font-size: 13px; cursor: pointer;">
                                 <option value="all">Tất cả thẻ</option>
-                                <option value="learning">Đang học</option>
-                                <option value="known">Đã biết</option>
+                                <option value="learning">🔴 Đang học</option>
+                                <option value="known">🟢 Đã biết</option>
                                 <option value="starred">⭐ Đã gắn sao</option>
                             </select>
 
@@ -150,8 +160,8 @@
                         <div class="fc-card" id="flashcard">
                             <div class="fc-face fc-front">
                                 <div class="fc-top-left-actions">
-                                    <div class="fc-hint-icon">💡 <span class="hide-mobile-text">Hiển thị gợi ý</span>
-                                    </div>
+                                    <!-- <div class="fc-hint-icon">💡 <span class="hide-mobile-text">Hiển thị gợi ý</span>
+                                    </div> -->
                                     <button class="fc-speak-btn tts-ja" data-tooltip="Nghe phát âm">
                                         <i class="fa-solid fa-volume-high"></i>
                                     </button>
@@ -163,9 +173,6 @@
                             </div>
 
                             <div class="fc-face fc-back">
-                                <button class="fc-speak-btn fc-back-speak-btn tts-ja" data-tooltip="Nghe phát âm">
-                                    <i class="fa-solid fa-volume-high"></i>
-                                </button>
                                 <button class="fc-star-btn" title="Đánh dấu sao"><i
                                         class="fa-regular fa-star"></i></button>
 
@@ -183,8 +190,8 @@
 
                     <div class="qz-controls">
                         <div class="qz-toggle">
-                            Theo dõi tiến độ <label class="switch"><input type="checkbox" checked><span
-                                    class="slider"></span></label>
+                            <span class="toggle-label">Theo dõi tiến độ</span> <label class="switch"><input
+                                    type="checkbox" checked><span class="slider"></span></label>
                         </div>
 
                         <div class="qz-action-buttons">

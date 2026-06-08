@@ -1059,7 +1059,7 @@ class LearnMode {
         overlay.innerHTML = `
             <div class="report-modal-box">
                 <h3 class="report-modal-title">
-                    🐞 Báo Cáo Lỗi & Góp Ý
+                    <i class="fa-solid fa-bug" style="color: var(--primary);"></i> Báo Cáo Lỗi & Góp Ý
                 </h3>
                 
                 <p style="margin: 0; color: var(--learn-text-secondary); font-size: 13px;">
@@ -1187,27 +1187,39 @@ document.addEventListener("DOMContentLoaded", () => {
     const tabFlashcard = document.getElementById('tab-flashcard');
     const tabLearn = document.getElementById('tab-learn');
 
-    const learnWrapper = document.getElementById('learn-wrapper');
-
-    // Normal 3D Flashcard elements to hide/show
-    const fcHeader = document.querySelector('#flashcard-wrapper .qz-header');
-    const fcStats = document.querySelector('#flashcard-wrapper .qz-stats');
-    const fcScene = document.querySelector('#flashcard-wrapper .fc-scene');
-    const fcControls = document.querySelector('#flashcard-wrapper .qz-controls');
+    // Sử dụng tham chiếu an toàn từ window.fcComponents
+    const learnWrapper = window.fcComponents?.learnWrapper || document.getElementById('learn-wrapper');
+    const fcHeader = window.fcComponents?.header || document.querySelector('#flashcard-wrapper .qz-header');
+    const fcStats = window.fcComponents?.stats || document.querySelector('#flashcard-wrapper .qz-stats');
+    const fcScene = window.fcComponents?.scene || document.querySelector('#flashcard-wrapper .fc-scene');
+    const fcControls = window.fcComponents?.controls || document.querySelector('#flashcard-wrapper .qz-controls');
 
     let learnInstance = null;
 
     function switchTab(mode) {
+        const wrapper = document.getElementById('flashcard-wrapper') || window.fcComponents?.wrapper;
+        if (!wrapper) return;
+
         if (mode === 'flashcard') {
             tabFlashcard.classList.add('active');
             tabLearn.classList.remove('active');
 
-            // Show flashcard controls, hide learn mode
+            // Gỡ bỏ hoàn toàn (Unmount) chế độ Học thông minh ra khỏi cây DOM
+            if (learnWrapper) {
+                learnWrapper.remove();
+            }
+
+            // Gắn lại (Mount) các thành phần của chế độ Thẻ ghi nhớ vào DOM
+            if (fcHeader && !fcHeader.isConnected) wrapper.appendChild(fcHeader);
+            if (fcStats && !fcStats.isConnected) wrapper.appendChild(fcStats);
+            if (fcScene && !fcScene.isConnected) wrapper.appendChild(fcScene);
+            if (fcControls && !fcControls.isConnected) wrapper.appendChild(fcControls);
+
+            // Đảm bảo hiển thị CSS đúng
             if (fcHeader) fcHeader.style.display = 'flex';
             if (fcStats) fcStats.style.display = 'flex';
             if (fcScene) fcScene.style.display = 'block';
             if (fcControls) fcControls.style.display = 'flex';
-            if (learnWrapper) learnWrapper.style.display = 'none';
 
             // Reset and trigger auto-hide shortcut bar after 2 seconds
             if (fcScene) {
@@ -1231,14 +1243,28 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         } else if (mode === 'learn') {
+            const cardsLength = window.currentVocabList ? window.currentVocabList.length : 0;
+            if (cardsLength < 4) {
+                window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
+                if (tabFlashcard) tabFlashcard.classList.add('active');
+                if (tabLearn) tabLearn.classList.remove('active');
+                return;
+            }
+
             tabLearn.classList.add('active');
             tabFlashcard.classList.remove('active');
 
-            // Hide flashcard controls, show learn mode
-            if (fcHeader) fcHeader.style.display = 'none';
-            if (fcStats) fcStats.style.display = 'none';
-            if (fcScene) fcScene.style.display = 'none';
-            if (fcControls) fcControls.style.display = 'none';
+            // Gỡ bỏ hoàn toàn (Unmount) chế độ Thẻ ghi nhớ ra khỏi cây DOM
+            if (fcHeader) fcHeader.remove();
+            if (fcStats) fcStats.remove();
+            if (fcScene) fcScene.remove();
+            if (fcControls) fcControls.remove();
+
+            // Gắn lại (Mount) chế độ Học thông minh vào DOM
+            if (learnWrapper && !learnWrapper.isConnected) {
+                wrapper.appendChild(learnWrapper);
+            }
+
             if (learnWrapper) learnWrapper.style.display = 'flex';
 
             // Set dark theme body class
@@ -1269,7 +1295,12 @@ document.addEventListener("DOMContentLoaded", () => {
     window.onDeckLoaded = (vocabList, setId, deckTitle) => {
         // If the user is currently on the learn tab, auto-reload the learn session
         if (tabLearn && tabLearn.classList.contains('active')) {
-            learnInstance = new LearnMode(vocabList, setId, deckTitle);
+            if (vocabList && vocabList.length < 4) {
+                window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
+                switchTab('flashcard');
+            } else {
+                learnInstance = new LearnMode(vocabList, setId, deckTitle);
+            }
         } else {
             // Auto switch back to default flashcard tab when a completely new deck is loaded
             switchTab('flashcard');
