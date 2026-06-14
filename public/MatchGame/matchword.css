@@ -14,7 +14,6 @@ body {
 .main-content {
     overflow-y: auto !important;
     height: 100vh;
-    /* Đổi từ min-height sang height để giới hạn vùng cuộn */
     display: flex;
     flex-direction: column;
     background-color: #f6f7fb;
@@ -23,9 +22,10 @@ body {
 .match-container {
     max-width: 1200px;
     /* Nới rộng thêm để chứa được nhiều cột hơn */
-    width: 100%;
+    /* width: 100%; */
+    flex: 1;
     margin: 0 auto;
-    padding: 20px;
+    /* padding: 20px; */
     display: flex;
     flex-direction: column;
     /* Xóa min-height: 100vh ở đây để nội dung không bị đẩy lố ra ngoài */
@@ -93,8 +93,6 @@ body {
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 15px;
     width: 100%;
-    margin-bottom: 2rem;
-    padding-bottom: 40px;
     /* Thêm đệm an toàn phía dưới cùng để không bao giờ bị cắt mất */
 }
 
@@ -211,6 +209,7 @@ body {
     color: #ff9f43;
     text-align: center;
 }
+
 /* =========================================================
    GAME CONTROLLER & TOOLTIP STYLING
 ========================================================= */
@@ -335,16 +334,25 @@ body {
 }
 
 @keyframes pausePulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.1); opacity: 0.7; }
+
+    0%,
+    100% {
+        transform: scale(1);
+        opacity: 1;
+    }
+
+    50% {
+        transform: scale(1.1);
+        opacity: 0.7;
+    }
 }
 
 /* =========================================================
    📱 TỐI ƯU HÓA TRÊN THIẾT BỊ DI ĐỘNG (MOBILE RESPONSIVE)
 ========================================================= */
 @media (max-width: 768px) {
-    .match-container {
-        padding: 15px;
+    .main-content {
+        padding: 10px;
     }
 
     .match-header {
@@ -367,50 +375,71 @@ body {
     .match-stats {
         margin-bottom: 1rem;
         gap: 8px;
+        display: flex !important;
         flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        gap: 6px !important;
         justify-content: space-between;
         align-items: stretch;
         width: 100%;
+        box-sizing: border-box !important;
     }
 
     .stat-box {
-        flex: 1;
-        padding: 8px 5px !important;
-        border-radius: 10px;
-        min-width: 0;
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+        padding: 6px 4px !important;
+        border-radius: 6px !important;
+        box-sizing: border-box !important;
+    }
+
+    .stat-box span {
+        font-size: clamp(10px, 2.8vw, 12px) !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        /* Nếu quá chật sẽ tự động chuyển thành dấu ... */
+    }
+
+    /* Thu nhỏ số điện tử (Ví dụ: 1317.2s / 0) theo màn hình */
+    .stat-box strong {
+        font-size: clamp(14px, 4.2vw, 18px) !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
     }
 
     .game-control-box {
-        flex: 1;
-        padding: 8px 5px !important;
-        border-radius: 10px;
-        min-width: 0;
-        gap: 8px;
-        flex-direction: row;
-        justify-content: space-evenly;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
-    }
-
-    .stat-box strong {
-        font-size: 18px;
+        /* Khóa cứng khối nút: Không cho phép co, không cho phép giãn, lấy đúng diện tích chuẩn */
+        flex: 0 0 auto !important;
+        padding: 6px !important;
+        gap: 6px !important;
+        /* Khoảng cách giữa các nút mũi tên, reset */
+        border-radius: 10px !important;
+        box-sizing: border-box !important;
     }
 
     .control-btn {
-        width: 40px !important;
-        height: 40px !important;
-        font-size: 16px;
+        /* Thu nhỏ nhẹ các nút bấm từ 40px xuống 38px để đảm bảo luôn vừa khít màn hình 360px */
+        width: 38px !important;
+        height: 38px !important;
+        font-size: 15px !important;
     }
 
-    .control-btn:hover .tooltip {
-        visibility: hidden;
-        opacity: 0;
+
+    .control-btn:hover .tooltip,
+    .control-btn .tooltip {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
     }
 
     .match-board {
+        display: grid;
         /* Trên điện thoại: Ép tối thiểu chiều rộng thẻ là 110px -> tạo thành 2 hoặc 3 cột đều đặn */
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        /* grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); */
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         gap: 10px;
-        padding-bottom: 60px;
+        /* padding-bottom: 60px; */
         /* Đệm dưới dày hơn cho mobile để không vướng ngón tay vuốt */
     }
 

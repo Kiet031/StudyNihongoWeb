@@ -827,8 +827,8 @@ class LearnMode {
         this.isLocked = true;
         this.cardContainer.innerHTML = `
             <div class="learn-correction-panel" style="text-align: center; align-items: center; justify-content: center; min-height: 350px;">
-                <div style="font-size: 64px; margin-bottom: 20px;">🏆</div>
-                <h2 style="font-size: 28px; font-weight: 700; margin: 0 0 10px 0;">Hoàn thành chặng học!</h2>
+                <div style="font-size: 64px; margin-bottom: 20px;"><i class="fa-solid fa-trophy" style="color: gold;"></i></div>
+                <h2 style="font-size: 28px; font-weight: 700; margin: 0 0 10px 0; color: var(--learn-text-primary);">Hoàn thành chặng học!</h2>
                 <p style="color: var(--learn-text-secondary); font-size: 16px; margin: 0 0 30px 0; max-width: 450px;">
                     Bạn đã học xong và thành thạo nhóm từ này. Tiếp tục duy trì phong độ để chinh phục các từ tiếp theo nhé!
                 </p>

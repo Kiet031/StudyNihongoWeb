@@ -108,7 +108,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function flipCard() {
         if (isSwiping || currentRoundCards.length === 0) return;
-        flashcard.classList.toggle('is-flipped');
+        let isFlipped = flashcard.classList.toggle('is-flipped');
+        if (isFlipped) {
+            document.querySelector('.fc-top-left-actions').style.display = 'none';
+            document.querySelector('.fc-star-btn').style.display = 'none';
+        } else {
+            document.querySelector('.fc-top-left-actions').style.display = 'block';
+            document.querySelector('.fc-star-btn').style.display = 'block';
+        }
     }
 
     async function updateCardProgress(status) {
@@ -388,22 +395,22 @@ document.addEventListener("DOMContentLoaded", () => {
         const startTime = performance.now();
         const donutChartEl = overlay.querySelector('.donut-chart');
         const percentTextEl = overlay.querySelector('#summary-percentage-text');
-        
+
         function animateDonut(timestamp) {
             const elapsed = timestamp - startTime;
             const progress = Math.min(elapsed / duration, 1);
-            
+
             // Ease out cubic
             const easeProgress = 1 - Math.pow(1 - progress, 3);
             const currentPercent = Math.round(easeProgress * knownPercent);
-            
+
             if (donutChartEl) {
                 donutChartEl.style.background = `conic-gradient(#1dd1a1 0% ${currentPercent}%, #ff9f43 ${currentPercent}% 100%)`;
             }
             if (percentTextEl) {
                 percentTextEl.textContent = `${currentPercent}%`;
             }
-            
+
             if (progress < 1) {
                 requestAnimationFrame(animateDonut);
             }
@@ -621,6 +628,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function fetchWithAuthMySets() {
         if (!localStorage.getItem('token')) {
+            // [MỚI] KIỂM TRA BẢO VỆ: Nếu đang ở link có deckId mà chưa đăng nhập
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('deckId')) {
+                // Ép quay về trang danh sách và bật form login
+                window.location.href = 'flashcard.html?action=login';
+                return;
+            }
+
+            // Luồng mặc định nếu đang ở trang danh sách
             if (setsContainer) setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
             return;
         }
@@ -912,6 +928,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     async function loadSetToStudy(setId, title, filter = 'all') {
+        // [MỚI] CHỐT CHẶN BẢO VỆ: Tránh API chạy ngầm khi mất token
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'flashcard.html?action=login';
+            return;
+        }
         currentSetId = setId;
         currentDeckTitle = title;
 
@@ -1350,7 +1371,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Khôi phục trạng thái nút toggle theo dõi tiến độ từ localStorage
     const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
-    
+
     function showProgressToast(enabled) {
         let container = document.getElementById('progress-toast-container');
         if (!container) {
@@ -1359,16 +1380,16 @@ document.addEventListener("DOMContentLoaded", () => {
             container.className = 'progress-toast-container';
             document.body.appendChild(container);
         }
-        
+
         container.innerHTML = '';
         const toast = document.createElement('div');
         toast.className = 'progress-toast';
         toast.textContent = enabled ? "Đã bật theo dõi tiến độ học tập" : "Đã tắt theo dõi tiến độ học tập";
-        
+
         container.appendChild(toast);
         void toast.offsetWidth; // Force reflow
         toast.classList.add('show');
-        
+
         setTimeout(() => {
             toast.classList.remove('show');
             setTimeout(() => {

@@ -12,6 +12,30 @@ body {
     font-family: 'Segoe UI', 'Inter', Tahoma, sans-serif;
 }
 
+.app-layout {
+    height: 100svh !important;
+    width: 100vw !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+.main-body {
+    flex: 1 !important;
+    display: flex;
+    flex-direction: column !important;
+    min-height: 0;
+    overflow: hidden !important;
+}
+
+.page-flashcard .main-content:has(.qz-wrapper:not([style*="display: none"])) {
+    flex: 1 !important;
+    overflow-y: hidden !important;
+    /* Kích hoạt chế độ toàn màn hình */
+    padding: 0 !important;
+    /* Bỏ padding cũ để full */
+}
+
 /* =========================================================
    2. QUẢN LÝ BỘ THẺ (IMPORT & LIST SETS)
 ========================================================= */
@@ -982,7 +1006,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 30px;
+    margin-top: 10px;
 }
 
 .qz-action-buttons {
@@ -1172,15 +1196,15 @@ input:checked+.slider:before {
         overflow: hidden !important;
     }
 
-    .app-layout {
+    /* .app-layout {
         height: 100% !important;
         overflow: hidden !important;
-    }
+    } */
 
-    .main-body {
+    /* .main-body {
         height: 100% !important;
         overflow: hidden !important;
-    }
+    } */
 
     .main-content {
         height: 100% !important;
@@ -1754,11 +1778,22 @@ input:checked+.slider:before {
 /* =========================================================
    8. BỔ SUNG CHO AUTH GUARD & VIEW SPLITTING
    ========================================================= */
-.study-back-bar {
+.qz-top-nav {
+    display: grid;
+    /* Chia làm 3 cột: Cột 1 và Cột 3 rộng bằng nhau (1fr), Cột 2 tự co giãn theo nội dung (auto) */
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    /* Căn giữa theo chiều dọc (nếu cần) */
     width: 100%;
+}
+
+.study-back-bar {
     margin-bottom: 10px;
-    display: flex;
-    justify-content: flex-start;
+    justify-self: start;
+}
+
+.qz-modes-tabs {
+    justify-self: center;
 }
 
 .btn-back {
@@ -2154,13 +2189,16 @@ input:checked+.slider:before {
         flex-direction: column !important;
         justify-content: center !important;
         box-sizing: border-box !important;
-        background: #ffffff !important; /* Force light theme background */
-        color: #2d3436 !important; /* Force light theme dark text */
+        background: #ffffff !important;
+        /* Force light theme background */
+        color: #2d3436 !important;
+        /* Force light theme dark text */
         border-radius: 20px !important;
     }
 
-    .summary-modal-box > div[style*="victoryBounce"] {
-        font-size: 38px !important; /* Smaller trophy */
+    .summary-modal-box>div[style*="victoryBounce"] {
+        font-size: 38px !important;
+        /* Smaller trophy */
         margin-bottom: 5px !important;
     }
 
@@ -2214,7 +2252,8 @@ input:checked+.slider:before {
 
     .summary-btn {
         width: 100% !important;
-        min-height: 44px !important; /* Kích thước tối thiểu 44px */
+        min-height: 44px !important;
+        /* Kích thước tối thiểu 44px */
         padding: 10px 15px !important;
         font-size: 14px !important;
         box-sizing: border-box !important;
@@ -2276,6 +2315,7 @@ input:checked+.slider:before {
         transform: none;
         max-width: none;
     }
+
     .progress-toast {
         width: 100%;
         white-space: normal;

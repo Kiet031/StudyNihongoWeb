@@ -267,6 +267,13 @@ document.addEventListener('click', (e) => {
         if (overlay) overlay.classList.toggle('show');
     }
 
+    if (e.target.closest('.nav-group')) {
+        const navGroup = e.target.closest('.nav-group');
+        if (navGroup) {
+            navGroup.classList.toggle('is-hovered');
+        }
+    }
+
     // 2. User Menu Dropdown
     const avatarBtn = e.target.closest('#user-avatar-btn');
     const userDropdown = document.getElementById('user-dropdown-menu');
@@ -766,7 +773,15 @@ async function fetchWithAuth(url, options = {}) {
             isRefreshing = false;
             localStorage.clear();
             window.showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", "warning");
-            setTimeout(() => window.location.reload(), 1500);
+
+            // XÓA ĐOẠN CŨ: setTimeout(() => window.location.reload(), 1500);
+
+            // THAY BẰNG ĐOẠN NÀY:
+            setTimeout(() => {
+                // Đẩy user về đúng trang hiện tại nhưng XÓA tham số ?deckId=... 
+                // và THÊM tham số ?action=login để tự động bật popup Đăng nhập
+                window.location.href = window.location.pathname + '?action=login';
+            }, 1500);
             return response;
         }
     }
