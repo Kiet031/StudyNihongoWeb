@@ -576,6 +576,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnBackToDashboard = document.getElementById('btn-back-to-dashboard');
     if (btnBackToDashboard) {
         btnBackToDashboard.addEventListener('click', () => {
+            document.body.classList.remove('mode-study', 'mode-edit');
             window.location.href = 'flashcard.html';
         });
     }
@@ -1021,6 +1022,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 elKnownCount.textContent = sessionKnownCount;
                 elLearningCount.textContent = sessionLearningCount;
 
+                document.body.classList.remove('mode-edit');
+                document.body.classList.add('mode-study');
+
                 document.getElementById('flashcard-wrapper').style.display = 'flex';
                 loadCard(currentIndex);
 
@@ -1135,6 +1139,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function openEditMode() {
         if (!currentSetId) return;
+
+        document.body.classList.remove('mode-study');
+        document.body.classList.add('mode-edit');
 
         // Ẩn các khu vực khác, hiện khu vực Sửa
         // Nếu element không tồn tại (null), lệnh style sẽ tự động bị bỏ qua
@@ -1304,10 +1311,15 @@ document.addEventListener("DOMContentLoaded", () => {
         const urlParams = new URLSearchParams(window.location.search);
         const deckId = urlParams.get('deckId');
         if (deckId) {
+            document.body.classList.remove('mode-edit');
+            document.body.classList.add('mode-study');
+
             if (flashcardWrapper) flashcardWrapper.style.display = 'flex';
             const backBar = document.getElementById('study-back-bar');
             if (backBar) backBar.style.display = 'flex';
         } else {
+            document.body.classList.remove('mode-study', 'mode-edit');
+
             if (mySetsSection) mySetsSection.style.display = 'block';
             if (importSection) importSection.style.display = 'block';
         }
@@ -1426,4 +1438,28 @@ document.addEventListener("DOMContentLoaded", () => {
             showTooltip();
         });
     }
+
+    /* =========================================================
+       KHỐI 8: FIX LỖI VUỐT BACK (SWIPE BACK) TRÊN MOBILE
+    ========================================================= */
+
+    // 1. Lắng nghe sự kiện thay đổi Lịch sử duyệt web (Khi vuốt Back/Forward)
+    window.addEventListener('popstate', function () {
+        // Dọn dẹp tàn dư của giao diện Sửa (nếu đang mở)
+        document.body.classList.remove('mode-study', 'mode-edit');
+        if (editSection) editSection.style.display = 'none';
+
+        // Chạy lại hàm phân luồng giao diện dựa theo URL hiện tại
+        fetchWithAuthMySets();
+    });
+
+    // 2. Đặc trị lỗi BFCache trên iOS Safari (Trang được khôi phục từ RAM)
+    window.addEventListener('pageshow', function (event) {
+        // event.persisted = true nghĩa là trang không load mới mà load từ cache vuốt back
+        if (event.persisted) {
+            document.body.classList.remove('mode-study', 'mode-edit');
+            if (editSection) editSection.style.display = 'none';
+            fetchWithAuthMySets();
+        }
+    });
 });

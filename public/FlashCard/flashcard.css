@@ -1215,16 +1215,16 @@ input:checked+.slider:before {
     }
 
     /* Khóa cuộn dọc của body và main-content khi đang mở màn hình học */
-    body:has(#flashcard-wrapper) {
+    body.mode-study {
         overflow: hidden !important;
     }
 
-    body:has(#flashcard-wrapper) .main-content {
+    body.mode-study .main-content {
         overflow: hidden !important;
     }
 
     /* Khung học chính bắt buộc vừa vặn màn hình */
-    .qz-wrapper {
+    body.mode-study .qz-wrapper {
         height: 100% !important;
         /* Dùng 100% thay vì 100vh để tránh tràn thanh URL */
         max-height: 100% !important;
@@ -1313,16 +1313,17 @@ input:checked+.slider:before {
     }
 
     .qz-title {
-        display: flex !important;
+        /* display: flex !important;
         align-items: center !important;
         gap: 4px !important;
         font-size: 14px !important;
-        flex-shrink: 0 !important;
+        flex-shrink: 0 !important; */
+        display: none !important;
     }
 
     .qz-title-text {
+        /* Ẩn nhãn tiêu đề "Thẻ ghi nhớ" */
         display: none !important;
-        /* Ẩn nhãn tính năng "Thẻ ghi nhớ" */
     }
 
     .qz-progress-text {
