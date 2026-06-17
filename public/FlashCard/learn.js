@@ -8,6 +8,7 @@ class LearnMode {
         this.originalCards = vocabList || [];
         this.setId = setId;
         this.deckTitle = deckTitle;
+        this.studyMode = 'sequential';   // Default study mode: sequential
 
         // Extract raw cards and initialize virtualization levels
         this.cards = this.initializeCards(vocabList);
@@ -35,6 +36,9 @@ class LearnMode {
         this.initializeUIElements();
         this.bindEvents();
 
+        // Organize the pool initially based on the default shuffle mode
+        this.reorderInactiveCards();
+
         // Start learning!
         this.startNewSession();
     }
@@ -50,7 +54,7 @@ class LearnMode {
 
     // Convert deck vocab list to clean structure with ảo levels (0: New, 1: Familiar, 2: Mastered)
     initializeCards(vocabList) {
-        return vocabList.map(card => {
+        return vocabList.map((card, index) => {
             const term = this.stripHTML(card.frontHTML || card.front_html);
             const definition = this.stripHTML(card.backHTML || card.back_html);
 
@@ -66,8 +70,60 @@ class LearnMode {
                 definition: definition,
                 level: initialLevel, // 0: New, 1: Familiar, 2: Mastered
                 consecutiveErrors: 0, // Track consecutive mistakes for skip triggers
-                originalData: card
+                originalData: card,
+                originalIndex: index
             };
+        });
+    }
+
+    reorderInactiveCards() {
+        // 1. Chỉ khóa (giữ nguyên vị trí) thẻ ĐANG trả lời và các thẻ đã trả lời SAI trong phiên hiện tại.
+        // Không đưa this.sessionQueue vào đây để các thẻ chưa hỏi tới có thể được sắp xếp lại.
+        const activeIds = new Set();
+        if (this.currentCard) activeIds.add(this.currentCard.id);
+        this.wrongList.forEach(c => activeIds.add(c.id));
+
+        // 2. Tách thẻ thành: đang thao tác (active), chưa học/chưa làm qua (inactive), và đã thuộc (mastered)
+        const activeCards = this.cards.filter(c => activeIds.has(c.id));
+        let inactiveCards = this.cards.filter(c => c.level < 2 && !activeIds.has(c.id));
+        const masteredCards = this.cards.filter(c => c.level === 2);
+
+        // 3. Xử lý sắp xếp các thẻ "chưa học/chưa làm qua" theo đúng chế độ
+        if (this.studyMode === 'shuffle') {
+            // Xáo trộn ngẫu nhiên
+            this.shuffleArray(inactiveCards);
+        } else {
+            // Trả về đúng thứ tự như danh sách gốc từ database
+            inactiveCards.sort((a, b) => a.originalIndex - b.originalIndex);
+        }
+
+        // 4. Cấu trúc lại toàn bộ mảng thẻ với trật tự mới
+        this.cards = [...activeCards, ...inactiveCards, ...masteredCards];
+
+        // 5. [Quan trọng] Nạp lại hàng đợi phiên (sessionQueue) hiện tại bằng các thẻ vừa được sắp xếp
+        if (this.sessionQueue && this.sessionQueue.length > 0) {
+            this.sessionQueue = inactiveCards.slice(0, this.sessionQueue.length);
+        }
+    }
+
+    toggleStudyMode() {
+        this.studyMode = this.studyMode === 'shuffle' ? 'sequential' : 'shuffle';
+        this.reorderInactiveCards();
+
+        const message = this.studyMode === 'shuffle'
+            ? "Đang xáo trộn câu hỏi!"
+            : "Đang học tuần tự theo danh sách gốc!";
+        const toastType = this.studyMode === 'shuffle' ? "info" : "success";
+        window.showToast(message, toastType);
+
+        // Update UI dynamically on DOM without reloading the full view
+        const toggleBtns = document.querySelectorAll('#learn-mode-toggle-btn');
+        toggleBtns.forEach(btn => {
+            btn.setAttribute('title', this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự');
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.className = this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9';
+            }
         });
     }
 
@@ -211,6 +267,9 @@ class LearnMode {
             <div class="learn-footer">
                 <div class="learn-footer-left">
                     <button class="learn-flag-btn" id="learn-report-btn" title="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
+                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}">
+                        <i class="${this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9'}"></i>
+                    </button>
                 </div>
                 <div class="learn-footer-right">
                     <button class="learn-action-link" id="learn-dont-know-btn"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
@@ -233,6 +292,15 @@ class LearnMode {
             reportBtn.onclick = (e) => {
                 e.preventDefault();
                 this.triggerBugReport();
+            };
+        }
+
+        // Bind study mode toggle click
+        const toggleBtn = document.getElementById('learn-mode-toggle-btn');
+        if (toggleBtn) {
+            toggleBtn.onclick = (e) => {
+                e.preventDefault();
+                this.toggleStudyMode();
             };
         }
     }
@@ -344,10 +412,13 @@ class LearnMode {
 
             <div class="learn-footer">
                 <div class="learn-footer-left">
+                    <button class="learn-flag-btn" id="learn-report-btn" title="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
+                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}">
+                        <i class="${this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9'}"></i>
+                    </button>
                     <button class="learn-action-link" id="learn-show-hint-btn"><i class="fa-regular fa-lightbulb"></i> <span class="hide-mobile-text">Hiển thị gợi ý</span></button>
                 </div>
                 <div class="learn-footer-right">
-                    <button class="learn-flag-btn" id="learn-report-btn" title="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
                     <button class="learn-action-link" id="learn-dont-know-btn" style="margin-right: 10px;"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
                     <button class="learn-submit-btn" id="learn-submit-btn" disabled>Trả lời</button>
                 </div>
@@ -402,6 +473,15 @@ class LearnMode {
             reportBtn.onclick = (e) => {
                 e.preventDefault();
                 this.triggerBugReport();
+            };
+        }
+
+        // Bind study mode toggle click
+        const toggleBtn = document.getElementById('learn-mode-toggle-btn');
+        if (toggleBtn) {
+            toggleBtn.onclick = (e) => {
+                e.preventDefault();
+                this.toggleStudyMode();
             };
         }
     }
@@ -885,6 +965,7 @@ class LearnMode {
                         this.streak = 0;
                         this.missedCards = [];
                         this.newQuestionsAskedCount = 0;
+                        this.reorderInactiveCards();
                         this.startNewSession();
                     }
                 } catch (e) {

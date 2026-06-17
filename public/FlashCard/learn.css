@@ -231,17 +231,6 @@
     outline: none;
 }
 
-.learn-option-btn:hover {
-    border-color: var(--learn-border-hover);
-    transform: translateY(-0.125rem);
-    box-shadow: 0 0.3125rem 0.9375rem rgba(0, 0, 0, 0.2);
-    background-color: #262c47;
-}
-
-.learn-option-btn:active {
-    transform: scale(0.98);
-}
-
 .learn-option-number {
     font-size: 0.8125rem;
     font-weight: 700;
@@ -258,10 +247,23 @@
     transition: all 0.2s ease;
 }
 
-.learn-option-btn:hover .learn-option-number {
-    border-color: var(--learn-border-hover);
-    color: #ffffff;
-    background-color: var(--learn-accent);
+@media (hover: hover) {
+    .learn-option-btn:hover {
+        border-color: var(--learn-border-hover);
+        transform: translateY(-0.125rem);
+        box-shadow: 0 0.3125rem 0.9375rem rgba(0, 0, 0, 0.2);
+        background-color: #262c47;
+    }
+
+    .learn-option-btn:hover .learn-option-number {
+        border-color: var(--learn-border-hover);
+        color: #376ff1 !important;
+        background-color: var(--learn-text-primary);
+    }
+}
+
+.learn-option-btn:active {
+    transform: scale(0.98);
 }
 
 .learn-option-text {
@@ -438,6 +440,7 @@
     background-color: rgba(255, 255, 255, 0.05);
 }
 
+/* Báo cáo lỗi câu hỏi */
 .learn-flag-btn {
     background: none;
     border: none;
@@ -455,6 +458,26 @@
 .learn-flag-btn:hover {
     color: #ff4757;
     background-color: rgba(255, 71, 87, 0.1);
+}
+
+/* Nút chuyển đổi chế độ học (Xáo trộn / Tuần tự) */
+.learn-toggle-mode-btn {
+    background: none;
+    border: none;
+    color: var(--learn-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+.learn-toggle-mode-btn:hover {
+    color: var(--learn-border-hover);
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .learn-submit-btn {
@@ -1117,7 +1140,7 @@ body.learn-active-page {
         /* Xóa bỏ cuộn (scroll) */
         max-height: none !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 10px !important;
     }
 
     .learn-option-btn {
@@ -1137,6 +1160,10 @@ body.learn-active-page {
     }
 
     .learn-option-btn:active {
+        border-color: var(--learn-border-hover);
+        transform: translateY(-0.125rem);
+        box-shadow: 0 0.3125rem 0.9375rem rgba(0, 0, 0, 0.2);
+        /* background-color: #262c47; */
         transform: scale(0.98) !important;
         background-color: var(--learn-border) !important;
     }
@@ -1161,12 +1188,40 @@ body.learn-active-page {
         flex-shrink: 0 !important;
     }
 
+    .learn-option-btn:active .learn-option-number {
+        border-color: var(--learn-border-hover);
+        color: #ffffff;
+        background-color: var(--learn-text-primary);
+    }
+
     .learn-footer {
         flex: 0 0 auto !important;
         /* Cố định dưới đáy */
         padding-top: 1.5dvh !important;
         margin-top: 0 !important;
         border-top: 0.0625rem solid rgba(255, 255, 255, 0.1) !important;
+    }
+
+    .learn-footer-left,
+    .learn-footer-right {
+        display: flex !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        gap: 8px !important;
+    }
+
+    .learn-toggle-mode-btn,
+    .learn-flag-btn {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
     }
 
     /* 8. Tối ưu hóa kích thước hình ảnh & biểu tượng */

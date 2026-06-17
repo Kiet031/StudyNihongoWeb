@@ -10,18 +10,13 @@ document.addEventListener("DOMContentLoaded", () => {
     let sessionKnownCount = 0;    // Số thẻ đã quẹt "Đã biết" trong vòng này
 
     let currentIndex = 0;
-    let excelData = [];
-    let excelColumns = [];
     let isSwiping = false;
     let historyStack = [];
 
-    let selectedFrontOrder = [];
-    let selectedBackOrder = [];
+    const editCardList = document.getElementById('edit-card-list');
 
     const btnUndo = document.getElementById('fc-undo-btn');
 
-    let learningCount = 0;
-    let knownCount = 0;
     const elLearningCount = document.getElementById('count-learning');
     const elKnownCount = document.getElementById('count-known');
     const elDeckName = document.getElementById('qz-deck-name');

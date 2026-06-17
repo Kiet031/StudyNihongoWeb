@@ -222,6 +222,8 @@
     border-collapse: collapse;
     text-align: left;
     font-size: 0.9em;
+    /* QUAN TRỌNG: Bắt buộc bảng phải chia tỷ lệ cứng, chống phình cột do chữ dài */
+    table-layout: fixed;
 }
 
 .admin-table th {
@@ -240,6 +242,85 @@
 
 .admin-table tbody tr:hover {
     background: #f8f9fa;
+}
+
+/* --- CHỈ ÁP DỤNG MÀN HÌNH MÁY TÍNH (> 768px) --- */
+@media (min-width: 769px) {
+
+    /* 1. Đảm bảo td quay về dạng ô truyền thống, không bị nhiễm Flex của Mobile */
+    .admin-table td {
+        display: table-cell !important;
+        vertical-align: middle;
+        white-space: nowrap;
+        /* Ép chữ nằm trên 1 dòng */
+        overflow: hidden;
+        /* Ẩn chữ bị tràn */
+        text-overflow: clip;
+        /* Cắt đứt đuôi chữ (để nhường chỗ cho hiệu ứng mờ) */
+    }
+
+    /* 2. CHIA TỶ LỆ CHO 7 CỘT (Ưu tiên Nghĩa Anh & Nghĩa Việt to nhất) */
+    .admin-table th:nth-child(1),
+    .admin-table td:nth-child(1) {
+        width: 8%;
+    }
+
+    /* ID */
+    .admin-table th:nth-child(2),
+    .admin-table td:nth-child(2) {
+        width: 14%;
+    }
+
+    /* Từ vựng */
+    .admin-table th:nth-child(3),
+    .admin-table td:nth-child(3) {
+        width: 15%;
+    }
+
+    /* Cách đọc */
+    .admin-table th:nth-child(4),
+    .admin-table td:nth-child(4) {
+        width: 22%;
+    }
+
+    /* Nghĩa Anh */
+    .admin-table th:nth-child(5),
+    .admin-table td:nth-child(5) {
+        width: 21%;
+    }
+
+    /* Nghĩa Việt */
+    .admin-table th:nth-child(6),
+    .admin-table td:nth-child(6) {
+        width: 8%;
+    }
+
+    /* Từ loại */
+    .admin-table th:nth-child(7),
+    .admin-table td:nth-child(7) {
+        width: 12%;
+        text-align: center;
+        /* Căn giữa các nút hành động */
+    }
+
+    /* 3. HIỆU ỨNG MỜ DẦN (FADE-OUT) KHI TRÀN CHỮ */
+    /* Chỉ áp dụng mặt nạ mờ cho cột thứ 4 (Nghĩa Anh) và cột thứ 5 (Nghĩa Việt) */
+    .admin-table td:nth-child(4),
+    .admin-table td:nth-child(5) {
+        /* Hiển thị rõ 100% từ đầu đến 80% chiều rộng cột, sau đó mờ dần về trong suốt */
+        -webkit-mask-image: linear-gradient(to right, #000 80%, transparent 100%) !important;
+        mask-image: linear-gradient(to right, #000 80%, transparent 100%) !important;
+        padding-right: 15px;
+        /* Tạo chút không gian để đuôi mờ nhìn tự nhiên hơn */
+    }
+
+    /* Vùng bọc các nút hành động trên PC */
+    .admin-table td[data-label="Hành động"],
+    .admin-table td:nth-child(7) {
+        display: table-cell !important;
+        text-align: center;
+        overflow: visible !important;
+    }
 }
 
 /* Action buttons inside tables */
@@ -361,28 +442,42 @@
     }
 
     .admin-table td {
-        text-align: right;
-        padding: 8px 10px;
-        border-bottom: 1px dashed #edf2f7;
         position: relative;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
         font-size: 0.85em;
+        display: flex !important;
+        align-items: center !important;
+        gap: 20px !important;
+        max-width: 100% !important;
+
+        /* 1. Ép căn trái để chữ ngắn không bị rớt vào vùng mờ */
+        justify-content: flex-start !important;
+        text-align: left !important;
+
+        /* 2. Tắt dấu chấm lửng (...) do inline-style trên HTML quy định */
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: clip !important;
+
+        /* 3. Lớp mặt nạ: Đậm ở 85% đầu và mờ dần đến trong suốt ở 15% cuối */
+        -webkit-mask-image: linear-gradient(to right, #000 85%, transparent 100%) !important;
+        mask-image: linear-gradient(to right, #000 85%, transparent 100%) !important;
     }
 
     .admin-table td:last-child {
         border-bottom: none;
-        justify-content: flex-end;
+        justify-content: flex-end !important;
     }
 
     /* Thêm nhãn mô tả cho từng cột trên Mobile */
     .admin-table td::before {
-        content: attr(data-label);
         font-weight: 600;
-        color: #747d8c;
         text-align: left;
         font-size: 0.9em;
+        color: #747d8c;
+        content: attr(data-label);
+        flex-shrink: 0 !important;
+        /* Cố định chiều rộng tiêu đề để các dòng nội dung gióng thẳng cột với nhau */
+        min-width: 85px !important;
     }
 
     .table-container {
@@ -473,6 +568,19 @@
     font-size: 1.3em;
 }
 
+.fade-text-container {
+    max-width: 270px;
+    /* Bạn có thể tăng giảm khoảng trống này tùy ý */
+    white-space: nowrap;
+    /* Ép văn bản không được xuống dòng */
+    overflow: hidden;
+    /* Ẩn phần văn bản bị tràn ra ngoài */
+
+    /* Hiệu ứng mờ dần: Hiển thị 100% từ đầu đến 85%, sau đó mờ dần về trong suốt ở 100% */
+    -webkit-mask-image: linear-gradient(to right, black 85%, transparent 100%);
+    mask-image: linear-gradient(to right, black 85%, transparent 100%);
+}
+
 /* Thích ứng bảng trên di động */
 @media (max-width: 768px) {
 
@@ -480,6 +588,10 @@
     .tooltip-wrapper::before {
         display: none !important;
         /* Tránh hiển thị tooltip che khuất phần tử trên màn hình quá nhỏ */
+    }
+
+    .fade-text-container {
+        max-width: 150px;
     }
 }
 

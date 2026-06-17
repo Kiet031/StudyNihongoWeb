@@ -288,6 +288,7 @@ select {
     z-index: 100;
     display: flex;
     flex-direction: column;
+    overflow-y: scroll;
 }
 
 .sidebar.show {
@@ -408,11 +409,11 @@ select {
         /* Hiện rõ lên */
         margin-top: 5px;
     }
-}
 
-/* CHỈ xoay mũi tên 180 độ khi mở menu (hover) */
-.nav-group:hover .nav-chevron {
-    transform: rotate(180deg);
+    /* CHỈ xoay mũi tên 180 độ khi mở menu (hover) */
+    .nav-group:hover .nav-chevron {
+        transform: rotate(180deg);
+    }
 }
 
 /* Vẫn giữ màu tím nổi bật cho chữ "Góc Ôn Luyện" nếu bạn đang học ở trong đó */
@@ -723,6 +724,10 @@ select {
         word-break: break-word !important;
         box-sizing: border-box !important;
     }
+
+    .main-content {
+        padding: 10px;
+    }
 }
 
 /* =========================================================
@@ -791,6 +796,10 @@ select {
         opacity: 1;
         /* Hiện rõ lên */
         margin-top: 5px;
+    }
+
+    .nav-group.is-hovered .nav-chevron {
+        transform: rotate(180deg);
     }
 }
 

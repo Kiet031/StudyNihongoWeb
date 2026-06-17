@@ -238,7 +238,11 @@ document.addEventListener('DOMContentLoaded', () => {
             tbody.innerHTML = data.sets.map(s => `
                 <tr>
                     <td data-label="ID">${s.id}</td>
-                    <td data-label="Tiêu đề"><strong>${s.title}</strong></td>
+                    <td data-label="Tiêu đề">
+                        <div class="fade-text-container" title="${s.title}">
+                            <strong>${s.title}</strong>
+                        </div>
+                    </td>
                     <td data-label="Người sở hữu"><span style="color: #6c5ce7; font-weight: 500;">${s.owner_name}</span></td>
                     <td data-label="Ngày khởi tạo">${new Date(s.created_at).toLocaleDateString('vi-VN')}</td>
                     <td data-label="Hành động">
@@ -528,10 +532,10 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td data-label="ID" style="font-family: monospace; font-size: 0.85em;">${v.id}</td>
                         <td data-label="Từ vựng"><strong>${v.word}</strong></td>
                         <td data-label="Cách đọc">${v.reading}</td>
-                        <td data-label="Nghĩa Anh" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${meaningEn}</td>
-                        <td data-label="Nghĩa Việt" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #10b981; font-weight: 500;">${meaningVi}</td>
+                        <td data-label="Nghĩa Anh" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #10b981; font-weight: 500;">${meaningEn}</td>
+                        <td data-label="Nghĩa Việt" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #10b981; font-weight: 500;">${meaningVi}</td>
                         <td data-label="Từ loại"><span class="tag-badge user">${roles}</span></td>
-                        <td data-label="Hành động" style="text-align: center; white-space: nowrap;">
+                        <td data-label="Hành động" style="text-align: center; white-space: nowrap; justify-content: right;">
                             <div class="tooltip-wrapper" data-tooltip="Xem chi tiết">
                                 <button class="btn-action-approve btn-view-vocab" data-id="${v.id}" data-word="${safeWord}" data-reading="${safeReading}" data-en="${safeEn}" data-vi="${safeVi}" data-roles="${safeRoles}" style="min-height: 40px; min-width: 40px; border-radius: 50%;"><i class="fa-solid fa-eye"></i></button>
                             </div>
