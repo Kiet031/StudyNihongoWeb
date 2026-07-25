@@ -26,12 +26,14 @@ exports.getFolders = async (req, res) => {
     const userId = req.user.id;
 
     try {
+        // TiDB không suy luận phụ thuộc hàm từ khóa chính như một số cấu hình MySQL.
+        // Liệt kê đầy đủ các cột không tổng hợp để truy vấn tương thích SQL chặt.
         const [folders] = await db.query(`
             SELECT f.id, f.name, f.created_at, COUNT(fs.set_id) as total_sets
             FROM folders f
             LEFT JOIN folder_sets fs ON f.id = fs.folder_id
             WHERE f.user_id = ?
-            GROUP BY f.id
+            GROUP BY f.id, f.name, f.created_at
             ORDER BY f.created_at DESC
         `, [userId]);
         res.json({ success: true, folders });
@@ -55,6 +57,7 @@ exports.getFolderDetails = async (req, res) => {
         const folder = folders[0];
 
         // Lấy danh sách bộ thẻ kèm tổng số cards của mỗi bộ
+        // Bao gồm cả các cột SELECT/ORDER BY không tổng hợp để tương thích TiDB.
         const [sets] = await db.query(`
             SELECT s.id, s.title, COUNT(f.id) as total_cards, u.username
             FROM folder_sets fs
@@ -62,7 +65,7 @@ exports.getFolderDetails = async (req, res) => {
             LEFT JOIN flashcards f ON s.id = f.set_id
             LEFT JOIN users u ON s.user_id = u.id
             WHERE fs.folder_id = ?
-            GROUP BY s.id
+            GROUP BY s.id, s.title, s.created_at, u.username
             ORDER BY s.created_at DESC
         `, [folderId]);
 

@@ -92,12 +92,13 @@ exports.getMySets = async (req, res) => {
     const userId = req.user.id; // Lấy từ token
     try {
         // Query lấy danh sách bộ thẻ kèm theo số lượng thẻ bên trong nó
+        // TiDB yêu cầu mọi cột SELECT/ORDER BY không tổng hợp phải có trong GROUP BY.
         const [sets] = await db.query(`
             SELECT s.id, s.title, COUNT(f.id) as total_cards
             FROM flashcard_sets s
             LEFT JOIN flashcards f ON s.id = f.set_id
             WHERE s.user_id = ?
-            GROUP BY s.id
+            GROUP BY s.id, s.title, s.created_at
             ORDER BY s.created_at DESC
         `, [userId]);
         

@@ -25,3 +25,10 @@ scratch/
 
 # Cấu hình cá nhân / Cục bộ của các AI Agent (nếu có)
 .agents/
+
+# Các tệp SQL cục bộ và trên Cloud (nếu có)
+local_schema.sql
+cloud_schema.sql
+
+# Báo cáo lỗi và ghi chú (nếu có)
+BAO_CAO_LOI_FOLDER_TIDB_VERCEL.md
