@@ -230,47 +230,94 @@ select {
 }
 
 .user-dropdown {
+    /* 1. GIỮ NGUYÊN VỊ TRÍ, KÍCH THƯỚC VÀ Z-INDEX CŨ */
     position: absolute;
     top: 120%;
     right: 0;
-    background: white;
     width: 200px;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--border-color);
-    display: none;
-    flex-direction: column;
-    overflow: hidden;
     z-index: 300;
+    color: #fff;
+
+    /* 2. CẤU TRÚC FLEX GIỐNG MENU MỚI */
+    display: flex;
+    /* Bỏ display: none cũ đi */
+    flex-direction: column;
+    padding: 6px;
+    gap: 2px;
+    border-radius: 12px;
+
+    /* 3. CƠ CHẾ ẨN/HIỆN MƯỢT MÀ (Kế thừa từ dropdown mới) */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+
+    /* 4. GIAO DIỆN KÍNH MỜ (Kế thừa từ dropdown mới) */
+    background: rgba(30, 34, 58, 0.65);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
+/* KÍCH HOẠT HIỂN THỊ KHI CÓ CLASS .SHOW */
 .user-dropdown.show {
-    display: flex;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
 }
 
 .dropdown-info {
-    padding: 15px;
+    padding: 6px;
+    /* Giảm padding để đồng bộ với khoảng cách menu */
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    /* Thêm gap để các item trông tách biệt nhẹ nhàng */
 }
 
 .dropdown-item {
-    padding: 12px 15px;
-    background: none;
+    background: transparent;
+    /* Trong suốt để lộ nền kính của .user-dropdown */
     border: none;
+    padding: 10px 12px;
     text-align: left;
+    color: #ffffff;
+    /* Chữ trắng cho nền tối */
+    font-size: 13px;
+    font-weight: 500;
     cursor: pointer;
-    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    width: 100%;
+    box-sizing: border-box;
     font-family: inherit;
-    color: var(--text-main);
 }
 
 .dropdown-item:hover {
-    background-color: #f1f2f6;
+    background: rgba(255, 255, 255, 0.12);
+    /* Lớp sáng nhẹ khi di chuột */
+    color: #ffffff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
 }
 
-.text-danger {
-    color: var(--primary);
+/* Xử lý riêng cho các nút có class .text-danger */
+.user-dropdown .text-danger {
+    color: #ff4757 !important;
+}
+
+.user-dropdown .text-danger:hover {
+    background: rgba(255, 71, 87, 0.15) !important;
+    text-shadow: 0 0 8px rgba(255, 71, 87, 0.4);
+}
+
+.dropdown-role-label {
+    font-size: 12px;
+    color: #ffffff;
+    display: block;
 }
 
 /* =========================================================
@@ -843,4 +890,51 @@ body.no-tts-ja .tts-ja {
 
 body.no-tts-vi .tts-vi {
     display: none !important;
+}
+
+/* Style for active folders in sidebar */
+.sidebar-folders-list .nav-item.sub-item.active {
+    background-color: rgba(108, 92, 231, 0.12) !important;
+    color: #6c5ce7 !important;
+    font-weight: 600;
+}
+
+.set-row-dropdown {
+    opacity: 0;
+    visibility: hidden;
+    position: absolute;
+    top: 40px;
+    right: 0;
+    border: 1px solid #edf2f7;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    width: 170px;
+    z-index: 100;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+
+    /* --- THÔNG SỐ HIỆU ỨNG KÍNH MỜ CAO CẤP --- */
+    /* 1. Nền tối bán trong suốt */
+    background: rgba(30, 34, 58, 0.65);
+
+    /* 2. Làm nhòe nội dung phía sau thẻ và tăng độ rực màu */
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    /* Dành cho iOS/Mac */
+
+    /* 3. Đổi viền sang viền kính hơi sáng */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+
+    /* 4. Bóng đổ (Chỉnh đen hơn một chút xíu so với cũ để kính nổi bật hơn) */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+}
+
+.set-row-dropdown.show {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
 }

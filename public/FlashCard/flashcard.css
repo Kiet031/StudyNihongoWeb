@@ -268,7 +268,7 @@ body {
     position: absolute;
     top: 40px;
     right: 0;
-    background: #ffffff;
+    /* background: #ffffff; */
     border: 1px solid #edf2f7;
     border-radius: 10px;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
@@ -278,20 +278,39 @@ body {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    transition: opacity 0.2s ease, visibility 0.2s ease;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+
+    /* --- THÔNG SỐ HIỆU ỨNG KÍNH MỜ CAO CẤP --- */
+    /* 1. Nền tối bán trong suốt */
+    background: rgba(30, 34, 58, 0.65);
+
+    /* 2. Làm nhòe nội dung phía sau thẻ và tăng độ rực màu */
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    /* Dành cho iOS/Mac */
+
+    /* 3. Đổi viền sang viền kính hơi sáng */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+
+    /* 4. Bóng đổ (Chỉnh đen hơn một chút xíu so với cũ để kính nổi bật hơn) */
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
 .set-row-dropdown.show {
-    opacity: 1;
-    visibility: visible;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
 }
 
 .dropdown-opt {
-    background: none;
+    background: transparent;
+    /* Mấu chốt 1: Phải trong suốt để lộ nền kính của thẻ cha */
     border: none;
     padding: 8px 12px;
     text-align: left;
-    color: #1e293b;
+    color: #ffffff;
+    /* Mấu chốt 2: Đổi sang chữ trắng để dễ đọc trên nền kính tối */
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -299,23 +318,31 @@ body {
     align-items: center;
     gap: 10px;
     border-radius: 6px;
-    transition: 0.2s;
+    transition: all 0.2s ease;
     width: 100%;
     box-sizing: border-box;
 }
 
 .dropdown-opt:hover {
-    background: #f1f5f9;
-    color: #6c5ce7;
+    /* Mấu chốt 3: Nền khi hover là một lớp màu trắng mỏng (độ đục 10-15%) */
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    /* (Tùy chọn) Thêm một chút bóng chữ để tạo cảm giác nút đang phát sáng nhẹ */
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
 }
 
+/* ===================================================
+   TỐI ƯU THÊM: Xử lý riêng cho nút Xóa (Màu đỏ) 
+=================================================== */
 .dropdown-opt.text-danger {
-    color: #ef4444;
+    color: #ff4757 !important;
+    /* Chữ màu đỏ */
 }
 
 .dropdown-opt.text-danger:hover {
-    background: #fef2f2;
-    color: #ef4444;
+    /* Khi hover vào nút xóa, phủ một lớp nền đỏ siêu mỏng (15%) thay vì trắng */
+    background: rgba(255, 71, 87, 0.15) !important;
+    text-shadow: 0 0 8px rgba(255, 71, 87, 0.4);
 }
 
 /* =========================================================
@@ -2323,4 +2350,279 @@ input:checked+.slider:before {
         white-space: normal;
         word-break: break-word;
     }
+}
+
+/* =========================================================
+   HỆ THỐNG GIAO DIỆN THƯ MỤC (FOLDERS CUSTOM THEMING)
+========================================================= */
+.folder-details-section {
+    max-width: 800px;
+    margin: 0 auto 30px;
+    padding: 20px 0;
+    box-sizing: border-box;
+}
+
+.folder-details-container {
+    color: var(--text-main);
+}
+
+.folder-toolbar {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 15px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    box-sizing: border-box;
+}
+
+.folder-toolbar input {
+    width: 100%;
+    padding: 12px 15px 12px 42px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #1e293b;
+    outline: none;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.folder-toolbar input:focus {
+    border-color: #6c5ce7;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.15);
+}
+
+.filter-pill {
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.filter-pill:hover {
+    border-color: #6c5ce7;
+    background: #ffffff;
+}
+
+.filter-pill.active {
+    background: #6c5ce7 !important;
+    border-color: #6c5ce7 !important;
+    color: #ffffff !important;
+}
+
+.folder-set-row {
+    background: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    transition: all 0.2s ease;
+}
+
+.folder-set-row:hover {
+    border-color: #6c5ce7 !important;
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.08) !important;
+}
+
+.folder-set-row h4 {
+    color: #1e293b !important;
+}
+
+/* =========================================================
+   1. FOOTER KÍNH MỜ (GIỮ NGUYÊN - Đã rất chuẩn)
+========================================================= */
+.folder-sticky-footer {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 40px);
+    max-width: 500px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    z-index: 999;
+    border-radius: 16px;
+
+    /* Nền kính tối và vệt sáng Gradient */
+    background-color: rgba(120, 128, 180, 0.65);
+    background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.01) 100%);
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* =========================================================
+   2. NÚT QUAY LẠI (BACK BUTTON) - Phong cách trong suốt
+========================================================= */
+.btn-back-dashboard {
+    background: rgba(255, 255, 255, 0.08);
+    /* Nền kính mờ nhạt */
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    /* Viền kính mỏng */
+    color: #ffffff;
+    /* Đổi chữ sang trắng */
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: all 0.25s ease;
+    backdrop-filter: blur(4px);
+    /* Thêm độ nhòe riêng cho nút */
+}
+
+.btn-back-dashboard:hover {
+    background: rgba(255, 255, 255, 0.15);
+    /* Sáng lên khi di chuột */
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    transform: translateX(-3px);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+    /* Chữ phát sáng nhẹ */
+}
+
+@media screen and (max-width: 768px) {
+    .btn-back-dashboard {
+        padding: 10px 14px;
+    }
+
+    .btn-back-dashboard .back-text {
+        display: none !important;
+    }
+}
+
+/* =========================================================
+   3. DANH SÁCH BỘ THẺ (ROSTER) - Phong cách thẻ kính
+========================================================= */
+.modal-sets-roster {
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.roster-set-row {
+    background: rgba(255, 255, 255, 0.05);
+    /* Thẻ trong suốt nhẹ */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 12px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: #ffffff;
+    /* Đảm bảo chữ màu trắng */
+    margin-bottom: 8px;
+}
+
+.roster-set-row:hover {
+    background: rgba(255, 255, 255, 0.12);
+    /* Nổi lên khi hover */
+    border-color: rgba(108, 92, 231, 0.6);
+    /* Viền ánh tím đặc trưng */
+    box-shadow: 0 4px 12px rgba(108, 92, 231, 0.15);
+}
+
+/* =========================================================
+   4. NÚT HÀNH ĐỘNG CHÍNH TẠI FOOTER KÍNH
+========================================================= */
+#btn-folder-study,
+#btn-folder-manage-sets {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 12px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    transition: all 0.25s ease;
+}
+
+/* Nút Học (Primary) - Kính tím rực rỡ */
+#btn-folder-study {
+    background: rgba(108, 92, 231, 0.85);
+    /* Tím bán trong suốt */
+    border: 1px solid rgba(138, 122, 255, 0.4);
+    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+}
+
+#btn-folder-study:hover {
+    background: rgba(108, 92, 231, 1);
+    box-shadow: 0 6px 20px rgba(108, 92, 231, 0.5);
+    transform: translateY(-2px);
+}
+
+/* Nút Quản lý (Secondary) - Kính trắng viền mờ */
+#btn-folder-manage-sets {
+    background: rgba(255, 255, 255, 0.08);
+    /* Nền kính mỏng */
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    /* Viền mỏng sắc nét */
+    color: #ffffff;
+}
+
+#btn-folder-manage-sets:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+#btn-folder-menu {
+    color: #a5a9c0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+#folder-dropdown-menu {
+    opacity: 0;
+    visibility: hidden;
+    position: absolute;
+    top: 45px;
+    right: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+
+    /* Khoảng cách, bo góc và đổ bóng */
+    padding: 6px;
+    border-radius: 12px;
+    transform: translateY(-10px);
+    transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+}
+
+/* Kích hoạt khi có class .show */
+#folder-dropdown-menu.show {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: translateY(0) !important;
 }

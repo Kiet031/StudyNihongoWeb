@@ -1,3 +1,27 @@
-.env
+# Thư viện Node.js
 node_modules/
+
+# Bí mật và cấu hình môi trường (TUYỆT ĐỐI KHÔNG ĐẨY LÊN GITHUB)
+.env
 credentials.json
+
+# Chỉ mục cục bộ của CodeGraph (SQLite DB)
+.codegraph/
+
+# Tệp nháp / Kiểm thử cá nhân
+test_columns.txt
+
+# Tài liệu Cập nhật Cơ sở dữ liệu
+database_migration_guide.md
+
+# Thư mục nháp và kiểm thử tự động của AI Agent
+scratch/
+
+# Cấu hình IDE (Bỏ comment dòng dưới nếu không muốn đẩy kỹ năng Antigravity lên Git)
+.antigravity/
+
+# Cấu hình cá nhân / Cục bộ của Codex & VS Code (nếu có)
+.codex/
+
+# Cấu hình cá nhân / Cục bộ của các AI Agent (nếu có)
+.agents/

@@ -79,9 +79,10 @@ function renderLayout() {
                         <div class="user-dropdown" id="user-dropdown-menu">
                             <div class="dropdown-info">
                                 <strong id="dropdown-username">User</strong>
-                                <span style="font-size: 12px; color: gray;" id="user-dropdown-role">Học viên</span>
+                                <span class="dropdown-role-label" id="user-dropdown-role">Học viên</span>
                             </div>
-                            <hr>
+                            <hr style="border-top: 1px solid var(--border-color); width: 100%; height=1px;">
+
                             <a href="${basePath}ProfileUI/profile.html" class="dropdown-item" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-user"></i> Thông tin tài khoản</a>
                             <button class="dropdown-item"><i class="fa-solid fa-gear"></i> Cài đặt</button>
                             <button class="dropdown-item text-danger" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> Đăng xuất</button>
@@ -137,6 +138,18 @@ function renderLayout() {
                         </div>
                     </div>
                     
+                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    
+                    <div class="sidebar-folders-section" style="padding: 0 5px; font-size: 16px; font-weight: 500; color: var(--text-muted);">
+                        <div id="sidebar-folders-list" class="sidebar-folders-list" style="display: flex; flex-direction: column; gap: 5px; padding-left: 15px;">
+                            <!-- Thư mục của tôi sẽ render động ở đây -->
+                        </div>
+                        <button id="btn-sidebar-create-folder" class="nav-item sub-item" style="width: 100%; margin-top: 15px;">
+                            <span class="nav-icon" style="margin-right: 8px;"><i class="fa-solid fa-folder-plus"></i></span>
+                            <span class="nav-label" style="font-size: 16px;">Thư mục mới</span>
+                        </button>
+                    </div>
+                    
                     <a href="${basePath}AdminUI/admin.html" class="nav-item" id="nav-admin-link" data-path="admin.html" style="text-decoration: none; display: none;">
                         <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
                         <span class="nav-label">Quản trị viên</span>
@@ -159,11 +172,16 @@ function renderLayout() {
     }
 
     // --- LOGIC: TỰ ĐỘNG BÔI ĐẬM ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const hasFolderId = urlParams.get('folderId');
     document.querySelectorAll('.sidebar-nav .nav-item[data-path]').forEach(item => {
         item.classList.remove('active');
         const dataPath = item.getAttribute('data-path');
 
         if (currentPath.includes(dataPath) || (currentPath.endsWith('/') && dataPath === 'index.html')) {
+            if (hasFolderId && dataPath === 'flashcard.html') {
+                return; // Không bôi đậm Thẻ ghi nhớ khi đang ở xem thư mục
+            }
             item.classList.add('active');
             const parentGroup = item.closest('.nav-group');
             if (parentGroup) {
@@ -259,6 +277,13 @@ function renderPopups() {
 // 3. EVENT DELEGATION (LẮNG NGHE TOÀN TRANG)
 // ==========================================
 document.addEventListener('click', (e) => {
+    // 0. Tạo thư mục mới từ Sidebar
+    if (e.target.closest('#btn-sidebar-create-folder')) {
+        e.preventDefault();
+        handleCreateFolderFromSidebar();
+        return;
+    }
+
     // 1. Sidebar Toggle
     if (e.target.closest('#sidebar-toggle') || e.target.closest('#sidebar-overlay')) {
         const sidebar = document.getElementById('app-sidebar');
@@ -544,8 +569,6 @@ window.checkLoginStatus = function () {
         } else {
             if (dropdownRole) {
                 dropdownRole.innerText = 'Học viên';
-                dropdownRole.style.color = 'gray';
-                dropdownRole.style.fontWeight = 'normal';
             }
             if (adminLink) adminLink.style.display = 'none';
         }
@@ -553,6 +576,13 @@ window.checkLoginStatus = function () {
         authButtons.style.display = 'flex';
         userMenu.style.display = 'none';
         if (adminLink) adminLink.style.display = 'none';
+    }
+
+    if (token) {
+        window.loadSidebarFolders();
+    } else {
+        const folderListContainer = document.getElementById('sidebar-folders-list');
+        if (folderListContainer) folderListContainer.innerHTML = '';
     }
 };
 
@@ -946,3 +976,65 @@ if (window.speechSynthesis) {
         };
     }
 }
+
+// =========================================================
+// HỆ THỐNG QUẢN LÝ THƯ MỤC SIDEBAR (FOLDERS CORE LOGIC)
+// =========================================================
+window.loadSidebarFolders = async function () {
+    const token = localStorage.getItem('token');
+    const folderListContainer = document.getElementById('sidebar-folders-list');
+    if (!folderListContainer) return;
+
+    if (!token) {
+        folderListContainer.innerHTML = '';
+        return;
+    }
+
+    try {
+        const basePath = getBasePath();
+        const response = await window.fetchWithAuth('/api/folders');
+        if (response.ok) {
+            const data = await response.json();
+            const urlParams = new URLSearchParams(window.location.search);
+            const currentFolderId = urlParams.get('folderId');
+
+            folderListContainer.innerHTML = data.folders.map(folder => {
+                const isActive = currentFolderId && currentFolderId.toString() === folder.id.toString();
+                const activeClass = isActive ? 'active' : '';
+                return `
+                    <a href="${basePath}FlashCard/flashcard.html?folderId=${folder.id}" class="nav-item sub-item ${activeClass}" style="text-decoration: none; padding: 10px 15px; border-radius: 8px; display: flex; align-items: center; justify-content: flex-start;">
+                        <span class="nav-icon" style="margin-right: 8px; font-size: 14px;"><i class="fa-solid fa-folder"></i></span>
+                        <span class="nav-label" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${folder.name}</span>
+                    </a>
+                `;
+            }).join('');
+        }
+    } catch (err) {
+        console.error("Lỗi lấy danh sách thư mục sidebar:", err);
+    }
+};
+
+async function handleCreateFolderFromSidebar() {
+    const folderName = await window.showPrompt("Tạo thư mục mới", "Nhập tên thư mục:");
+    if (!folderName || folderName.trim() === '') return;
+
+    try {
+        const response = await window.fetchWithAuth('/api/folders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: folderName })
+        });
+        const data = await response.json();
+        if (response.ok) {
+            window.showToast("Đã tạo thư mục thành công!", "success");
+            await window.loadSidebarFolders();
+            const basePath = getBasePath();
+            window.location.href = `${basePath}FlashCard/flashcard.html?folderId=${data.folderId}`;
+        } else {
+            window.showToast(data.error || "Không thể tạo thư mục.", "error");
+        }
+    } catch (err) {
+        window.showToast("Lỗi kết nối máy chủ.", "error");
+    }
+}
+

@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const mySetsSection = document.getElementById('my-sets-section');
     const importSection = document.getElementById('import-section');
     const editSection = document.getElementById('edit-section');
+    const folderDetailsSection = document.getElementById('folder-details-section');
     const mainContent = document.querySelector('.main-content');
 
     window.fcComponents = {
@@ -52,11 +53,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // Phân tách luồng giao diện lập tức theo URL
     const initUrlParams = new URLSearchParams(window.location.search);
     const initDeckId = initUrlParams.get('deckId');
-    if (initDeckId) {
+    const initFolderId = initUrlParams.get('folderId');
+    if (initDeckId || initFolderId) {
         if (mySetsSection) mySetsSection.remove();
         if (importSection) importSection.remove();
     } else {
         if (flashcardWrapper) flashcardWrapper.remove();
+        if (folderDetailsSection) folderDetailsSection.remove();
     }
 
     /* =========================================================
@@ -444,16 +447,33 @@ document.addEventListener("DOMContentLoaded", () => {
             const confirmed = await window.showConfirm("Đặt lại tiến độ?", "Bạn có chắc muốn đặt lại trạng thái tất cả thẻ về 'Đang học' không?");
             if (confirmed) {
                 try {
-                    const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
-                        method: 'POST',
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    });
+                    let success = false;
+                    if (currentSetId && currentSetId.toString().startsWith('folder_')) {
+                        const resetPromises = currentFolderSets.map(set =>
+                            fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
+                                method: 'POST',
+                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                            })
+                        );
+                        const responses = await Promise.all(resetPromises);
+                        success = responses.every(res => res.ok);
+                    } else {
+                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
+                            method: 'POST',
+                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                        });
+                        success = response.ok;
+                    }
 
-                    if (response.ok) {
+                    if (success) {
                         window.showToast("Đã đặt lại tiến độ thành công!", "success");
                         localStorage.setItem('flashcard_index_' + currentSetId, 0);
                         localStorage.setItem('flashcard_current_card_id_' + currentSetId, '');
-                        loadSetToStudy(currentSetId, currentDeckTitle, 'all');
+                        if (currentSetId.toString().startsWith('folder_')) {
+                            studyFolder();
+                        } else {
+                            loadSetToStudy(currentSetId, currentDeckTitle, 'all');
+                        }
                     } else {
                         window.showToast("Lỗi khi đặt lại tiến độ!", "error");
                         showSummaryModal();
@@ -646,12 +666,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 // KIỂM TRA ĐƯỜNG DẪN TRANG 2 QUA QUERY PARAMETER
                 const urlParams = new URLSearchParams(window.location.search);
                 const deckId = urlParams.get('deckId');
+                const folderId = urlParams.get('folderId');
                 if (deckId) {
                     const matchedSet = data.sets.find(s => s.id.toString() === deckId);
                     if (matchedSet) {
                         // Unmount Trang 1 hoàn toàn để cách ly giao diện
                         if (mySetsSection) mySetsSection.remove();
                         if (importSection) importSection.remove();
+                        if (folderDetailsSection) folderDetailsSection.remove();
 
                         // Mount Trang 2 (Học) vào DOM
                         if (flashcardWrapper && !flashcardWrapper.isConnected) {
@@ -667,11 +689,25 @@ document.addEventListener("DOMContentLoaded", () => {
                         // Nếu không tìm thấy, xóa tham số URL ảo
                         window.history.replaceState({}, '', 'flashcard.html');
                     }
-                } else {
-                    // Unmount Trang 2 hoàn toàn để cách ly giao diện
+                } else if (folderId) {
+                    // Unmount các section khác
+                    if (mySetsSection) mySetsSection.remove();
+                    if (importSection) importSection.remove();
                     if (flashcardWrapper) flashcardWrapper.remove();
 
-                    // Mount Trang 1 (Danh sách bộ thẻ) vào DOM
+                    // Mount Folder Details
+                    if (folderDetailsSection && !folderDetailsSection.isConnected) {
+                        mainContent.appendChild(folderDetailsSection);
+                    }
+                    if (folderDetailsSection) folderDetailsSection.style.display = 'block';
+
+                    loadFolderDetails(folderId);
+                } else {
+                    // Unmount Folder Details & Trang 2
+                    if (folderDetailsSection) folderDetailsSection.remove();
+                    if (flashcardWrapper) flashcardWrapper.remove();
+
+                    // Mount Trang 1 (Dashboard)
                     if (mySetsSection && !mySetsSection.isConnected) {
                         mainContent.appendChild(mySetsSection);
                     }
@@ -1054,6 +1090,528 @@ document.addEventListener("DOMContentLoaded", () => {
         } catch (err) { window.showToast("Không thể tải dữ liệu bộ thẻ.", "error"); }
     }
 
+    /* =========================================================
+       KHỐI 5.5: HỆ THỐNG QUẢN LÝ THƯ MỤC (FOLDERS SYSTEM)
+    ========================================================= */
+    let folderInfo = null;
+    let currentFolderSets = [];
+    let folderSearchQuery = "";
+    let folderFilterMode = "all";
+
+    async function loadFolderDetails(fId) {
+        const folderDetailsSec = document.getElementById('folder-details-section');
+        if (!folderDetailsSec) return;
+
+        folderDetailsSec.style.display = 'block';
+        folderDetailsSec.innerHTML = `<p style="color: #cbd5e1; text-align: center; padding: 40px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải thông tin thư mục...</p>`;
+
+        try {
+            const response = await fetchWithAuth(`/api/folders/${fId}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+            });
+            const data = await response.json();
+            if (response.ok) {
+                folderInfo = data.folder;
+                currentFolderSets = data.sets;
+                renderFolderDetails();
+            } else {
+                folderDetailsSec.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 40px 0;">Không thể tải thư mục: ${data.error || 'Lỗi không xác định'}</p>`;
+            }
+        } catch (err) {
+            console.error("Lỗi khi tải chi tiết thư mục:", err);
+            folderDetailsSec.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 40px 0;">Lỗi kết nối máy chủ.</p>`;
+        }
+    }
+
+    function renderFolderDetails() {
+        const folderDetailsSec = document.getElementById('folder-details-section');
+        if (!folderDetailsSec || !folderInfo) return;
+
+        let filteredSets = [...currentFolderSets];
+        if (folderSearchQuery.trim() !== '') {
+            const q = folderSearchQuery.toLowerCase();
+            filteredSets = filteredSets.filter(s => s.title.toLowerCase().includes(q));
+        }
+
+        if (folderFilterMode === 'cards') {
+            filteredSets = filteredSets.filter(s => s.total_cards > 0);
+        }
+
+        folderDetailsSec.innerHTML = `
+            <div class="folder-details-container" style="max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; padding-bottom: 100px; position: relative;">
+                
+                <div class="folder-back-container" style="display: flex; align-items: center; margin-bottom: 5px;">
+                    <a href="flashcard.html" class="btn-back btn-back-dashboard" style="text-decoration: none;">
+                        <i class="fa-solid fa-arrow-left"></i> <span class="back-text">Quay lại Bảng điều khiển</span>
+                    </a>
+                </div>
+
+                <div class="folder-header-row" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 10px;">
+                    <div style="display: flex; align-items: center; gap: 15px; min-width: 0; flex: 1;">
+                        <div class="folder-detail-icon" style="width: 50px; height: 50px; border-radius: 12px; background: rgba(108, 92, 231, 0.15); color: #6c5ce7; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <div style="min-width: 0; flex: 1;">
+                            <h2 style="margin: 0; color: #2d3436; font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="folder-name-heading">${folderInfo.name}</h2>
+                            <div style="font-size: 13px; color: #64748b; margin-top: 4px;">
+                                <i class="fa-regular fa-clone"></i> ${currentFolderSets.length} học phần &nbsp;•&nbsp; 
+                                <i class="fa-regular fa-user"></i> Tôi
+                            </div>
+                        </div>
+                    </div>
+                    <div class="folder-menu-container" style="position: relative;">
+                        <button id="btn-folder-menu" class="set-menu-btn" title="Thao tác thư mục">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+                        <div id="folder-dropdown-menu" class="set-row-dropdown">
+                            <button class="dropdown-opt" id="btn-edit-folder-name" style="color: #ffffff;"><i class="fa-solid fa-pen"></i> Đổi tên thư mục</button>
+                            <button class="dropdown-opt" id="btn-share-folder" style="color: #ffffff;"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
+                            <button class="dropdown-opt text-danger" id="btn-delete-folder" style="color: #ff4757;"><i class="fa-solid fa-trash-can"></i> Xóa thư mục</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="folder-toolbar">
+                    <div class="search-wrap" style="flex: 1; display: flex; align-items: center; position: relative;">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <input type="text" id="folder-search-input" placeholder="Tìm kiếm thư mục này..." value="${folderSearchQuery}">
+                    </div>
+                </div>
+
+                <div class="folder-sets-list" style="display: flex; flex-direction: column; gap: 12px;">
+                    ${filteredSets.length === 0
+                ? `<p style="color: #64748b; text-align: center; padding: 40px 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">Không có học phần nào trong thư mục.</p>`
+                : filteredSets.map(set => `
+                            <div class="set-row folder-set-row" data-id="${set.id}" data-title="${set.title}">
+                                <div class="set-row-left">
+                                    <div class="set-row-icon">
+                                        <i class="fa-solid fa-layer-group"></i>
+                                    </div>
+                                    <div class="set-row-info">
+                                        <h4 class="set-row-title">${set.title}</h4>
+                                        <div class="set-row-meta">
+                                            <span class="meta-item"><i class="fa-regular fa-clone"></i> ${set.total_cards} thuật ngữ</span>
+                                            <span class="meta-divider">•</span>
+                                            <span class="meta-item"><i class="fa-regular fa-user"></i> ${set.username || 'Tôi'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="set-row-right">
+                                    <button class="btn-remove-set-from-folder text-danger" data-id="${set.id}" style="background: none; border: none; font-size: 18px; color: #ff4757; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s;" title="Xóa khỏi thư mục">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')
+            }
+                </div>
+
+                <div class="folder-sticky-footer">
+                    <div style="width: 100%; max-width: 800px; display: flex; gap: 15px;">
+                        <button id="btn-folder-study" class="btn-fill">
+                            <i class="fa-solid fa-graduation-cap"></i> Học
+                        </button>
+                        <button id="btn-folder-manage-sets" class="btn-outline">
+                            <i class="fa-solid fa-plus"></i>Thêm học phần
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        `;
+
+        registerFolderDetailsEvents();
+    }
+
+    function registerFolderDetailsEvents() {
+        const menuBtn = document.getElementById('btn-folder-menu');
+        const dropdownMenu = document.getElementById('folder-dropdown-menu');
+
+        if (menuBtn && dropdownMenu) {
+            menuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Lệnh toggle sẽ tự động kiểm tra: Nếu chưa có class 'show' thì thêm vào, nếu có rồi thì xóa đi
+                dropdownMenu.classList.toggle('show');
+            });
+
+            document.addEventListener('click', (e) => {
+                // Nếu click ra ngoài cả nút menu và chính bản thân cái dropdown
+                if (!menuBtn.contains(e.target) && !dropdownMenu.contains(e.target)) {
+                    // Xóa class 'show' để ẩn menu đi
+                    dropdownMenu.classList.remove('show');
+                }
+            });
+        }
+
+        // Đổi tên thư mục
+        const editNameBtn = document.getElementById('btn-edit-folder-name');
+        if (editNameBtn) {
+            editNameBtn.addEventListener('click', async () => {
+                if (dropdownMenu) dropdownMenu.classList.remove('show');
+                const newName = await window.showPrompt("Đổi tên thư mục", "Nhập tên mới cho thư mục:", folderInfo.name);
+                if (!newName || newName.trim() === '' || newName.trim() === folderInfo.name) return;
+
+                try {
+                    const response = await fetchWithAuth(`/api/folders/${folderInfo.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        body: JSON.stringify({ name: newName })
+                    });
+                    if (response.ok) {
+                        window.showToast("Đã đổi tên thư mục thành công!", "success");
+                        folderInfo.name = newName.trim();
+                        const heading = document.getElementById('folder-name-heading');
+                        if (heading) heading.textContent = newName.trim();
+                        if (window.loadSidebarFolders) window.loadSidebarFolders();
+                    } else {
+                        const data = await response.json();
+                        window.showToast(data.error || "Lỗi khi đổi tên thư mục.", "error");
+                    }
+                } catch (err) {
+                    window.showToast("Lỗi kết nối đến máy chủ.", "error");
+                }
+            });
+        }
+
+        // Xóa thư mục
+        const deleteFolderBtn = document.getElementById('btn-delete-folder');
+        if (deleteFolderBtn) {
+            deleteFolderBtn.addEventListener('click', async () => {
+                if (dropdownMenu) dropdownMenu.classList.remove('show');
+                const confirmDelete = await window.showConfirm("Xác nhận xóa thư mục", `Bạn có chắc chắn muốn xóa thư mục "${folderInfo.name}" không? (Các học phần bên trong sẽ KHÔNG bị xóa)`);
+                if (confirmDelete) {
+                    try {
+                        const response = await fetchWithAuth(`/api/folders/${folderInfo.id}`, {
+                            method: 'DELETE',
+                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                        });
+                        if (response.ok) {
+                            window.showToast("Đã xóa thư mục thành công!", "success");
+                            if (window.loadSidebarFolders) window.loadSidebarFolders();
+                            window.location.href = 'flashcard.html';
+                        } else {
+                            const data = await response.json();
+                            window.showToast(data.error || "Lỗi khi xóa thư mục.", "error");
+                        }
+                    } catch (err) {
+                        window.showToast("Lỗi kết nối đến máy chủ.", "error");
+                    }
+                }
+            });
+        }
+
+        // Tìm kiếm
+        const searchInput = document.getElementById('folder-search-input');
+        if (searchInput) {
+            searchInput.addEventListener('input', (e) => {
+                folderSearchQuery = e.target.value;
+                renderFolderDetails();
+            });
+        }
+
+        // Chia sẻ thư mục
+        const shareFolderBtn = document.getElementById('btn-share-folder');
+        if (shareFolderBtn) {
+            shareFolderBtn.addEventListener('click', () => {
+                if (dropdownMenu) dropdownMenu.classList.remove('show');
+                window.showToast("Đang phát triển", "info");
+            });
+        }
+
+        // Xóa học phần khỏi thư mục
+        document.querySelectorAll('.btn-remove-set-from-folder').forEach(btn => {
+            btn.addEventListener('click', async function (e) {
+                e.stopPropagation();
+                const setId = this.getAttribute('data-id');
+                const targetRow = this.closest('.folder-set-row');
+                const title = targetRow ? targetRow.getAttribute('data-title') : 'bộ thẻ này';
+
+                const confirmed = await window.showConfirm("Xóa khỏi thư mục", `Bạn có chắc chắn muốn xóa học phần "${title}" ra khỏi thư mục này không?`);
+                if (confirmed) {
+                    try {
+                        const response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets/${setId}`, {
+                            method: 'DELETE',
+                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                        });
+                        if (response.ok) {
+                            window.showToast("Đã xóa học phần khỏi thư mục.", "success");
+                            currentFolderSets = currentFolderSets.filter(s => s.id.toString() !== setId.toString());
+                            renderFolderDetails();
+                            if (window.loadSidebarFolders) window.loadSidebarFolders();
+                        } else {
+                            window.showToast("Không thể xóa học phần khỏi thư mục.", "error");
+                        }
+                    } catch (err) {
+                        window.showToast("Lỗi kết nối máy chủ.", "error");
+                    }
+                }
+            });
+        });
+
+        // Click hàng bộ thẻ để vào học riêng bộ đó
+        document.querySelectorAll('.folder-set-row').forEach(row => {
+            row.addEventListener('click', function () {
+                const deckId = this.getAttribute('data-id');
+                window.location.href = `flashcard.html?deckId=${deckId}`;
+            });
+        });
+
+        // Nút "+ Thêm học phần" (Mở modal)
+        const manageSetsBtn = document.getElementById('btn-folder-manage-sets');
+        if (manageSetsBtn) {
+            manageSetsBtn.addEventListener('click', openFolderSetsModal);
+        }
+
+        // Nút "Học" toàn bộ thư mục
+        const studyFolderBtn = document.getElementById('btn-folder-study');
+        if (studyFolderBtn) {
+            studyFolderBtn.addEventListener('click', studyFolder);
+        }
+    }
+
+    // Modal quản lý thêm bớt học phần
+    const folderSetsModal = document.getElementById('folder-sets-modal');
+    const rosterContainer = document.getElementById('modal-sets-roster');
+    const closeRosterBtn = document.getElementById('btn-close-folder-sets-modal');
+    const closeXBtn = document.getElementById('btn-close-x-folder-sets-modal');
+
+    function closeFolderSetsModal() {
+        if (folderSetsModal) folderSetsModal.style.display = 'none';
+        if (folderInfo && folderInfo.id) {
+            loadFolderDetails(folderInfo.id);
+        }
+    }
+
+    if (closeRosterBtn) {
+        closeRosterBtn.addEventListener('click', closeFolderSetsModal);
+    }
+    if (closeXBtn) {
+        closeXBtn.addEventListener('click', closeFolderSetsModal);
+    }
+    if (folderSetsModal) {
+        folderSetsModal.addEventListener('click', (e) => {
+            if (e.target === folderSetsModal) {
+                closeFolderSetsModal();
+            }
+        });
+    }
+
+    async function openFolderSetsModal() {
+        if (!folderSetsModal || !rosterContainer || !folderInfo) return;
+
+        rosterContainer.innerHTML = `<p style="color: #a5a9c0; text-align: center; padding: 20px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách học phần...</p>`;
+        folderSetsModal.style.display = 'flex';
+
+        try {
+            // Lấy toàn bộ các bộ thẻ của người dùng
+            let userSets = [...allSets];
+            if (userSets.length === 0) {
+                const response = await fetchWithAuth('/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                if (response.ok) {
+                    const data = await response.json();
+                    userSets = data.sets;
+                    allSets = userSets;
+                }
+            }
+
+            if (userSets.length === 0) {
+                rosterContainer.innerHTML = `<p style="color: #a5a9c0; text-align: center; padding: 20px 0;">Bạn chưa tạo học phần nào.</p>`;
+                return;
+            }
+
+            const activeSetIds = new Set(currentFolderSets.map(s => s.id));
+
+            rosterContainer.innerHTML = userSets.map(set => {
+                const isAttached = activeSetIds.has(set.id);
+                const iconClass = isAttached ? 'fa-solid fa-square-check' : 'fa-regular fa-square';
+                const iconColor = isAttached ? '#1dd1a1' : '#a5a9c0';
+                return `
+                    <div class="roster-set-row" data-id="${set.id}" data-attached="${isAttached}" style="display: flex; justify-content: space-between; align-items: center; background: #1e223a; border: 1.5px solid #3f476a; padding: 12px 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-bottom: 5px;">
+                        <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                            <span style="color: #c0bbfd; font-size: 16px;"><i class="fa-solid fa-layer-group"></i></span>
+                            <span style="color: #ffffff; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${set.title}</span>
+                        </div>
+                        <div class="roster-toggle-btn" style="color: ${iconColor}; font-size: 20px; display: flex; align-items: center;">
+                            <i class="${iconClass}"></i>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Đăng ký sự kiện click cho các dòng roster
+            rosterContainer.querySelectorAll('.roster-set-row').forEach(row => {
+                row.addEventListener('click', async function () {
+                    const setId = this.getAttribute('data-id');
+                    const isAttached = this.getAttribute('data-attached') === 'true';
+                    const toggleBtn = this.querySelector('.roster-toggle-btn');
+
+                    try {
+                        let response;
+                        if (isAttached) {
+                            // Detach
+                            response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets/${setId}`, {
+                                method: 'DELETE',
+                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                            });
+                        } else {
+                            // Attach
+                            response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                                body: JSON.stringify({ setId })
+                            });
+                        }
+
+                        if (response.ok) {
+                            const newAttached = !isAttached;
+                            this.setAttribute('data-attached', newAttached.toString());
+                            if (toggleBtn) {
+                                toggleBtn.style.color = newAttached ? '#1dd1a1' : '#a5a9c0';
+                                toggleBtn.innerHTML = `<i class="${newAttached ? 'fa-solid fa-square-check' : 'fa-regular fa-square'}"></i>`;
+                            }
+                            window.showToast(newAttached ? "Đã thêm học phần vào thư mục." : "Đã xóa học phần khỏi thư mục.", "success");
+                            if (window.loadSidebarFolders) window.loadSidebarFolders();
+                        } else {
+                            window.showToast("Không thể cập nhật liên kết học phần.", "error");
+                        }
+                    } catch (err) {
+                        window.showToast("Lỗi kết nối máy chủ.", "error");
+                    }
+                });
+            });
+
+        } catch (err) {
+            rosterContainer.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 20px 0;">Không thể tải danh sách.</p>`;
+        }
+    }
+
+    async function studyFolder() {
+        if (currentFolderSets.length === 0) {
+            window.showToast("Thư mục trống! Vui lòng thêm học phần trước khi học.", "warning");
+            return;
+        }
+
+        const btnFolderStudy = document.getElementById('btn-folder-study');
+        const originalText = btnFolderStudy ? btnFolderStudy.innerHTML : 'Học';
+        if (btnFolderStudy) {
+            btnFolderStudy.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang tải...`;
+            btnFolderStudy.disabled = true;
+        }
+
+        try {
+            const cardsPromises = currentFolderSets.map(async (set) => {
+                const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/study?filter=all`, {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.cards || [];
+                }
+                return [];
+            });
+
+            const cardsArrays = await Promise.all(cardsPromises);
+            let combinedCards = [].concat(...cardsArrays);
+
+            if (combinedCards.length === 0) {
+                window.showToast("Các học phần trong thư mục không có thẻ nào!", "warning");
+                if (btnFolderStudy) {
+                    btnFolderStudy.innerHTML = originalText;
+                    btnFolderStudy.disabled = false;
+                }
+                return;
+            }
+
+            currentSetId = 'folder_' + folderInfo.id;
+            currentDeckTitle = "Thư mục: " + folderInfo.name;
+
+            vocabList = combinedCards.map(card => {
+                let state = 'unswiped';
+                if (card.is_known === 1) state = 'known';
+                else if (card.is_known === 0) state = 'learning';
+
+                return {
+                    id: card.id, isDynamic: true, frontHTML: card.frontHTML, backHTML: card.backHTML,
+                    is_known: card.is_known, is_starred: card.is_starred,
+                    order_index: card.order_index,
+                    sessionState: state
+                };
+            });
+
+            const knownCards = vocabList.filter(c => c.sessionState === 'known');
+            const learningCards = vocabList.filter(c => c.sessionState === 'learning');
+
+            if (knownCards.length === vocabList.length && vocabList.length > 0) {
+                vocabList.forEach(c => { c.is_known = null; c.sessionState = 'unswiped'; });
+                sessionKnownCount = 0;
+                sessionLearningCount = 0;
+                currentRoundCards = [...vocabList];
+            } else if (learningCards.length === vocabList.length || (knownCards.length === 0 && learningCards.length === 0)) {
+                vocabList.forEach(c => c.sessionState = 'unswiped');
+                sessionKnownCount = 0;
+                sessionLearningCount = 0;
+                currentRoundCards = [...vocabList];
+            } else {
+                sessionKnownCount = knownCards.length;
+                sessionLearningCount = learningCards.length;
+                currentRoundCards = vocabList.filter(c => c.sessionState !== 'known');
+            }
+
+            currentIndex = 0;
+            historyStack = [];
+            nextRoundCards = [];
+
+            elDeckName.textContent = currentDeckTitle;
+            elKnownCount.textContent = sessionKnownCount;
+            elLearningCount.textContent = sessionLearningCount;
+
+            const editDeckBtn = document.getElementById('btn-edit-deck');
+            const duplicateDeckBtn = document.getElementById('btn-duplicate-deck');
+            if (editDeckBtn) editDeckBtn.style.display = 'none';
+            if (duplicateDeckBtn) duplicateDeckBtn.style.display = 'none';
+
+            document.body.classList.remove('mode-edit');
+            document.body.classList.add('mode-study');
+
+            if (folderDetailsSection) folderDetailsSection.remove();
+
+            if (flashcardWrapper && !flashcardWrapper.isConnected) {
+                mainContent.appendChild(flashcardWrapper);
+            }
+            flashcardWrapper.style.display = 'flex';
+
+            loadCard(currentIndex);
+
+            const fcScene = document.querySelector('.fc-scene');
+            if (fcScene) {
+                fcScene.classList.remove('hide-shortcut');
+                if (window.shortcutTimeout) clearTimeout(window.shortcutTimeout);
+                window.shortcutTimeout = setTimeout(() => {
+                    fcScene.classList.add('hide-shortcut');
+                }, 2000);
+            }
+
+            window.currentVocabList = vocabList;
+            window.currentSetId = currentSetId;
+            window.currentDeckTitle = currentDeckTitle;
+            if (typeof window.onDeckLoaded === 'function') {
+                window.onDeckLoaded(vocabList, currentSetId, currentDeckTitle);
+            }
+
+            flashcardWrapper.scrollIntoView({ behavior: 'smooth' });
+
+        } catch (err) {
+            console.error("Lỗi khi nạp học thư mục:", err);
+            window.showToast("Không thể tải học phần thư mục.", "error");
+        } finally {
+            if (btnFolderStudy) {
+                btnFolderStudy.innerHTML = originalText;
+                btnFolderStudy.disabled = false;
+            }
+        }
+    }
+
+
     fetchWithAuthMySets();
 
     /* =========================================================
@@ -1106,19 +1664,36 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (confirmReset) {
                     try {
-                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
-                            method: 'POST',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
+                        let success = false;
+                        if (currentSetId.toString().startsWith('folder_')) {
+                            const resetPromises = currentFolderSets.map(set =>
+                                fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
+                                    method: 'POST',
+                                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                                })
+                            );
+                            const responses = await Promise.all(resetPromises);
+                            success = responses.every(res => res.ok);
+                        } else {
+                            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
+                                method: 'POST',
+                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                            });
+                            success = response.ok;
+                        }
 
-                        if (response.ok) {
+                        if (success) {
                             window.showToast("Đã đặt lại tiến độ thành công!", "success");
                             localStorage.setItem('flashcard_index_' + currentSetId, 0);
                             localStorage.setItem('flashcard_current_card_id_' + currentSetId, '');
 
-                            // Tải lại bộ thẻ ngay lập tức để giao diện đếm lại số lượng
-                            const currentFilter = document.getElementById('fc-filter-select')?.value || 'all';
-                            loadSetToStudy(currentSetId, currentDeckTitle, currentFilter);
+                            if (currentSetId.toString().startsWith('folder_')) {
+                                studyFolder();
+                            } else {
+                                // Tải lại bộ thẻ ngay lập tức để giao diện đếm lại số lượng
+                                const currentFilter = document.getElementById('fc-filter-select')?.value || 'all';
+                                loadSetToStudy(currentSetId, currentDeckTitle, currentFilter);
+                            }
                         } else {
                             window.showToast("Lỗi khi đặt lại tiến độ!", "error");
                         }

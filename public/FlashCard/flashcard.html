@@ -55,6 +55,9 @@
                         <p style="color: #636e72;">Đang tải danh sách...</p>
                     </div>
                 </div>
+                <div class="folder-details-section" id="folder-details-section" style="display: none;">
+                    <!-- Sẽ được render động từ flashcard.js -->
+                </div>
                 <div class="edit-section" id="edit-section" style="display: none;">
                     <div class="edit-header-bar">
                         <div style="flex: 1;">
@@ -129,15 +132,15 @@
 
                             <button class="icon-btn" id="deck-settings-btn"><i class="fa-solid fa-gear"></i></button>
 
-                            <div class="deck-dropdown-menu" id="deck-dropdown-menu">
-                                <button class="deck-dropdown-item" id="btn-edit-deck"><i class="fa-solid fa-pen"></i>
+                            <div class="set-row-dropdown" id="deck-dropdown-menu">
+                                <button class="dropdown-opt" id="btn-edit-deck"><i class="fa-solid fa-pen"></i>
                                     Sửa</button>
-                                <button class="deck-dropdown-item" id="btn-duplicate-deck"><i
-                                        class="fa-solid fa-copy"></i> Tạo một bản sao</button>
-                                <button class="dropdown-item" id="btn-reset-progress"><i
+                                <button class="dropdown-opt" id="btn-duplicate-deck"><i class="fa-solid fa-copy"></i>
+                                    Tạo một bản sao</button>
+                                <button class="dropdown-opt" id="btn-reset-progress"><i
                                         class="fa-solid fa-rotate-right"></i> Đặt lại tiến độ</button>
                                 <hr style="border: 0; border-top: 1px solid #edf2f7; margin: 4px 0;">
-                                <button class="deck-dropdown-item text-danger" id="btn-delete-deck"><i
+                                <button class="dropdown-opt text-danger" id="btn-delete-deck"><i
                                         class="fa-solid fa-trash-can"></i> Xóa bộ thẻ</button>
                             </div>
                         </div>
@@ -230,6 +233,30 @@
                     </div>
                 </div>
             </main>
+        </div>
+    </div>
+
+
+    <!-- MODAL QUẢN LÝ HỌC PHẦN TRONG THƯ MỤC (NỀN TỐI CAO CẤP) -->
+    <div id="folder-sets-modal" class="confirm-modal-overlay" style="display: none; z-index: 25000;">
+        <div class="confirm-box folder-sets-modal-box"
+            style="position: relative; max-width: 500px; width: 92%; background: #2e3856; border: 1px solid #3f476a; color: #ffffff; text-align: center;">
+            <span class="close-modal" id="btn-close-x-folder-sets-modal"
+                style="position: absolute; top: 15px; right: 20px; font-size: 20px; cursor: pointer; color: #a5a9c0;">✕</span>
+            <h3
+                style="margin-top: 0; color: #ffffff; display: flex; align-items: center; gap: 8px; justify-content: center;">
+                <i class="fa-solid fa-folder-open" style="color: #c0bbfd;"></i> Thêm học phần
+            </h3>
+            <p style="color: #a5a9c0; font-size: 14px; margin-bottom: 15px;">Chọn các học phần cho thư mục này</p>
+            <div id="modal-sets-roster" class="modal-sets-roster"
+                style="max-height: 280px; overflow-y: auto; text-align: left; display: flex; flex-direction: column; gap: 10px; padding: 10px 5px; margin-bottom: 20px;">
+                <!-- Roster of sets dynamic load -->
+            </div>
+            <div class="confirm-buttons" style="justify-content: center;">
+                <button id="btn-close-folder-sets-modal" class="btn-ok"
+                    style="background: #6c5ce7; border: none; padding: 10px 20px; color: white; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; max-width: 200px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;">Hoàn
+                    tất</button>
+            </div>
         </div>
     </div>
 
