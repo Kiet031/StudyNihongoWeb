@@ -1214,7 +1214,7 @@ input:checked+.slider:before {
 
 @media (max-width: 768px) {
 
-    /* Cố định màn hình học, không có thanh cuộn dọc */
+    /* Flashcard is a fixed, full-viewport study surface. */
     html,
     body {
         height: 100% !important;
@@ -1238,10 +1238,9 @@ input:checked+.slider:before {
         padding: 10px 12px !important;
         box-sizing: border-box !important;
         overflow-y: auto !important;
-        /* Cuộn cho dashboard / sửa bộ thẻ */
     }
 
-    /* Khóa cuộn dọc của body và main-content khi đang mở màn hình học */
+    /* Keep the Flashcard tab from introducing a second page scroll area. */
     body.mode-study {
         overflow: hidden !important;
     }
@@ -1250,16 +1249,14 @@ input:checked+.slider:before {
         overflow: hidden !important;
     }
 
-    /* Khung học chính bắt buộc vừa vặn màn hình */
+    /* The Flashcard study frame must remain within the available viewport. */
     body.mode-study .qz-wrapper {
         height: 100% !important;
-        /* Dùng 100% thay vì 100vh để tránh tràn thanh URL */
         max-height: 100% !important;
         box-sizing: border-box !important;
         display: flex !important;
         flex-direction: column !important;
         justify-content: flex-start !important;
-        /* LÕI SỐ 1: KHÔNG đẩy nội dung xuống đáy */
         overflow: hidden !important;
         gap: 12px !important;
         padding: 0 4px !important;
@@ -1310,13 +1307,19 @@ input:checked+.slider:before {
         border-bottom: none !important;
         flex-grow: 1 !important;
         padding-bottom: 0 !important;
+        min-width: 0 !important;
     }
 
     .qz-mode-tab {
-        padding: 8px 12px !important;
-        font-size: 14px !important;
+        min-width: 0 !important;
+        flex: 1 1 0 !important;
+        padding: 8px 6px !important;
+        font-size: 0.875rem !important;
         border-bottom: 3.5px solid transparent !important;
         border-radius: 0 !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        justify-content: center !important;
     }
 
     .qz-mode-tab.active {
@@ -2625,4 +2628,65 @@ input:checked+.slider:before {
     opacity: 1 !important;
     visibility: visible !important;
     transform: translateY(0) !important;
+}
+
+@media (max-width: 48rem) {
+    /* Listening has dynamic question and feedback content, unlike the fixed flashcard surface. */
+    body.mode-study.listening-active-page {
+        overflow-y: auto !important;
+    }
+
+    html.listening-active-page,
+    body.listening-active-page {
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-x: hidden !important;
+    }
+
+    body.listening-active-page .app-layout,
+    body.listening-active-page .main-body,
+    body.mode-study.listening-active-page .main-content,
+    body.mode-study.listening-active-page .qz-wrapper {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+    }
+}
+
+/*
+   Smart Learn may contain a four-answer question, feedback and a mode selector.
+   Let only that tab grow and scroll naturally on small screens.  Flashcard keeps
+   the fixed study frame above, so its controls retain their intended geometry.
+*/
+@media (max-width: 768px) {
+    html.learn-active-page,
+    body.learn-active-page {
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+    }
+
+    body.learn-active-page .app-layout {
+        min-height: 100svh !important;
+        height: auto !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+
+    body.learn-active-page .main-body,
+    body.learn-active-page .main-content {
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+    }
+
+    body.learn-active-page .qz-wrapper {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 4px !important;
+    }
 }

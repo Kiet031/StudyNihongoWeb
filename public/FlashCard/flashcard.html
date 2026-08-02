@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>AI Sensei - Flashcard 3D</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="flashcard.css">
     <link rel="stylesheet" href="learn.css">
+    <link rel="stylesheet" href="listening.css">
 </head>
 
 <body class="page-flashcard">
@@ -98,14 +99,15 @@
                         </div>
 
                         <!-- TABS CHỌN CHẾ ĐỘ ÔN TẬP -->
-                        <div class="qz-modes-tabs">
-                            <button class="qz-mode-tab active" id="tab-flashcard"><i
+                        <nav class="qz-modes-tabs" aria-label="Chế độ học">
+                            <button class="qz-mode-tab active" id="tab-flashcard" type="button" aria-pressed="true"><i
                                     class="fa-solid fa-sticky-note"></i>
                                 Thẻ ghi nhớ</button>
                             <button class="qz-mode-tab" id="tab-learn"><i class="fa-solid fa-graduation-cap"></i> Học
                                 thông
                                 minh</button>
-                        </div>
+                            <button class="qz-mode-tab" id="tab-listening" type="button"><i class="fa-solid fa-headphones"></i> Luyện nghe</button>
+                        </nav>
                     </div>
 
                     <div class="qz-header">
@@ -217,6 +219,24 @@
 
                     <!-- CHẾ ĐỘ HỌC THÔNG MINH (MÀU TỐI CAO CẤP) -->
                     <div class="learn-wrapper" id="learn-wrapper" style="display: none;">
+                        <div class="learn-question-mode" role="group" aria-label="Chọn dạng câu hỏi">
+                            <span class="learn-question-mode-label"><i class="fa-solid fa-sliders"></i> Dạng câu hỏi</span>
+                            <div class="learn-question-mode-options">
+                                <button type="button" class="learn-question-mode-btn" data-question-mode="choice" aria-pressed="false">
+                                    <i class="fa-regular fa-circle-dot" aria-hidden="true"></i>
+                                    <span>Trắc nghiệm</span>
+                                </button>
+                                <button type="button" class="learn-question-mode-btn" data-question-mode="write" aria-pressed="false">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    <span>Tự luận</span>
+                                </button>
+                                <button type="button" class="learn-question-mode-btn" data-question-mode="mixed" aria-pressed="true">
+                                    <i class="fa-solid fa-shuffle" aria-hidden="true"></i>
+                                    <span>Trộn lẫn</span>
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- THANH TIẾN TRÌNH PHÂN ĐOẠN -->
                         <div class="learn-progress-container">
                             <div class="learn-progress-circle left" id="learn-progress-left">0</div>
@@ -231,6 +251,9 @@
                             <!-- Nạp động câu hỏi trắc nghiệm hoặc tự luận từ learn.js -->
                         </div>
                     </div>
+        <section class="listening-view" id="listening-wrapper" hidden aria-live="polite">
+                        <div class="listening-content" id="listening-content"></div>
+                    </section>
                 </div>
             </main>
         </div>
@@ -282,6 +305,8 @@
     <script src="../Global/global-utils.js"></script>
     <script src="flashcard.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="listening.js"></script>
+    <script src="arrangement.js"></script>
     <script src="learn.js"></script>
 </body>
 

@@ -862,16 +862,16 @@ window.showAuthRedirectModal = function (message) {
 // =========================================================
 // 7. HỆ THỐNG PHÁT ÂM TỰ ĐỘNG (WEB SPEECH API CORE ENGINE)
 // =========================================================
-window.speakText = function (text, langCode) {
+window.speakText = function (text, langCode, lifecycle = {}) {
     if (!window.speechSynthesis) {
         console.warn("Speech Synthesis không được hỗ trợ trên trình duyệt này.");
-        return;
+        return null;
     }
 
     // Ngắt toàn bộ âm thanh đang phát trước đó
     window.speechSynthesis.cancel();
 
-    if (!text || !text.trim()) return;
+    if (!text || !text.trim()) return null;
 
     // Loại bỏ các thẻ HTML
     const tempDiv = document.createElement("div");
@@ -919,7 +919,17 @@ window.speakText = function (text, langCode) {
         }
     }
     console.log(lang);
+    if (typeof lifecycle.onstart === 'function') utterance.onstart = lifecycle.onstart;
+    if (typeof lifecycle.onend === 'function') utterance.onend = lifecycle.onend;
+    if (typeof lifecycle.onerror === 'function') utterance.onerror = lifecycle.onerror;
     window.speechSynthesis.speak(utterance);
+    return utterance;
+};
+
+window.stopSpeaking = function () {
+    if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+    }
 };
 
 window.ttsSupportedLanguages = {

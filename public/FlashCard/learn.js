@@ -9,13 +9,15 @@ class LearnMode {
         this.setId = setId;
         this.deckTitle = deckTitle;
         this.studyMode = 'sequential';   // Default study mode: sequential
+        // Default keeps the current smart-learning behavior.
+        this.questionMode = this.getSavedQuestionMode(); // 'choice', 'write', or 'mixed'
 
         // Extract raw cards and initialize virtualization levels
         this.cards = this.initializeCards(vocabList);
 
-        // Initialize independent progress counter with current mastered cards
-        const initialMastered = this.cards.filter(c => c.level === 2).length;
-        this.progressCounter = initialMastered;
+        // This value is derived from card state before every render. It is never
+        // treated as an independent score that can drift after retries or skips.
+        this.progressCounter = this.getCompletedCardCount();
 
         this.batchSize = 7;           // Size of the small study session
         this.streak = 0;              // Current correct streak count
@@ -28,10 +30,22 @@ class LearnMode {
 
         this.currentCard = null;      // Card currently shown
         this.currentMode = null;      // 'choice' (Mode A) or 'write' (Mode B)
+        this.isReviewQuestion = false;
         this.hintUsed = false;
 
         this.isLocked = false;        // Prevents double answering during transitions
         this.isInFeedbackState = false; // Indicates if currently showing feedback screen
+        this.arrangementState = null;
+        this.arrangementInstructionsSeen = false;
+        this.arrangementInstructionTimer = null;
+        this.arrangementInstructionCollapseTimer = null;
+        this.arrangementPointerHandlers = null;
+        this.arrangementSuppressClickUntil = 0;
+        this.arrangementDragSession = null;
+        this.arrangementMotionVersion = 0;
+        this.arrangementActiveAnimations = new Set();
+        this.arrangementMotionClones = new Set();
+        this.questionAlignmentObserver = null;
 
         this.initializeUIElements();
         this.bindEvents();
@@ -133,6 +147,96 @@ class LearnMode {
         this.progressLeft = document.getElementById('learn-progress-left');
         this.progressRight = document.getElementById('learn-progress-right');
         this.progressSegments = document.getElementById('learn-progress-segments');
+
+        this.questionModeControls = this.wrapper
+            ? this.wrapper.querySelectorAll('[data-question-mode]')
+            : [];
+        this.questionModeControls.forEach(button => {
+            button.onclick = () => this.setQuestionMode(button.dataset.questionMode);
+        });
+        this.updateQuestionModeControls();
+    }
+
+    getQuestionModeStorageKey() {
+        return `learn_question_mode_${this.setId}`;
+    }
+
+    getSavedQuestionMode() {
+        const savedMode = localStorage.getItem(this.getQuestionModeStorageKey());
+        return ['choice', 'write', 'mixed'].includes(savedMode) ? savedMode : 'mixed';
+    }
+
+    updateQuestionModeControls() {
+        this.questionModeControls.forEach(button => {
+            const isActive = button.dataset.questionMode === this.questionMode;
+            button.classList.toggle('active', isActive);
+            button.setAttribute('aria-pressed', String(isActive));
+        });
+    }
+
+    setQuestionMode(mode) {
+        if (!['choice', 'write', 'mixed'].includes(mode) || mode === this.questionMode) return;
+
+        const previousMode = this.questionMode;
+        this.clearArrangementLifecycle();
+        this.questionMode = mode;
+        localStorage.setItem(this.getQuestionModeStorageKey(), mode);
+        this.updateQuestionModeControls();
+
+        const labels = {
+            choice: 'Chỉ trắc nghiệm',
+            write: 'Chỉ tự luận',
+            mixed: 'Trộn lẫn trắc nghiệm và tự luận'
+        };
+        window.showToast(`Đã chọn: ${labels[mode]}.`, 'success');
+
+        // Mixed mode and single modes use different queue strategies. Restart the
+        // current pass when crossing that boundary so every remaining card follows
+        // the selected mode's rules instead of inheriting a partial old batch.
+        if (previousMode === 'mixed' || mode === 'mixed') {
+            this.sessionQueue = [];
+            this.wrongList = [];
+            this.missedCards = [];
+            this.newQuestionsAskedCount = 0;
+            this.startNewSession();
+            return;
+        }
+
+        // Apply immediately when the current question has not been answered yet.
+        if (this.currentCard && !this.isLocked && !this.isInFeedbackState) {
+            this.currentMode = this.resolveQuestionMode(this.currentCard, this.isReviewQuestion);
+            this.renderCurrentQuestion();
+        }
+    }
+
+    resolveQuestionMode(card, isReview) {
+        if (this.questionMode === 'choice') return 'choice';
+        if (this.questionMode === 'write') return 'write';
+
+        // Mixed mode preserves the existing adaptive learning behavior.
+        return isReview || card.level !== 0 ? 'write' : 'choice';
+    }
+
+    isMixedQuestionMode() {
+        return this.questionMode === 'mixed';
+    }
+
+    getCompletedCardCount() {
+        return this.cards.filter(card => card.level === 2).length;
+    }
+
+    syncProgressCounter() {
+        this.progressCounter = this.getCompletedCardCount();
+    }
+
+    renderCurrentQuestion() {
+        this.clearQuestionAlignmentObserver();
+        if (this.currentMode === 'choice') {
+            this.renderMultipleChoiceView();
+        } else {
+            this.renderWriteView();
+        }
+        this.syncQuestionAlignment();
     }
 
     bindEvents() {
@@ -186,7 +290,20 @@ class LearnMode {
             return;
         }
 
-        // Fill queue with up to 'batchSize' (7) cards that are not yet mastered
+        if (!this.isMixedQuestionMode()) {
+            // Single-mode study is a linear pass: show every remaining card once,
+            // then revisit only cards the learner answered incorrectly.
+            this.sessionQueue = [...unmastered];
+            this.wrongList = [];
+            this.missedCards = [];
+            this.newQuestionsAskedCount = 0;
+
+            this.updateProgressBar();
+            this.loadNextCard();
+            return;
+        }
+
+        // Mixed mode keeps the existing small-batch, adaptive learning flow.
         this.sessionQueue = unmastered.slice(0, this.batchSize);
         this.wrongList = [];
 
@@ -196,6 +313,8 @@ class LearnMode {
 
     // Load next card from the active session queue
     loadNextCard() {
+        this.clearArrangementLifecycle();
+        this.arrangementState = null;
         this.isLocked = false;
         this.hintUsed = false;
         this.isInFeedbackState = false;
@@ -207,6 +326,10 @@ class LearnMode {
                 this.sessionQueue = [...this.wrongList];
                 this.wrongList = [];
                 this.loadNextCard();
+            } else if (!this.isMixedQuestionMode()) {
+                // A single-mode pass is complete after all cards, including any
+                // incorrect cards that were queued for review, have been answered.
+                this.showOverallVictoryScreen();
             } else {
                 // Batch completed! Show batch finish screen
                 this.showBatchCompletedScreen();
@@ -215,27 +338,25 @@ class LearnMode {
         }
 
         // Spaced Repetition Logic: Schedule review of missed cards every 4 new cards
-        if (this.missedCards.length > 0 && this.newQuestionsAskedCount >= 4) {
+        if (this.isMixedQuestionMode() && this.missedCards.length > 0 && this.newQuestionsAskedCount >= 4) {
             this.newQuestionsAskedCount = 0;
 
             // Pick a random missed card to re-test
             const randomIndex = Math.floor(Math.random() * this.missedCards.length);
             this.currentCard = this.missedCards[randomIndex];
-            this.currentMode = 'write'; // review always in writing mode to guarantee recall
+            this.isReviewQuestion = true;
+            this.currentMode = this.resolveQuestionMode(this.currentCard, true);
 
-            window.showToast("💡 Ôn tập: Thử viết lại từ bạn đã trả lời sai trước đây!", "info");
+            window.showToast("💡 Ôn tập: Hãy trả lời lại câu bạn đã làm sai trước đây!", "info");
         } else {
             // Pop regular card
             this.currentCard = this.sessionQueue.shift();
-            this.currentMode = this.currentCard.level === 0 ? 'choice' : 'write';
+            this.isReviewQuestion = false;
+            this.currentMode = this.resolveQuestionMode(this.currentCard, false);
             this.newQuestionsAskedCount++;
         }
 
-        if (this.currentMode === 'choice') {
-            this.renderMultipleChoiceView();
-        } else {
-            this.renderWriteView();
-        }
+        this.renderCurrentQuestion();
     }
 
     // --- RENDER CHẾ ĐỘ A: TRẮC NGHIỆM ---
@@ -347,14 +468,11 @@ class LearnMode {
             this.playAudioFeedback('correct');
             this.cardContainer.classList.add('correct-feedback');
 
-            // Increment real-time progress state
             this.previousStreak = this.streak;
             this.streak++;
-            this.progressCounter = Math.min(this.cards.length, this.progressCounter + 1);
-            this.updateProgressBar();
-
-            this.currentCard.level = 1; // Promote to level 1 (Familiar)
+            this.currentCard.level = this.isMixedQuestionMode() ? 1 : 2;
             this.currentCard.consecutiveErrors = 0; // Reset errors
+            this.updateProgressBar();
 
             setTimeout(() => {
                 this.cardContainer.classList.remove('correct-feedback');
@@ -365,11 +483,8 @@ class LearnMode {
             this.playAudioFeedback('incorrect');
             this.cardContainer.classList.add('wrong-feedback');
 
-            // Decrement real-time progress state
             this.previousStreak = this.streak;
             this.streak = 0;
-            this.progressCounter = Math.max(0, this.progressCounter - 1);
-            this.updateProgressBar();
 
             // Track consecutive errors
             this.currentCard.consecutiveErrors = (this.currentCard.consecutiveErrors || 0) + 1;
@@ -381,175 +496,637 @@ class LearnMode {
         }
     }
 
-    // --- RENDER CHẾ ĐỘ B: TỰ LUẬN ---
+    // --- RENDER CHẾ ĐỘ B: SẮP XẾP KÝ TỰ ---
     renderWriteView() {
-        const question = this.currentCard.definition;
+        this.clearArrangementLifecycle();
+        const question = this.escapeHTML(this.currentCard.definition);
+        const ArrangementState = window.ArrangementState;
 
-        // Generate keyboard pad characters
-        const padChars = this.generateCharacterPadChars(this.currentCard.term);
+        if (!ArrangementState) {
+            console.error('ArrangementState is unavailable. Ensure arrangement.js loads before learn.js.');
+            return;
+        }
+
+        this.arrangementState = new ArrangementState(this.currentCard.term, {
+            idPrefix: `card-${this.currentCard.id}-${Date.now()}`,
+            isInstructionVisible: !this.arrangementInstructionsSeen,
+            distractorValues: this.generateArrangementDistractorValues(this.currentCard)
+        });
 
         this.cardContainer.innerHTML = `
             <div class="learn-question-header">
                 <div class="learn-label">Định nghĩa</div>
                 <h2 class="learn-question-text">${question}</h2>
             </div>
-            
-            <div class="learn-write-area">
-                <div class="learn-label">Đáp án của bạn</div>
-                
-                <!-- Bàn phím gợi ý ký tự -->
-                <div class="learn-char-pad" id="learn-char-pad">
-                    ${padChars.map(char => `
-                        <button class="learn-char-key">${char}</button>
-                    `).join('')}
-                </div>
 
-                <!-- Ô nhập tiếng Nhật -->
-                <div class="learn-input-container">
-                    <input type="text" class="learn-input" id="learn-write-input" placeholder="Nhập Tiếng Nhật" autocomplete="off" autofocus>
-                </div>
+            <div class="learn-write-area learn-arrangement" id="learn-arrangement">
+                <section class="learn-arrangement-section" aria-labelledby="learn-arrangement-answer-label">
+                    <div class="learn-arrangement-heading">
+                        <div class="learn-label" id="learn-arrangement-answer-label">Đáp án của bạn</div>
+                        <p class="learn-arrangement-instruction" id="learn-arrangement-instruction" role="status" aria-live="polite"></p>
+                    </div>
+                    <div class="learn-arrangement-answer" id="learn-arrangement-answer" role="list" aria-describedby="learn-arrangement-instruction"></div>
+                </section>
+
+                <section class="learn-arrangement-section" aria-labelledby="learn-arrangement-bank-label">
+                    <div class="learn-label" id="learn-arrangement-bank-label">Ngân hàng ký tự</div>
+                    <div class="learn-arrangement-bank" id="learn-arrangement-bank" role="list"></div>
+                </section>
+                <p class="learn-arrangement-live" id="learn-arrangement-live" aria-live="polite" aria-atomic="true"></p>
             </div>
 
             <div class="learn-footer">
                 <div class="learn-footer-left">
-                    <button class="learn-flag-btn" id="learn-report-btn" title="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
-                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}">
+                    <button class="learn-flag-btn" id="learn-report-btn" type="button" title="Báo cáo lỗi câu hỏi" aria-label="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
+                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" type="button" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}" aria-label="Đổi thứ tự học">
                         <i class="${this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9'}"></i>
                     </button>
-                    <button class="learn-action-link" id="learn-show-hint-btn"><i class="fa-regular fa-lightbulb"></i> <span class="hide-mobile-text">Hiển thị gợi ý</span></button>
+                    <button class="learn-action-link" id="learn-show-hint-btn" type="button"><i class="fa-regular fa-lightbulb"></i> <span class="hide-mobile-text">Hiển thị gợi ý</span></button>
                 </div>
                 <div class="learn-footer-right">
-                    <button class="learn-action-link" id="learn-dont-know-btn" style="margin-right: 10px;"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
-                    <button class="learn-submit-btn" id="learn-submit-btn" disabled>Trả lời</button>
+                    <button class="learn-action-link" id="learn-dont-know-btn" type="button"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
+                    <button class="learn-submit-btn" id="learn-submit-btn" type="button" disabled>Kiểm tra</button>
                 </div>
             </div>
         `;
 
-        const input = document.getElementById('learn-write-input');
-        const submitBtn = document.getElementById('learn-submit-btn');
+        this.renderArrangementTokens();
 
-        // Autofocus input
-        input.focus();
-
-        // Enable Submit button when input is not empty
-        input.oninput = () => {
-            submitBtn.disabled = input.value.trim() === "";
-        };
-
-        // Listen for enter key on input
-        input.onkeydown = (e) => {
-            if (e.key === 'Enter' && input.value.trim() !== "" && !this.isLocked) {
-                e.preventDefault();
-                this.handleWriteSubmit(input.value.trim());
+        document.getElementById('learn-submit-btn').onclick = () => {
+            if (!this.isLocked && this.arrangementState.answer) {
+                this.handleWriteSubmit(this.arrangementState.answer);
             }
         };
+        document.getElementById('learn-show-hint-btn').onclick = () => this.revealArrangementHint();
+        document.getElementById('learn-dont-know-btn').onclick = () => this.handleIncorrectAnswer('');
 
-        // Handle submit button click
-        submitBtn.onclick = () => {
-            if (!this.isLocked) {
-                this.handleWriteSubmit(input.value.trim());
-            }
-        };
-
-        // Handle character pad click
-        const keys = this.cardContainer.querySelectorAll('.learn-char-key');
-        keys.forEach(key => {
-            key.onclick = () => {
-                input.value += key.textContent;
-                input.dispatchEvent(new Event('input')); // Trigger oninput check
-                input.focus();
-            };
-        });
-
-        // Handle hint click
-        document.getElementById('learn-show-hint-btn').onclick = () => this.revealHint(input);
-
-        // Handle "Don't know" click
-        document.getElementById('learn-dont-know-btn').onclick = () => this.handleIncorrectAnswer("");
-
-        // Bind bug report click
         const reportBtn = document.getElementById('learn-report-btn');
-        if (reportBtn) {
-            reportBtn.onclick = (e) => {
-                e.preventDefault();
-                this.triggerBugReport();
-            };
-        }
-
-        // Bind study mode toggle click
+        if (reportBtn) reportBtn.onclick = () => this.triggerBugReport();
         const toggleBtn = document.getElementById('learn-mode-toggle-btn');
-        if (toggleBtn) {
-            toggleBtn.onclick = (e) => {
-                e.preventDefault();
-                this.toggleStudyMode();
-            };
+        if (toggleBtn) toggleBtn.onclick = () => this.toggleStudyMode();
+
+        if (this.arrangementState.isInstructionVisible) {
+            this.arrangementInstructionTimer = setTimeout(() => {
+                if (this.arrangementState && !this.arrangementState.hasUserInteracted) {
+                    this.arrangementState.isInstructionVisible = false;
+                    this.arrangementInstructionsSeen = true;
+                    this.renderArrangementTokens();
+                }
+            }, 4000);
         }
     }
 
-    // Generate characters for the Character Pad (45 keys)
-    generateCharacterPadChars(correctTerm) {
-        // Collect all individual characters from correct term
-        const correctChars = correctTerm.split('');
+    generateArrangementDistractorValues(currentCard) {
+        const otherTerms = this.cards
+            .filter(card => card.id !== currentCard.id)
+            .map(card => card.term);
+        if (typeof window.generateArrangementDistractorValues !== 'function') {
+            console.warn('Unable to generate arrangement distractors because no other card characters are available.');
+            return [];
+        }
+        const distractors = window.generateArrangementDistractorValues(
+            currentCard.term,
+            otherTerms
+        );
+        if (!distractors.length) {
+            console.warn('Unable to generate arrangement distractors because no other card characters are available.');
+        }
+        return distractors;
+    }
 
-        // Collect distractor characters from all other cards in the deck
-        let distractorPool = [];
-        this.cards.forEach(c => {
-            if (c.term !== correctTerm) {
-                distractorPool.push(...c.term.split(''));
+    escapeHTML(value) {
+        const node = document.createElement('span');
+        node.textContent = String(value || '');
+        return node.innerHTML;
+    }
+
+    clearArrangementLifecycle() {
+        if (this.arrangementInstructionTimer) {
+            clearTimeout(this.arrangementInstructionTimer);
+            this.arrangementInstructionTimer = null;
+        }
+        if (this.arrangementInstructionCollapseTimer) {
+            clearTimeout(this.arrangementInstructionCollapseTimer);
+            this.arrangementInstructionCollapseTimer = null;
+        }
+        if (this.arrangementPointerHandlers) {
+            window.removeEventListener('pointermove', this.arrangementPointerHandlers.move);
+            window.removeEventListener('pointerup', this.arrangementPointerHandlers.end);
+            window.removeEventListener('pointercancel', this.arrangementPointerHandlers.cancel);
+            window.removeEventListener('resize', this.arrangementPointerHandlers.cancel);
+            window.removeEventListener('orientationchange', this.arrangementPointerHandlers.cancel);
+            this.arrangementPointerHandlers = null;
+        }
+        this.clearArrangementMotions();
+        if (this.arrangementState) this.arrangementState.cancelDrag();
+        this.arrangementDragSession = null;
+        document.body.classList.remove('learn-arrangement-is-dragging');
+    }
+
+    prefersReducedArrangementMotion() {
+        return typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    clearArrangementMotions() {
+        this.arrangementMotionVersion += 1;
+        if (this.arrangementDragSession && this.arrangementDragSession.previewFrame) {
+            cancelAnimationFrame(this.arrangementDragSession.previewFrame);
+            this.arrangementDragSession.previewFrame = null;
+        }
+        this.arrangementActiveAnimations.forEach(animation => animation.cancel());
+        this.arrangementActiveAnimations.clear();
+        this.arrangementMotionClones.forEach(clone => clone.remove());
+        this.arrangementMotionClones.clear();
+        if (this.cardContainer) {
+            this.cardContainer.querySelectorAll('.is-motion-target, .is-drag-placeholder, .learn-arrangement-token.is-dragging').forEach(element => {
+                element.classList.remove('is-motion-target', 'is-drag-placeholder', 'is-dragging');
+            });
+        }
+    }
+
+    runArrangementAnimation(element, keyframes, options) {
+        if (!element || this.prefersReducedArrangementMotion() || typeof element.animate !== 'function') {
+            return null;
+        }
+        const animation = element.animate(keyframes, options);
+        this.arrangementActiveAnimations.add(animation);
+        const finalize = () => this.arrangementActiveAnimations.delete(animation);
+        animation.addEventListener('finish', finalize, { once: true });
+        animation.addEventListener('cancel', finalize, { once: true });
+        return animation;
+    }
+
+    captureArrangementTokenRects() {
+        const rects = new Map();
+        if (!this.cardContainer) return rects;
+        this.cardContainer.querySelectorAll('.learn-arrangement-token-item').forEach(item => {
+            const button = item.querySelector('[data-token-id]');
+            if (button) rects.set(button.dataset.tokenId, item.getBoundingClientRect());
+        });
+        return rects;
+    }
+
+    playArrangementFlip(previousRects, excludedTokenId = null) {
+        if (this.prefersReducedArrangementMotion()) return;
+        this.cardContainer.querySelectorAll('.learn-arrangement-token-item').forEach(item => {
+            const button = item.querySelector('[data-token-id]');
+            if (!button || button.dataset.tokenId === excludedTokenId) return;
+            const firstRect = previousRects.get(button.dataset.tokenId);
+            if (!firstRect) return;
+            const lastRect = item.getBoundingClientRect();
+            const translateX = firstRect.left - lastRect.left;
+            const translateY = firstRect.top - lastRect.top;
+            if (Math.abs(translateX) < 0.5 && Math.abs(translateY) < 0.5) return;
+            this.runArrangementAnimation(item, [
+                { transform: `translate3d(${translateX}px, ${translateY}px, 0)` },
+                { transform: 'translate3d(0, 0, 0)' }
+            ], {
+                duration: 260,
+                easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+            });
+        });
+    }
+
+    createArrangementMotionClone(sourceButton) {
+        if (!sourceButton || this.prefersReducedArrangementMotion()) return null;
+        const rect = sourceButton.getBoundingClientRect();
+        const clone = sourceButton.cloneNode(true);
+        clone.classList.add('learn-arrangement-motion-clone');
+        clone.removeAttribute('id');
+        clone.setAttribute('aria-hidden', 'true');
+        clone.tabIndex = -1;
+        clone.style.left = `${rect.left}px`;
+        clone.style.top = `${rect.top}px`;
+        clone.style.width = `${rect.width}px`;
+        clone.style.height = `${rect.height}px`;
+        document.body.appendChild(clone);
+        this.arrangementMotionClones.add(clone);
+        return clone;
+    }
+
+    removeArrangementMotionClone(clone) {
+        if (!clone) return;
+        this.arrangementMotionClones.delete(clone);
+        clone.remove();
+    }
+
+    findArrangementTokenButton(tokenId, location) {
+        return [...this.cardContainer.querySelectorAll(`.learn-arrangement-token--${location}`)]
+            .find(button => button.dataset.tokenId === tokenId) || null;
+    }
+
+    focusArrangementToken(tokenId, location) {
+        requestAnimationFrame(() => {
+            const button = this.findArrangementTokenButton(tokenId, location);
+            if (button) button.focus({ preventScroll: true });
+        });
+    }
+
+    animateArrangementCloneToTarget(clone, target, version, onComplete) {
+        if (!clone || !target || this.prefersReducedArrangementMotion()) {
+            if (target) target.classList.remove('is-motion-target');
+            this.removeArrangementMotionClone(clone);
+            if (onComplete) onComplete();
+            return;
+        }
+        const from = clone.getBoundingClientRect();
+        const to = target.getBoundingClientRect();
+        const scaleX = from.width ? to.width / from.width : 1;
+        const scaleY = from.height ? to.height / from.height : 1;
+        const animation = this.runArrangementAnimation(clone, [
+            { transform: 'translate3d(0, 0, 0) scale(1)' },
+            { transform: `translate3d(${to.left - from.left}px, ${to.top - from.top}px, 0) scale(${scaleX}, ${scaleY})` }
+        ], {
+            duration: 280,
+            easing: 'cubic-bezier(0.2, 0.85, 0.25, 1)'
+        });
+        const complete = () => {
+            if (version !== this.arrangementMotionVersion) return;
+            target.classList.remove('is-motion-target');
+            this.removeArrangementMotionClone(clone);
+            if (onComplete) onComplete();
+        };
+        if (animation) {
+            animation.addEventListener('finish', complete, { once: true });
+            animation.addEventListener('cancel', () => {
+                if (version === this.arrangementMotionVersion) complete();
+            }, { once: true });
+        } else {
+            complete();
+        }
+    }
+
+    setArrangementInstructionVisibility(instruction, isVisible) {
+        const text = 'Chạm ký tự để xếp đáp án. Kéo ký tự trong đáp án để đổi vị trí; dùng Alt + mũi tên trái/phải khi dùng bàn phím.';
+        if (this.arrangementInstructionCollapseTimer) {
+            clearTimeout(this.arrangementInstructionCollapseTimer);
+            this.arrangementInstructionCollapseTimer = null;
+        }
+        if (isVisible) {
+            instruction.textContent = text;
+            requestAnimationFrame(() => instruction.classList.add('is-visible'));
+            return;
+        }
+        instruction.classList.remove('is-visible');
+        if (instruction.textContent) {
+            this.arrangementInstructionCollapseTimer = setTimeout(() => {
+                if (!instruction.classList.contains('is-visible')) instruction.textContent = '';
+                this.arrangementInstructionCollapseTimer = null;
+            }, 240);
+        }
+    }
+
+    clearQuestionAlignmentObserver() {
+        if (this.questionAlignmentObserver) {
+            this.questionAlignmentObserver.disconnect();
+            this.questionAlignmentObserver = null;
+        }
+    }
+
+    syncQuestionAlignment() {
+        const question = this.cardContainer && this.cardContainer.querySelector('.learn-question-text');
+        if (!question) return;
+
+        const updateAlignment = () => {
+            const lineHeight = Number.parseFloat(window.getComputedStyle(question).lineHeight);
+            const isSingleLine = Number.isFinite(lineHeight)
+                && question.getBoundingClientRect().height <= lineHeight * 1.5;
+            question.classList.toggle('learn-question-text--single-line', isSingleLine);
+        };
+
+        requestAnimationFrame(updateAlignment);
+        if (typeof ResizeObserver === 'function') {
+            this.questionAlignmentObserver = new ResizeObserver(updateAlignment);
+            this.questionAlignmentObserver.observe(question);
+        }
+    }
+
+    destroy() {
+        this.clearArrangementLifecycle();
+        this.clearQuestionAlignmentObserver();
+        if (this.feedbackCleanup) this.feedbackCleanup();
+        if (this.autoAdvanceTimeout) {
+            clearTimeout(this.autoAdvanceTimeout);
+            this.autoAdvanceTimeout = null;
+        }
+        if (this.keyboardHandler) document.removeEventListener('keydown', this.keyboardHandler);
+    }
+
+    renderArrangementTokens() {
+        const state = this.arrangementState;
+        if (!state || !this.cardContainer) return;
+
+        const answer = this.cardContainer.querySelector('#learn-arrangement-answer');
+        const bank = this.cardContainer.querySelector('#learn-arrangement-bank');
+        const instruction = this.cardContainer.querySelector('#learn-arrangement-instruction');
+        const submitBtn = this.cardContainer.querySelector('#learn-submit-btn');
+        if (!answer || !bank || !instruction || !submitBtn) return;
+
+        this.setArrangementInstructionVisibility(instruction, state.isInstructionVisible);
+        answer.setAttribute('aria-label', state.selectedTokens.length
+            ? `Đáp án hiện tại: ${state.answer}`
+            : 'Đáp án hiện tại đang trống');
+        answer.innerHTML = this.createArrangementAnswerMarkup(state);
+        bank.innerHTML = state.availableTokens.length
+            ? state.availableTokens.map(token => this.createArrangementTokenMarkup(token, 'bank')).join('')
+            : '<p class="learn-arrangement-empty">Tất cả ký tự đã được chọn.</p>';
+        submitBtn.disabled = state.selectedTokens.length === 0;
+
+        this.bindArrangementTokenControls();
+        if (state.hasUserInteracted) {
+            this.arrangementInstructionsSeen = true;
+            if (this.arrangementInstructionTimer) {
+                clearTimeout(this.arrangementInstructionTimer);
+                this.arrangementInstructionTimer = null;
             }
+        }
+    }
+
+    createArrangementAnswerMarkup(state) {
+        return state.selectedTokens.map(token => this.createArrangementTokenMarkup(token, 'answer')).join('')
+            || '<p class="learn-arrangement-empty">Chọn các ký tự theo đúng thứ tự.</p>';
+    }
+
+    createArrangementTokenMarkup(token, location) {
+        const value = this.escapeHTML(token.value);
+        const isAnswerToken = location === 'answer';
+        const label = isAnswerToken
+            ? `Ký tự ${token.value} đã chọn. Nhấn để trả về ngân hàng ký tự. Dùng Alt cộng mũi tên trái hoặc phải để đổi vị trí.`
+            : `Thêm ký tự ${token.value} vào đáp án`;
+        return `
+            <span class="learn-arrangement-token-item" role="listitem">
+                <button class="learn-arrangement-token learn-arrangement-token--${location}" type="button"
+                    data-token-id="${token.id}" aria-label="${this.escapeHTML(label)}" draggable="false">
+                    <span aria-hidden="true">${value}</span>
+                </button>
+            </span>`;
+    }
+
+    bindArrangementTokenControls() {
+        const state = this.arrangementState;
+        if (!state) return;
+
+        this.cardContainer.querySelectorAll('.learn-arrangement-token--bank').forEach(button => {
+            button.onclick = () => {
+                const token = state.getToken(button.dataset.tokenId);
+                if (this.transferArrangementToken(button, 'answer')) {
+                    this.announceArrangement(`Đã thêm ký tự ${token.value}. Đáp án hiện tại: ${state.answer || 'trống'}.`);
+                }
+            };
         });
 
-        // Standard Japanese characters as safety padding
-        const safetyPadding = "あいうえおかきくけこさしすせそたちつてとなiぬねのはひふへほまみむめもやゆよらりるれろわをん上げ下中人代以休伝使例入内出則反口営報外察席常急意打料日本業機々".split('');
-
-        // Remove duplicates from distractors and shuffle
-        let distractors = [...new Set(distractorPool)];
-        this.shuffleArray(distractors);
-
-        // Assemble grid characters (guaranteeing correct chars are included)
-        let padList = [...correctChars];
-
-        // Add unique distractors
-        for (let char of distractors) {
-            if (padList.length >= 45) break;
-            if (!padList.includes(char)) {
-                padList.push(char);
-            }
-        }
-
-        // Pad with safety characters if still not 45
-        for (let char of safetyPadding) {
-            if (padList.length >= 45) break;
-            if (!padList.includes(char)) {
-                padList.push(char);
-            }
-        }
-
-        // Shuffle the final list so the correct chars are distributed
-        this.shuffleArray(padList);
-        return padList;
+        this.cardContainer.querySelectorAll('.learn-arrangement-token--answer').forEach(button => {
+            button.onclick = () => {
+                if (Date.now() < this.arrangementSuppressClickUntil) return;
+                const token = state.getToken(button.dataset.tokenId);
+                if (this.transferArrangementToken(button, 'bank')) {
+                    this.announceArrangement(`Đã trả ký tự ${token.value} về ngân hàng. Đáp án hiện tại: ${state.answer || 'trống'}.`);
+                }
+            };
+            button.onpointerdown = event => this.handleArrangementPointerDown(event, button.dataset.tokenId);
+            button.onkeydown = event => this.handleArrangementKeyboardReorder(event, button.dataset.tokenId);
+        });
     }
 
-    // Reveal Hint: appends the first character of the correct answer to the input
-    revealHint(inputElement) {
+    handleArrangementKeyboardReorder(event, tokenId) {
+        if (!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        const state = this.arrangementState;
+        const fromIndex = state.selectedTokens.findIndex(token => token.id === tokenId);
+        const toIndex = event.key === 'ArrowLeft' ? fromIndex - 1 : fromIndex + 1;
+        if (fromIndex < 0 || toIndex < 0 || toIndex >= state.selectedTokens.length) return;
+        event.preventDefault();
+        this.clearArrangementMotions();
+        const previousRects = this.captureArrangementTokenRects();
+        state.move(tokenId, toIndex);
+        this.announceArrangement(`Đã chuyển ký tự ${state.getToken(tokenId).value} tới vị trí ${toIndex + 1}. Đáp án hiện tại: ${state.answer}.`);
+        this.renderArrangementTokens();
+        this.playArrangementFlip(previousRects);
+        this.focusArrangementToken(tokenId, 'answer');
+    }
+
+    transferArrangementToken(sourceButton, destination) {
+        const state = this.arrangementState;
+        if (!state || !sourceButton) return false;
+        this.clearArrangementMotions();
+        const version = this.arrangementMotionVersion;
+        const tokenId = sourceButton.dataset.tokenId;
+        const previousRects = this.captureArrangementTokenRects();
+        const clone = this.createArrangementMotionClone(sourceButton);
+        const changed = destination === 'answer'
+            ? state.select(tokenId)
+            : state.returnToBank(tokenId);
+        if (!changed) {
+            this.removeArrangementMotionClone(clone);
+            return false;
+        }
+        this.renderArrangementTokens();
+        this.playArrangementFlip(previousRects, tokenId);
+        const target = this.findArrangementTokenButton(tokenId, destination);
+        if (target && clone) target.classList.add('is-motion-target');
+        this.animateArrangementCloneToTarget(clone, target, version);
+        this.focusArrangementToken(tokenId, destination);
+        return true;
+    }
+
+    handleArrangementPointerDown(event, tokenId) {
+        if (event.button !== undefined && event.button !== 0) return;
+        const state = this.arrangementState;
+        if (!state || this.arrangementPointerHandlers) return;
+
+        const sourceButton = event.currentTarget;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const pointerId = event.pointerId;
+        let hasDragged = false;
+        const cleanup = () => {
+            if (!this.arrangementPointerHandlers) return;
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', end);
+            window.removeEventListener('pointercancel', cancel);
+            window.removeEventListener('resize', cancel);
+            this.arrangementPointerHandlers = null;
+            document.body.classList.remove('learn-arrangement-is-dragging');
+            if (sourceButton.hasPointerCapture && sourceButton.hasPointerCapture(pointerId)) {
+                sourceButton.releasePointerCapture(pointerId);
+            }
+        };
+        const move = moveEvent => {
+            if (moveEvent.pointerId !== pointerId) return;
+            const distance = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
+            if (!hasDragged && distance < 8) return;
+            if (!hasDragged) {
+                hasDragged = this.startArrangementDrag(sourceButton, tokenId, pointerId, startX, startY);
+                if (!hasDragged) return;
+                document.body.classList.add('learn-arrangement-is-dragging');
+            }
+            moveEvent.preventDefault();
+            this.queueArrangementDragPreview(moveEvent.clientX, moveEvent.clientY);
+            const dropIndex = this.getArrangementDropIndex(moveEvent.clientX, moveEvent.clientY, tokenId);
+            if (dropIndex !== state.currentDropIndex) {
+                state.setDropIndex(dropIndex);
+                this.moveArrangementDragPlaceholder(dropIndex);
+            }
+        };
+        const end = endEvent => {
+            if (endEvent.pointerId !== pointerId) return;
+            if (hasDragged) {
+                this.finishArrangementDrag();
+                this.arrangementSuppressClickUntil = Date.now() + 250;
+                this.announceArrangement(`Đã đổi vị trí ký tự. Đáp án hiện tại: ${state.answer}.`);
+                cleanup();
+            } else {
+                cleanup();
+            }
+        };
+        const cancel = cancelEvent => {
+            if (cancelEvent && cancelEvent.pointerId !== undefined && cancelEvent.pointerId !== pointerId) return;
+            if (hasDragged) this.cancelArrangementDrag();
+            cleanup();
+        };
+
+        if (sourceButton.setPointerCapture) {
+            try {
+                sourceButton.setPointerCapture(pointerId);
+            } catch (error) {
+                // Browsers that do not retain a capture still use the window listeners.
+            }
+        }
+        this.arrangementPointerHandlers = { move, end, cancel };
+        window.addEventListener('pointermove', move, { passive: false });
+        window.addEventListener('pointerup', end);
+        window.addEventListener('pointercancel', cancel);
+        window.addEventListener('resize', cancel);
+        window.addEventListener('orientationchange', cancel);
+    }
+
+    startArrangementDrag(sourceButton, tokenId, pointerId, startX, startY) {
+        const state = this.arrangementState;
+        if (!state || !state.startDrag(tokenId)) return false;
+        this.clearArrangementMotions();
+        // clearArrangementMotions increments the version but does not alter state.
+        const item = sourceButton.closest('.learn-arrangement-token-item');
+        const rect = sourceButton.getBoundingClientRect();
+        const clone = this.createArrangementMotionClone(sourceButton);
+        this.arrangementDragSession = {
+            tokenId,
+            pointerId,
+            sourceButton,
+            item,
+            clone,
+            originalIndex: state.selectedTokens.findIndex(token => token.id === tokenId),
+            pointerOffsetX: startX - rect.left,
+            pointerOffsetY: startY - rect.top,
+            previewX: rect.left,
+            previewY: rect.top,
+            previewFrame: null,
+            version: this.arrangementMotionVersion
+        };
+        if (item) item.classList.add('is-drag-placeholder');
+        sourceButton.classList.add('is-dragging');
+        return true;
+    }
+
+    queueArrangementDragPreview(clientX, clientY) {
+        const session = this.arrangementDragSession;
+        if (!session || !session.clone) return;
+        session.previewX = clientX - session.pointerOffsetX;
+        session.previewY = clientY - session.pointerOffsetY;
+        if (session.previewFrame) return;
+        session.previewFrame = requestAnimationFrame(() => {
+            session.previewFrame = null;
+            if (!session.clone || !session.clone.isConnected) return;
+            const initialRect = session.clone.getBoundingClientRect();
+            const baseLeft = Number.parseFloat(session.clone.style.left) || initialRect.left;
+            const baseTop = Number.parseFloat(session.clone.style.top) || initialRect.top;
+            session.clone.style.transform = `translate3d(${session.previewX - baseLeft}px, ${session.previewY - baseTop}px, 0) scale(1.06)`;
+        });
+    }
+
+    moveArrangementDragPlaceholder(dropIndex) {
+        const session = this.arrangementDragSession;
+        const answer = this.cardContainer && this.cardContainer.querySelector('#learn-arrangement-answer');
+        if (!session || !session.item || !answer) return;
+        const previousRects = this.captureArrangementTokenRects();
+        const otherItems = [...answer.querySelectorAll('.learn-arrangement-token-item')]
+            .filter(item => item !== session.item);
+        answer.insertBefore(session.item, otherItems[dropIndex] || null);
+        this.playArrangementFlip(previousRects, session.tokenId);
+    }
+
+    settleArrangementDragClone(session, target) {
+        if (!session || !session.clone) return;
+        if (session.previewFrame) cancelAnimationFrame(session.previewFrame);
+        const clone = session.clone;
+        const currentRect = clone.getBoundingClientRect();
+        clone.style.transform = 'none';
+        clone.style.left = `${currentRect.left}px`;
+        clone.style.top = `${currentRect.top}px`;
+        const version = session.version;
+        if (target) target.classList.add('is-motion-target');
+        this.animateArrangementCloneToTarget(clone, target, version);
+    }
+
+    finishArrangementDrag() {
+        const state = this.arrangementState;
+        const session = this.arrangementDragSession;
+        if (!state || !session) return;
+        state.finishDrag();
+        this.arrangementDragSession = null;
+        this.renderArrangementTokens();
+        const target = this.findArrangementTokenButton(session.tokenId, 'answer');
+        this.settleArrangementDragClone(session, target);
+    }
+
+    cancelArrangementDrag() {
+        const state = this.arrangementState;
+        const session = this.arrangementDragSession;
+        if (!state || !session) return;
+        const previousRects = this.captureArrangementTokenRects();
+        state.cancelDrag();
+        this.arrangementDragSession = null;
+        this.renderArrangementTokens();
+        this.playArrangementFlip(previousRects, session.tokenId);
+        const target = this.findArrangementTokenButton(session.tokenId, 'answer');
+        this.settleArrangementDragClone(session, target);
+        this.announceArrangement('Đã hủy kéo. Thứ tự đáp án được giữ nguyên.');
+    }
+
+    getArrangementDropIndex(clientX, clientY, draggedTokenId) {
+        const buttons = [...this.cardContainer.querySelectorAll('.learn-arrangement-token--answer')]
+            .filter(button => button.dataset.tokenId !== draggedTokenId);
+        for (let index = 0; index < buttons.length; index += 1) {
+            const rect = buttons[index].getBoundingClientRect();
+            const isAboveMiddle = clientY < rect.top + (rect.height / 2);
+            const isBeforeOnSameRow = clientY <= rect.bottom && clientX < rect.left + (rect.width / 2);
+            if (isAboveMiddle || isBeforeOnSameRow) return index;
+        }
+        return buttons.length;
+    }
+
+    announceArrangement(message) {
+        const liveRegion = this.cardContainer.querySelector('#learn-arrangement-live');
+        if (liveRegion) liveRegion.textContent = message;
+    }
+
+    revealArrangementHint() {
+        const state = this.arrangementState;
+        if (!state) return;
         if (this.hintUsed) {
-            window.showToast("Gợi ý đã được hiển thị!", "warning");
+            window.showToast('Gợi ý đã được hiển thị!', 'warning');
             return;
         }
         this.hintUsed = true;
-
-        const correctTerm = this.currentCard.term;
-        if (correctTerm.length > 0) {
-            const firstChar = correctTerm.charAt(0);
-
-            // Append or prepend first char as a prompt
-            if (!inputElement.value.startsWith(firstChar)) {
-                inputElement.value = firstChar + inputElement.value;
-            }
-            inputElement.dispatchEvent(new Event('input'));
-            inputElement.focus();
-            window.showToast(`Gợi ý: Từ bắt đầu bằng kí tự "${firstChar}"`, "info");
+        const firstToken = state.originalTokens[0];
+        if (!firstToken) return;
+        if (state.availableTokens.some(token => token.id === firstToken.id)) {
+            state.select(firstToken.id, 0);
+        } else {
+            state.move(firstToken.id, 0);
         }
+        this.announceArrangement(`Gợi ý: đáp án bắt đầu bằng ký tự ${firstToken.value}.`);
+        this.renderArrangementTokens();
+        window.showToast(`Gợi ý: Từ bắt đầu bằng kí tự "${firstToken.value}"`, 'info');
     }
 
     // Handle Write answer submission
@@ -560,32 +1137,29 @@ class LearnMode {
         const correctTerm = this.currentCard.term;
         const isCorrect = userText.trim().toLowerCase() === correctTerm.trim().toLowerCase();
 
-        const input = document.getElementById('learn-write-input');
         const submitBtn = document.getElementById('learn-submit-btn');
 
         if (isCorrect) {
+            if (this.arrangementState) this.arrangementState.setAnswerStatus('correct');
             // Play Correct Audio-Visual Feedbacks
             this.playAudioFeedback('correct');
             this.cardContainer.classList.add('correct-feedback');
 
-            // Increment real-time progress state
             this.previousStreak = this.streak;
             this.streak++;
-            this.progressCounter = Math.min(this.cards.length, this.progressCounter + 1);
-            this.updateProgressBar();
-
             this.currentCard.level = 2; // Mastered!
             this.currentCard.consecutiveErrors = 0; // Reset errors
+            this.updateProgressBar();
 
             // Remove from missed lists if it was answered correctly in Write mode
             this.missedCards = this.missedCards.filter(c => c.id !== this.currentCard.id);
 
-            // Style glowing green success on input
-            input.style.borderColor = 'var(--learn-success)';
-            input.style.boxShadow = '0 0 12px var(--learn-success-glow)';
-            submitBtn.style.backgroundColor = 'var(--learn-success)';
-            submitBtn.style.color = '#0b0a26';
-            submitBtn.textContent = "Chính xác!";
+            // Keep the existing transient success state without rebuilding the question.
+            if (submitBtn) {
+                submitBtn.style.backgroundColor = 'var(--learn-success)';
+                submitBtn.style.color = '#0b0a26';
+                submitBtn.textContent = "Chính xác!";
+            }
 
             window.showToast("Tuyệt vời! Bạn đã viết đúng.", "success");
 
@@ -597,15 +1171,13 @@ class LearnMode {
                 this.renderCorrectFeedbackView(); // TRANSITION TO HIGH-FIDELITY FEEDBACK SCREEN
             }, 700);
         } else {
+            if (this.arrangementState) this.arrangementState.setAnswerStatus('incorrect');
             // Play Incorrect Audio-Visual Feedbacks
             this.playAudioFeedback('incorrect');
             this.cardContainer.classList.add('wrong-feedback');
 
-            // Decrement real-time progress state
             this.previousStreak = this.streak;
             this.streak = 0;
-            this.progressCounter = Math.max(0, this.progressCounter - 1);
-            this.updateProgressBar();
 
             // Track consecutive errors
             this.currentCard.consecutiveErrors = (this.currentCard.consecutiveErrors || 0) + 1;
@@ -619,6 +1191,7 @@ class LearnMode {
 
     // --- LOGIC KHI TRẢ LỜI SAI HOẶC BẤM KHÔNG BIẾT ---
     handleIncorrectAnswer(userEnteredText) {
+        if (this.arrangementState) this.arrangementState.setAnswerStatus('incorrect');
         // Play error warning if clicked "Bạn không biết?" directly without passing through submitBtn flow
         if (userEnteredText === "") {
             this.playAudioFeedback('incorrect');
@@ -626,8 +1199,6 @@ class LearnMode {
 
             this.previousStreak = this.streak;
             this.streak = 0;
-            this.progressCounter = Math.max(0, this.progressCounter - 1);
-            this.updateProgressBar();
 
             this.currentCard.consecutiveErrors = (this.currentCard.consecutiveErrors || 0) + 1;
 
@@ -644,14 +1215,16 @@ class LearnMode {
     executeIncorrectFlow(userEnteredText) {
         this.isLocked = true;
         this.currentCard.level = 0; // Demote level to 0
+        this.updateProgressBar();
 
         // Push card to review list for the current batch
         if (!this.wrongList.some(c => c.id === this.currentCard.id)) {
             this.wrongList.push(this.currentCard);
         }
 
-        // Push card to Spaced Repetition missed list if not already there
-        if (!this.missedCards.some(c => c.id === this.currentCard.id)) {
+        // Spaced repetition is part of mixed mode only. Single modes re-queue
+        // incorrect cards through wrongList after the linear pass ends.
+        if (this.isMixedQuestionMode() && !this.missedCards.some(c => c.id === this.currentCard.id)) {
             this.missedCards.push(this.currentCard);
         }
 
@@ -663,6 +1236,7 @@ class LearnMode {
 
     renderCorrectFeedbackView() {
         this.isInFeedbackState = true;
+        this.clearQuestionAlignmentObserver();
         const question = this.currentCard.definition;
         const correctTerm = this.currentCard.term;
 
@@ -694,11 +1268,13 @@ class LearnMode {
             <div class="learn-auto-advance-bar"></div>
         `;
 
+        this.syncQuestionAlignment();
         this.setupFeedbackNavigation();
     }
 
     renderIncorrectFeedbackView(userEnteredText) {
         this.isInFeedbackState = true;
+        this.clearQuestionAlignmentObserver();
         const question = this.currentCard.definition;
         const correctTerm = this.currentCard.term;
         const displayWrong = userEnteredText || "Bạn đã bấm 'Bạn không biết?'";
@@ -765,6 +1341,7 @@ class LearnMode {
             };
         }
 
+        this.syncQuestionAlignment();
         this.setupFeedbackNavigation();
     }
 
@@ -844,14 +1421,15 @@ class LearnMode {
             this.feedbackCleanup();
         }
 
-        // Restore streak and score
+        // Restore the streak. Progress is derived from each card's final state.
         this.streak = this.previousStreak + 1;
-        this.progressCounter = Math.min(this.cards.length, this.progressCounter + 2); // Net add +1 (offsetted -1 from failure)
-        this.updateProgressBar();
 
         // Overwrite Level
         const prevLevel = this.currentCard.level;
-        this.currentCard.level = Math.min(2, prevLevel + 1);
+        this.currentCard.level = this.isMixedQuestionMode()
+            ? Math.min(2, prevLevel + 1)
+            : 2;
+        this.updateProgressBar();
 
         // Reset errors
         this.currentCard.consecutiveErrors = 0;
@@ -893,6 +1471,7 @@ class LearnMode {
         // Bypass and virtualize as mastered to avoid future frustration
         this.currentCard.level = 2;
         this.currentCard.consecutiveErrors = 0;
+        this.updateProgressBar();
 
         // Sync with database
         this.syncProgressToDatabase(cardId, 1);
@@ -925,6 +1504,7 @@ class LearnMode {
 
     showOverallVictoryScreen() {
         this.isLocked = true;
+        this.updateProgressBar();
         this.cardContainer.innerHTML = `
             <div class="learn-correction-panel" style="text-align: center; align-items: center; justify-content: center; min-height: 400px;">
                 <div style="font-size: 80px; margin-bottom: 20px; animation: victoryBounce 1s infinite alternate;">🎉</div>
@@ -932,11 +1512,11 @@ class LearnMode {
                 <p style="color: var(--learn-text-secondary); font-size: 18px; margin: 0 0 30px 0; max-width: 500px;">
                     Bạn đã học thuộc và hoàn thành 100% tất cả các từ trong bộ thẻ <strong>"${this.deckTitle}"</strong> này!
                 </p>
-                <div style="display: flex; gap: 15px; flex-wrap: wrap;">
-                    <button class="learn-continue-btn" id="learn-reset-study-btn" style="background-color: var(--learn-border); color: #ffffff; padding: 16px 30px;">
+                <div class="learn-victory-actions">
+                    <button class="learn-continue-btn learn-victory-action learn-victory-action--secondary" id="learn-reset-study-btn" type="button">
                         <i class="fa-solid fa-rotate-right"></i> Học lại từ đầu
                     </button>
-                    <button class="learn-continue-btn" id="learn-back-sets-btn" style="padding: 16px 30px;">
+                    <button class="learn-continue-btn learn-victory-action" id="learn-back-sets-btn" type="button">
                         <i class="fa-solid fa-book"></i> Danh sách bộ thẻ
                     </button>
                 </div>
@@ -983,6 +1563,7 @@ class LearnMode {
     // --- PROGRESS BAR RENDER SYSTEM ---
     updateProgressBar() {
         const total = this.cards.length;
+        this.syncProgressCounter();
 
         // Render segment bar capsules based on the real-time progressCounter
         const numSegments = 6;
@@ -1267,23 +1848,52 @@ class LearnMode {
 document.addEventListener("DOMContentLoaded", () => {
     const tabFlashcard = document.getElementById('tab-flashcard');
     const tabLearn = document.getElementById('tab-learn');
+    const tabListening = document.getElementById('tab-listening');
 
     // Sử dụng tham chiếu an toàn từ window.fcComponents
     const learnWrapper = window.fcComponents?.learnWrapper || document.getElementById('learn-wrapper');
+    const listeningWrapper = document.getElementById('listening-wrapper');
     const fcHeader = window.fcComponents?.header || document.querySelector('#flashcard-wrapper .qz-header');
     const fcStats = window.fcComponents?.stats || document.querySelector('#flashcard-wrapper .qz-stats');
     const fcScene = window.fcComponents?.scene || document.querySelector('#flashcard-wrapper .fc-scene');
     const fcControls = window.fcComponents?.controls || document.querySelector('#flashcard-wrapper .qz-controls');
 
     let learnInstance = null;
+    let listeningInstance = null;
+
+    function destroyListening() {
+        if (listeningInstance && typeof listeningInstance.destroy === 'function') {
+            listeningInstance.destroy();
+        }
+        listeningInstance = null;
+        if (listeningWrapper) listeningWrapper.remove();
+    }
+
+    function destroyLearning() {
+        if (learnInstance && typeof learnInstance.destroy === 'function') {
+            learnInstance.destroy();
+        }
+        learnInstance = null;
+    }
+
+    function setActiveTab(activeTab) {
+        [tabFlashcard, tabLearn, tabListening].forEach(tab => {
+            if (tab) {
+                const isActive = tab === activeTab;
+                tab.classList.toggle('active', isActive);
+                tab.setAttribute('aria-pressed', String(isActive));
+            }
+        });
+    }
 
     function switchTab(mode) {
         const wrapper = document.getElementById('flashcard-wrapper') || window.fcComponents?.wrapper;
         if (!wrapper) return;
 
         if (mode === 'flashcard') {
-            tabFlashcard.classList.add('active');
-            tabLearn.classList.remove('active');
+            setActiveTab(tabFlashcard);
+            destroyListening();
+            destroyLearning();
 
             // Gỡ bỏ hoàn toàn (Unmount) chế độ Học thông minh ra khỏi cây DOM
             if (learnWrapper) {
@@ -1311,8 +1921,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 }, 2000);
             }
 
-            // Remove dark theme body class
+            // Remove the smart-learning layout state from both scrolling roots.
             document.body.classList.remove('learn-active-page');
+            document.documentElement.classList.remove('learn-active-page');
+            document.body.classList.remove('listening-active-page');
+            document.documentElement.classList.remove('listening-active-page');
 
             // Sync counts on flashcard stats view
             if (window.currentVocabList) {
@@ -1324,16 +1937,16 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         } else if (mode === 'learn') {
+            destroyListening();
+            destroyLearning();
             const cardsLength = window.currentVocabList ? window.currentVocabList.length : 0;
             if (cardsLength < 4) {
                 window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
-                if (tabFlashcard) tabFlashcard.classList.add('active');
-                if (tabLearn) tabLearn.classList.remove('active');
+                setActiveTab(tabFlashcard);
                 return;
             }
 
-            tabLearn.classList.add('active');
-            tabFlashcard.classList.remove('active');
+            setActiveTab(tabLearn);
 
             // Gỡ bỏ hoàn toàn (Unmount) chế độ Thẻ ghi nhớ ra khỏi cây DOM
             if (fcHeader) fcHeader.remove();
@@ -1348,8 +1961,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (learnWrapper) learnWrapper.style.display = 'flex';
 
-            // Set dark theme body class
+            // Mark both scrolling roots so mobile CSS can allow Smart Learn to grow
+            // beyond the viewport without changing the fixed Flashcard layout.
             document.body.classList.add('learn-active-page');
+            document.documentElement.classList.add('learn-active-page');
+            document.body.classList.remove('listening-active-page');
+            document.documentElement.classList.remove('listening-active-page');
 
             // Launch LearnMode instance
             if (window.currentVocabList && window.currentVocabList.length > 0) {
@@ -1364,12 +1981,30 @@ document.addEventListener("DOMContentLoaded", () => {
                     learnCard.innerHTML = `<p style="color: var(--learn-text-secondary); text-align: center;">Chưa tải được dữ liệu bộ thẻ. Vui lòng bấm vào danh sách bộ thẻ bên dưới để tải lại.</p>`;
                 }
             }
+        } else if (mode === 'listening') {
+            const cards = window.currentVocabList || [];
+            setActiveTab(tabListening);
+            destroyLearning();
+            if (fcHeader) fcHeader.remove();
+            if (fcStats) fcStats.remove();
+            if (fcScene) fcScene.remove();
+            if (fcControls) fcControls.remove();
+            if (learnWrapper) learnWrapper.remove();
+            destroyListening();
+            if (listeningWrapper && !listeningWrapper.isConnected) wrapper.appendChild(listeningWrapper);
+            if (listeningWrapper) listeningWrapper.hidden = false;
+            document.body.classList.remove('learn-active-page');
+            document.documentElement.classList.remove('learn-active-page');
+            document.body.classList.add('listening-active-page');
+            document.documentElement.classList.add('listening-active-page');
+            listeningInstance = new window.ListeningMode(cards, window.currentSetId, () => switchTab('flashcard'));
         }
     }
 
     if (tabFlashcard && tabLearn) {
         tabFlashcard.onclick = () => switchTab('flashcard');
         tabLearn.onclick = () => switchTab('learn');
+        if (tabListening) tabListening.onclick = () => switchTab('listening');
     }
 
     // Expose hook to initialize Learn Mode when a deck is loaded/reloaded
@@ -1380,8 +2015,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
                 switchTab('flashcard');
             } else {
+                destroyLearning();
                 learnInstance = new LearnMode(vocabList, setId, deckTitle);
             }
+        } else if (tabListening && tabListening.classList.contains('active')) {
+            switchTab('listening');
         } else {
             // Auto switch back to default flashcard tab when a completely new deck is loaded
             switchTab('flashcard');

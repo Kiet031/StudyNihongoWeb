@@ -8,12 +8,20 @@
         {
             "src": "public/**/*",
             "use": "@vercel/static"
+        },
+        {
+            "src": "sounds/**/*",
+            "use": "@vercel/static"
         }
     ],
     "routes": [
         {
             "src": "/api/(.*)",
             "dest": "server.js"
+        },
+        {
+            "src": "/sounds/(.*)",
+            "dest": "sounds/$1"
         },
         {
             "src": "/(.*)",

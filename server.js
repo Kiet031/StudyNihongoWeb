@@ -14,6 +14,8 @@ app.use(express.urlencoded({ limit: '4.5mb', extended: true }));
 
 // Phục vụ trực tiếp giao diện từ thư mục public
 app.use(express.static('public'));
+// Hiệu ứng âm thanh học tập được lưu ngoài public, chỉ công khai tại /sounds.
+app.use('/sounds', express.static('sounds'));
 
 // API để Frontend lấy các cấu hình an toàn
 app.get('/api/config', (req, res) => {
