@@ -4,6 +4,7 @@ node_modules/
 # Bí mật và cấu hình môi trường (TUYỆT ĐỐI KHÔNG ĐẨY LÊN GITHUB)
 .env
 credentials.json
+check-model.js
 
 # Chỉ mục cục bộ của CodeGraph (SQLite DB)
 .codegraph/
