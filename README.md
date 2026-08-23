@@ -1,6 +1,6 @@
 # Nihongo Web — Nền tảng học tiếng Nhật tích hợp AI
 
-Nihongo Web là ứng dụng web học tiếng Nhật toàn diện dành cho người học Việt Nam. Dự án kết hợp từ điển Nhật–Việt, trợ lý AI, dịch thuật, flashcard, luyện tập, trò chơi và đọc báo tiếng Nhật trong cùng một giao diện. Hệ thống cũng cung cấp trang quản trị để quản lý người dùng, học phần, kho từ vựng và các nội dung do cộng đồng hoặc AI đề xuất.
+Nihongo Web là ứng dụng web học tiếng Nhật toàn diện dành cho người học Việt Nam. Dự án kết hợp từ điển Nhật–Việt, trợ lý AI, dịch thuật, flashcard (thẻ 3D, học thông minh, luyện nghe), luyện tập, trò chơi ghép thẻ và đọc báo tiếng Nhật trong cùng một giao diện. Hệ thống cũng cung cấp trang quản trị để quản lý người dùng, học phần, kho từ vựng và các nội dung do cộng đồng hoặc AI đề xuất.
 
 > Dự án được xây dựng theo mô hình full-stack JavaScript: giao diện HTML/CSS/JavaScript thuần, máy chủ Node.js/Express và cơ sở dữ liệu MySQL/TiDB.
 
@@ -13,6 +13,7 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 ## Nội dung
 
 - [Tính năng chính](#tính-năng-chính)
+- [Giao diện dùng chung](#giao-diện-dùng-chung)
 - [Công nghệ sử dụng](#công-nghệ-sử-dụng)
 - [Kiến trúc hệ thống](#kiến-trúc-hệ-thống)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
@@ -31,17 +32,18 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 
 - Tìm từ theo chữ Nhật, cách đọc, mã từ vựng hoặc nội dung gần đúng.
 - Gợi ý từ khóa theo thời gian thực từ kho dữ liệu SQL.
-- Hiển thị cách đọc, loại từ và nghĩa tiếng Việt.
+- Hiển thị chữ Nhật, cách đọc (furigana), loại từ và nghĩa tiếng Việt.
 - Tự động bổ sung nghĩa tiếng Việt khi bản ghi mới chỉ có nghĩa tiếng Anh.
 - Nếu từ chưa có trong cơ sở dữ liệu, hệ thống dùng Gemini để dịch Nhật–Việt hoặc Việt–Nhật.
-- Lưu lịch sử và số lần tra cứu đối với người dùng đã đăng nhập; khách vẫn có lịch sử cục bộ trên trình duyệt.
+- Lưu lịch sử và số lần tra cứu đối với người dùng đã đăng nhập; khách vẫn có lịch sử cục bộ trên trình duyệt. Trang lịch sử hỗ trợ xem đầy đủ, xóa từng mục và xóa tất cả.
 - Cho phép bình luận về từ vựng và gửi đề xuất nghĩa mới để quản trị viên xét duyệt.
-- Hỗ trợ phát âm tiếng Nhật bằng Web Speech API của trình duyệt.
+- Phát âm tiếng Nhật và tiếng Việt bằng Web Speech API; nút nghe ẩn tự động nếu trình duyệt không có giọng tương ứng.
 
 ### AI Sensei và dịch thuật
 
-- Trò chuyện với trợ lý AI chuyên hỗ trợ học tiếng Nhật.
-- Dịch hai chiều giữa tiếng Nhật, tiếng Việt và tiếng Anh.
+- Trò chuyện với trợ lý AI chuyên hỗ trợ học tiếng Nhật; giao diện yêu cầu đăng nhập; câu trả lời được render Markdown (tiêu đề, danh sách, đoạn mã).
+- Dịch hai chiều giữa tiếng Nhật, tiếng Việt và tiếng Anh; đảo chiều ngôn ngữ một nút; giới hạn khoảng 2000 ký tự mỗi lần dịch.
+- Nghe phát âm khung nguồn và khung đích khi giọng TTS tương ứng khả dụng.
 - Ưu tiên trả kết quả từ cơ sở dữ liệu khi dịch một từ đơn để giảm số lần gọi AI.
 - Dùng Gemini cho câu, đoạn văn hoặc từ chưa có trong kho dữ liệu.
 - Luân phiên tối đa 5 API key dịch thuật và tự động dùng key chính khi key phụ chưa được cấu hình.
@@ -50,45 +52,75 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 ### Flashcard và quản lý học phần
 
 - Tạo, xem, sửa, sao chép và xóa bộ thẻ cá nhân.
-- Tạo thẻ thủ công hoặc nhập hàng loạt từ `.txt`, `.csv`, `.xls`, `.xlsx`.
-- Hỗ trợ gộp nhiều tệp thành một học phần hoặc tách thành nhiều học phần.
-- Sắp xếp lại thứ tự thẻ, đổi mặt thuật ngữ/định nghĩa và chỉnh sửa nội dung HTML của thẻ.
-- Học bằng flashcard 3D hoặc chế độ học thông minh.
-- Đánh dấu thẻ là đã thuộc, đang học hoặc gắn sao; lọc thẻ theo từng trạng thái.
-- Lưu tiến độ, vị trí thẻ đang học và cho phép đặt lại tiến độ của cả bộ thẻ.
-- Tổ chức các bộ thẻ vào thư mục cá nhân.
-- Gửi báo cáo lỗi kèm ảnh chụp màn hình qua email.
+- Tìm kiếm bộ thẻ theo tiêu đề; sắp xếp theo mới nhất, cũ nhất hoặc tên A–Z / Z–A.
+- Tạo thẻ thủ công, dán nhanh văn bản phân tách bằng Tab/dấu phẩy, hoặc nhập hàng loạt từ `.txt`, `.csv`, `.xls`, `.xlsx`.
+- Kéo-thả nhiều tệp, nhận diện tiêu đề cột, gộp thành một học phần hoặc tách thành nhiều học phần; xem trước mặt trước/sau trước khi lưu.
+- Sắp xếp lại thứ tự thẻ (SortableJS), đổi mặt thuật ngữ/định nghĩa và chỉnh sửa nội dung HTML của thẻ; có thể nhập thêm Excel khi đang sửa.
+- Trên điện thoại, thao tác bộ thẻ (xem, sửa, xóa) mở bằng bottom sheet.
+- Tổ chức các bộ thẻ vào thư mục cá nhân; tạo thư mục từ sidebar; thêm/gỡ học phần khỏi thư mục.
+- Gửi báo cáo lỗi kèm ảnh chụp màn hình (html2canvas) qua email.
+
+#### Chế độ Thẻ ghi nhớ (flashcard 3D)
+
+- Lật thẻ bằng chuột, chạm hoặc phím cách; vuốt/phím mũi tên để đánh dấu chưa thuộc hoặc đã thuộc.
+- Phát âm mặt tiếng Nhật, gắn sao, hoàn tác thẻ trước (Backspace).
+- Lọc thẻ theo tất cả / đang học / đã biết / đã gắn sao.
+- Theo dõi tiến độ với bộ đếm đang học / đã biết; lưu vị trí thẻ và cho phép đặt lại tiến độ cả bộ.
+
+#### Chế độ Học thông minh
+
+- Ôn theo lô nhỏ (mặc định 7 thẻ), có chuỗi đúng liên tiếp và thanh tiến trình phân đoạn.
+- Chọn dạng câu hỏi: trắc nghiệm, tự luận hoặc trộn lẫn; ghi nhớ lựa chọn trên trình duyệt.
+- Đổi thứ tự học tuần tự hoặc xáo trộn trong phiên.
+- Câu tự luận tiếng Nhật dùng **sắp xếp ký tự**: kéo-thả grapheme vào ô đáp án, có ký tự nhiễu lấy từ các thẻ khác, gợi ý và thông báo hỗ trợ trình đọc màn hình.
+- Lặp lại thẻ sai theo khoảng cách (spaced repetition) trong phiên; đồng bộ trạng thái đã thuộc với máy chủ.
+
+#### Chế độ Luyện nghe
+
+- Chỉ dùng TTS lúc chạy, không lưu file âm thanh hay trường audio trên database.
+- Hai dạng câu: nghe tiếng Nhật chọn nghĩa, hoặc đọc nghĩa chọn đáp án âm thanh.
+- Cần ít nhất bốn thẻ có cả tiếng Nhật và nghĩa để tạo đáp án nhiễu.
+- Nghe lại câu hỏi/đáp án, phản hồi đúng/sai, tự chuyển câu khi trả lời đúng, luyện lại câu sai, học lại từ đầu hoặc thoát về danh sách bộ thẻ.
 
 ### Minigame ghép thẻ
 
 - Chọn bộ thẻ và nhóm thẻ muốn luyện: tất cả, đang học, đã biết hoặc đã gắn sao.
-- Chọn số lượng cặp thẻ, tạm dừng và khởi động lại ván chơi.
-- Lưu điểm cùng thời gian hoàn thành.
-- Hiển thị bảng xếp hạng theo từng bộ thẻ.
+- Chọn quy mô bàn (6, 8, 10, 12 hoặc 15 cặp), tạm dừng, đặt lại và quay lại phần cài đặt.
+- Lưu điểm cùng thời gian hoàn thành; có hiệu ứng âm thanh phản hồi khi cấu hình `/sounds`.
+- Hiển thị bảng xếp hạng (top 5) theo từng bộ thẻ.
 
 ### Luyện đọc tin tức Nhật Bản
 
 - Nội dung N5–N4 từ NHK Easier/NHK Easy, có cơ chế nguồn dự phòng.
 - Nội dung N3–N1 từ GNews theo các chủ đề giải trí, kinh doanh, xã hội và công nghệ.
-- Hiển thị nội dung, hình ảnh, ngày đăng, liên kết bài gốc và audio khi nguồn tin cung cấp.
+- Lưới bài viết, phân trang (5 bài mỗi trang) và modal chi tiết.
+- Giữ furigana (`ruby`/`rt`) khi nguồn cung cấp; làm sạch HTML không an toàn trước khi hiển thị.
+- Hiển thị hình ảnh, ngày đăng, liên kết bài gốc và audio khi nguồn tin cung cấp.
 
 ### Tài khoản người dùng
 
 - Đăng ký bằng email với OTP có thời hạn 5 phút.
 - Đăng nhập bằng tên người dùng/mật khẩu hoặc Google Identity.
 - Xác thực bằng access token và refresh token; refresh token được xoay vòng khi cấp lại.
-- Xem và cập nhật hồ sơ, tên người dùng, mật khẩu và ảnh đại diện.
-- Đăng xuất, gửi báo cáo/góp ý và xóa tài khoản cùng dữ liệu liên quan.
+- Xem và cập nhật hồ sơ, tên hiển thị, mật khẩu (tài khoản thường) và ảnh đại diện (chọn file hoặc kéo-thả).
+- Email chỉ đọc; hiển thị ngày tham gia.
+- Đăng xuất, gửi báo cáo/góp ý theo phân loại (lỗi hệ thống, góp ý tính năng, khác) và xóa tài khoản cùng dữ liệu liên quan.
 
 ### Trang quản trị
 
 - Thống kê số người dùng, số bộ thẻ, lượt tìm kiếm và từ khóa phổ biến.
 - Xem, sửa vai trò hoặc xóa người dùng.
 - Xem và xóa các bộ flashcard trong hệ thống.
-- Duyệt hoặc từ chối đề xuất nghĩa của cộng đồng.
+- Duyệt hoặc từ chối đề xuất nghĩa của cộng đồng (có badge số lượng chờ duyệt).
 - Duyệt, chỉnh sửa hoặc từ chối từ vựng do AI tạo.
 - Thêm, tìm kiếm, phân trang, sửa và xóa kho từ vựng.
-- Cập nhật các liên kết GitHub, Facebook và website hiển thị ở trang giới thiệu.
+- Cập nhật các liên kết GitHub, Facebook, website (và Gmail nếu được cấu hình) hiển thị ở trang giới thiệu.
+
+## Giao diện dùng chung
+
+- Header, sidebar, modal đăng nhập/đăng ký, Google Identity, toast và hộp xác nhận được gắn từ `public/Global/global-utils.js` trên mọi trang.
+- Sidebar nhóm **Góc Ôn Luyện** (thẻ ghi nhớ, ghép thẻ, đọc báo), danh sách thư mục, liên kết quản trị (chỉ hiện với `admin`), báo cáo và giới thiệu.
+- Giao diện theo hướng mobile-first; quy tắc bắt buộc nằm trong `RESPONSIVE_UI_CODING_RULES.md`.
 
 ## Công nghệ sử dụng
 
@@ -98,12 +130,14 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 | Backend | Node.js, Express 5 |
 | Cơ sở dữ liệu | MySQL/TiDB qua `mysql2` connection pool |
 | AI | Google Gemini qua `@google/generative-ai` |
-| Xác thực | JWT, refresh token, `bcrypt`, Google OAuth 2.0 |
+| Xác thực | JWT, refresh token, `bcrypt`, Google OAuth 2.0 (`google-auth-library`) |
 | Email | Nodemailer và Gmail SMTP |
 | Tin tức | NHK Easier/NHK Easy RSS/JSON, GNews API |
-| Nhập dữ liệu | SheetJS cho Excel/CSV/TXT |
-| Giao diện | Google Fonts, Font Awesome |
-| Triển khai | Vercel (`@vercel/node` và static assets) |
+| Nhập dữ liệu | SheetJS (CDN) cho Excel/CSV/TXT |
+| Giao diện | Google Fonts (Inter, Noto Sans JP), Font Awesome 6 |
+| Thư viện trình duyệt | SortableJS, html2canvas, marked (Markdown cho AI Sensei) |
+| Phát âm | Web Speech API (`speechSynthesis`), ẩn nút khi thiếu giọng `ja`/`vi` |
+| Triển khai | Vercel (`@vercel/node`, static `public/` và `sounds/`) |
 
 Frontend không dùng framework hay bước build. Toàn bộ tài nguyên trong `public/` được Express phục vụ trực tiếp.
 
@@ -120,6 +154,7 @@ flowchart LR
     C --> MAIL[Gmail SMTP]
     C --> NEWS[NHK / GNews]
     U --> OAUTH[Google Identity Services]
+    U --> TTS[Web Speech API]
 ```
 
 Luồng xử lý backend được tách theo trách nhiệm:
@@ -157,7 +192,12 @@ TestStudyWeb/
 │   ├── AboutUI/                    # Trang giới thiệu
 │   ├── AdminUI/                    # Trang quản trị
 │   ├── AIUI/                       # AI Sensei
-│   ├── FlashCard/                  # Tạo, quản lý và học flashcard
+│   ├── FlashCard/                  # Tạo, quản lý, thẻ 3D, học thông minh, luyện nghe
+│   │   ├── flashcard.html/.js/.css
+│   │   ├── creator.html/.js/.css
+│   │   ├── learn.js/.css           # Học thông minh (trắc nghiệm / tự luận / trộn)
+│   │   ├── arrangement.js          # Sắp xếp ký tự tiếng Nhật
+│   │   └── listening.js/.css       # Luyện nghe bằng TTS
 │   ├── HistoryUI/                  # Lịch sử tìm kiếm
 │   ├── MatchGame/                  # Minigame ghép thẻ
 │   ├── ProfileUI/                  # Hồ sơ cá nhân
@@ -165,8 +205,8 @@ TestStudyWeb/
 │   ├── RssNews/                    # Luyện đọc báo Nhật
 │   ├── TranslateUI/                # Dịch thuật AI
 │   └── uploads/avatars/            # Ảnh đại diện được phục vụ công khai
-├── sounds/                         # Âm thanh phản hồi của trò chơi
-├── database_migration_guide.md     # Các migration bổ sung hiện có
+├── sounds/                         # Âm thanh phản hồi của trò chơi (phục vụ tại /sounds)
+├── RESPONSIVE_UI_CODING_RULES.md   # Quy tắc giao diện mobile-first
 ├── server.js                       # Điểm khởi chạy ứng dụng
 ├── vercel.json                     # Cấu hình triển khai Vercel
 ├── package.json
@@ -283,7 +323,7 @@ Các quan hệ quan trọng:
 - `search_history` nên có khóa duy nhất `(user_id, search_key)` để cộng dồn lượt tìm kiếm.
 - Bình luận, đề xuất, tiến độ và điểm số tham chiếu người dùng hoặc nội dung tương ứng.
 
-File `database_migration_guide.md` hiện mô tả các migration cho vai trò admin, bình luận, góp ý nghĩa, cấu hình hệ thống và hàng chờ từ vựng AI. Dự án chưa kèm một schema SQL hoàn chỉnh để tạo mới toàn bộ database; khi cài mới, cần chuẩn bị các bảng trên trước khi chạy ứng dụng.
+Dự án chưa kèm một schema SQL hoàn chỉnh để tạo mới toàn bộ database; khi cài mới, cần chuẩn bị các bảng trên trước khi chạy ứng dụng.
 
 ## Tài khoản và phân quyền
 
@@ -442,24 +482,24 @@ Có thể đặt reverse proxy như Nginx phía trước và truyền biến `PO
 
 ## Tình trạng kiểm thử
 
-Hiện `package.json` chưa có bộ test tự động; lệnh `npm test` vẫn là script mặc định và sẽ kết thúc với lỗi. Sau khi cấu hình môi trường, nên kiểm tra thủ công tối thiểu các luồng:
+`package.json` khai báo `npm test` bằng `node --test test/*.test.js`. Thư mục `test/` hiện chưa có file kiểm thử kèm theo, nên cần bổ sung test trước khi dùng lệnh này trong CI. Sau khi cấu hình môi trường, nên kiểm tra thủ công tối thiểu các luồng:
 
-1. Kết nối database và tải trang chính.
+1. Kết nối database và tải trang chính trên desktop và điện thoại.
 2. Đăng ký OTP, đăng nhập thường, Google Login và refresh token.
-3. Tra từ có sẵn, tra từ chưa có và lưu lịch sử.
-4. Tạo/import/sửa/xóa flashcard, lưu tiến độ và quản lý thư mục.
-5. Chơi minigame và xem bảng xếp hạng.
-6. Dùng AI Sensei, dịch thuật và tải tin theo cả hai nhóm trình độ.
+3. Tra từ có sẵn, tra từ chưa có, phát âm (nếu trình duyệt có giọng) và lưu lịch sử.
+4. Tạo/import/sửa/xóa flashcard, học thẻ 3D, học thông minh (kể cả sắp xếp ký tự), luyện nghe, lưu tiến độ và quản lý thư mục.
+5. Chơi minigame (tạm dừng, đặt lại, bảng xếp hạng).
+6. Dùng AI Sensei (Markdown), dịch thuật (đảo chiều, TTS) và tải tin theo cả hai nhóm trình độ, gồm phân trang và furigana.
 7. Truy cập trang admin bằng tài khoản `admin` và kiểm tra các thao tác duyệt nội dung.
 
 ## Định hướng phát triển
 
 - Bổ sung file schema/migration hoàn chỉnh và dữ liệu từ vựng mẫu.
 - Thêm `.env.example` và script `npm start`, `npm run dev`.
-- Viết test unit/integration cho controller, middleware và API.
+- Viết test unit/integration cho controller, middleware, API và logic học (sắp xếp ký tự, luyện nghe).
 - Chuyển OTP, rate limit và phiên đăng nhập sang cơ chế phù hợp môi trường nhiều instance.
 - Bổ sung logging có cấu trúc, giám sát lỗi và CI/CD.
-- Tối ưu accessibility, PWA/offline mode và trải nghiệm trên thiết bị di động.
+- Hoàn thiện PWA/offline mode; tiếp tục siết accessibility và trải nghiệm trên thiết bị nhỏ.
 
 ---
 
