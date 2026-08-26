@@ -1,39 +1,29 @@
-# Thư viện Node.js
+# Phụ thuộc cài đặt cục bộ
 node_modules/
 
-# Bí mật và cấu hình môi trường (TUYỆT ĐỐI KHÔNG ĐẨY LÊN GITHUB)
+# Bí mật và file cấu hình cục bộ
 .env
 credentials.json
 check-model.js
 
-# Chỉ mục cục bộ của CodeGraph (SQLite DB)
+# Dữ liệu cục bộ của công cụ phát triển
 .codegraph/
-
-# Tệp nháp / Kiểm thử cá nhân
-test_columns.txt
-
-# Tài liệu Cập nhật Cơ sở dữ liệu
-database_migration_guide.md
-
-# Thư mục nháp và kiểm thử tự động của AI Agent
-scratch/
-
-# Cấu hình IDE (Bỏ comment dòng dưới nếu không muốn đẩy kỹ năng Antigravity lên Git)
-.antigravity/
-
-# Cấu hình cá nhân / Cục bộ của Codex & VS Code (nếu có)
 .codex/
-
-# Cấu hình cá nhân / Cục bộ của các AI Agent (nếu có)
 .agents/
-
-# Thư mục kiểm thử tự động (nếu có)
+.antigravity/
+scratch/
 test/
 
-# Các tệp SQL cục bộ và trên Cloud (nếu có)
+# File hỗ trợ và schema chỉ dùng tại máy local
+test_columns.txt
+database_migration_guide.md
 local_schema.sql
 cloud_schema.sql
+migrations/
 
-# Báo cáo lỗi và ghi chú (nếu có)
+# Báo cáo và ghi chú cục bộ
 BAO_CAO_LOI_FOLDER_TIDB_VERCEL.md
 News.md
+
+# File avatar người dùng được tạo trong runtime
+public/uploads/avatars/*

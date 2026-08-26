@@ -34,6 +34,8 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 - Gợi ý từ khóa theo thời gian thực từ kho dữ liệu SQL.
 - Hiển thị chữ Nhật, cách đọc (furigana), loại từ và nghĩa tiếng Việt.
 - Tự động bổ sung nghĩa tiếng Việt khi bản ghi mới chỉ có nghĩa tiếng Anh.
+- Khi bản ghi thiếu dữ liệu từ điển, Gemini tra trực tiếp từ tiếng Nhật và bổ sung Hán–Việt, JLPT, loại từ, ví dụ, từ đồng nghĩa và từ trái nghĩa theo từng nghĩa.
+- Các từ đồng nghĩa và trái nghĩa trên kết quả tra cứu là nút tương tác; nhấn vào sẽ tra cứu ngay từ đó bằng cùng luồng từ điển.
 - Nếu từ chưa có trong cơ sở dữ liệu, hệ thống dùng Gemini để dịch Nhật–Việt hoặc Việt–Nhật.
 - Lưu lịch sử và số lần tra cứu đối với người dùng đã đăng nhập; khách vẫn có lịch sử cục bộ trên trình duyệt. Trang lịch sử hỗ trợ xem đầy đủ, xóa từng mục và xóa tất cả.
 - Cho phép bình luận về từ vựng và gửi đề xuất nghĩa mới để quản trị viên xét duyệt.
@@ -269,8 +271,21 @@ GOOGLE_CLIENT_ID=your_google_oauth_client_id
 MY_EMAIL=your_account@gmail.com
 MY_EMAIL_PASSWORD=your_gmail_app_password
 
-# AI
-GEMINI_API_KEY=your_primary_gemini_api_key
+# AI Sensei (xoay vòng tối đa 5 key)
+GEMINIAPIKEY_AISENSEI_1=optional_aisensei_key_1
+GEMINIAPIKEY_AISENSEI_2=optional_aisensei_key_2
+GEMINIAPIKEY_AISENSEI_3=optional_aisensei_key_3
+GEMINIAPIKEY_AISENSEI_4=optional_aisensei_key_4
+GEMINIAPIKEY_AISENSEI_5=optional_aisensei_key_5
+
+# AI tra cứu từ điển (xoay vòng tối đa 5 key)
+GEMINIAPIKEY_SEARCH_1=optional_search_key_1
+GEMINIAPIKEY_SEARCH_2=optional_search_key_2
+GEMINIAPIKEY_SEARCH_3=optional_search_key_3
+GEMINIAPIKEY_SEARCH_4=optional_search_key_4
+GEMINIAPIKEY_SEARCH_5=optional_search_key_5
+
+# AI dịch thuật (xoay vòng tối đa 5 key)
 GEMINIAPIKEY_TRANSLATE_1=optional_translate_key_1
 GEMINIAPIKEY_TRANSLATE_2=optional_translate_key_2
 GEMINIAPIKEY_TRANSLATE_3=optional_translate_key_3
@@ -289,8 +304,9 @@ GNEWS_API_KEY=your_gnews_api_key
 | `TOKEN_LIFETIME`, `REFRESH_TOKEN_LIFETIME` | Không | Thời gian sống; mặc định lần lượt là `1h` và `7d` |
 | `GOOGLE_CLIENT_ID` | Khi dùng Google Login | Xác minh Google ID token và cung cấp Client ID cho frontend |
 | `MY_EMAIL`, `MY_EMAIL_PASSWORD` | Khi dùng OTP/báo cáo | Gửi OTP, góp ý và báo cáo lỗi qua Gmail |
-| `GEMINI_API_KEY` | Khi dùng AI | Key chính cho AI Sensei và fallback dịch thuật |
-| `GEMINIAPIKEY_TRANSLATE_1..5` | Không | Các key được luân phiên cho tra cứu/dịch thuật AI |
+| `GEMINIAPIKEY_AISENSEI_1..5` | Khi dùng AI Sensei | Các key Gemini được luân phiên cho hội thoại AI Sensei |
+| `GEMINIAPIKEY_SEARCH_1..5` | Khi tra cứu từ | Các key Gemini được luân phiên cho tra cứu và bổ sung dữ liệu từ vựng |
+| `GEMINIAPIKEY_TRANSLATE_1..5` | Khi dùng dịch thuật | Các key Gemini được luân phiên cho dịch Nhật/Việt/Anh |
 | `GNEWS_API_KEY` | Khi đọc tin N3–N1 | Lấy tin tiếng Nhật từ GNews |
 
 Một số biến khác như `SPREADSHEET_ID`, `ACC_ADMIN`, `PASS_ADMIN`, `ACC_GUEST` và `PASS_GUEST` có thể tồn tại trong môi trường phát triển cũ nhưng hiện không được mã nguồn runtime sử dụng.
@@ -322,6 +338,8 @@ Các quan hệ quan trọng:
 - `folder_sets` liên kết `folders` và `flashcard_sets`, nên có khóa duy nhất `(folder_id, set_id)`.
 - `search_history` nên có khóa duy nhất `(user_id, search_key)` để cộng dồn lượt tìm kiếm.
 - Bình luận, đề xuất, tiến độ và điểm số tham chiếu người dùng hoặc nội dung tương ứng.
+
+Để bật đầy đủ dữ liệu tra cứu mới, chạy lần lượt `migrations/2026-08-26_dictionary_search_metadata.sql` và `migrations/2026-08-26_dictionary_relations.sql`. Hai cột `vocabularies.synonyms` và `vocabularies.antonyms` lưu JSON theo thứ tự nhóm nghĩa; mỗi phần tử quan hệ có `word`, `reading` và `meaning`. Gemini sẽ ghi `[]` cho nhóm không có quan hệ đáng tin cậy để tránh gọi lại không cần thiết.
 
 Dự án chưa kèm một schema SQL hoàn chỉnh để tạo mới toàn bộ database; khi cài mới, cần chuẩn bị các bảng trên trước khi chạy ứng dụng.
 

@@ -1,8 +1,6 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const db = require('../config/db');
-
-// Khởi tạo Gemini với khóa bí mật mặc định trong .env
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const { generateSenseiAnswer } = require('../services/geminiAiSenseiService');
 
 // ==========================================
 // 1. CẤU HÌNH XOAY VÒNG API KEY (ROUND-ROBIN)
@@ -20,8 +18,7 @@ function getTranslateGenAI() {
     console.log(`[API KEY ROTATION] Request Counter: ${requestCounter}, Using Key Index: ${keyIndex} (${envKeyName})`);
     
     if (!apiKey) {
-        apiKey = process.env.GEMINI_API_KEY;
-        console.log(`[API KEY ROTATION] Warning: ${envKeyName} is not set. Falling back to default GEMINI_API_KEY.`);
+        throw new Error(`Gemini translation key ${envKeyName} is not configured.`);
     }
     
     return {
@@ -141,7 +138,7 @@ exports.translateText = async (req, res) => {
 
         const { genAI: translateAI, index: keyIndex, keyUsed } = getTranslateGenAI();
         const model = translateAI.getGenerativeModel({
-            model: "gemini-3.1-flash-lite",
+            model: "gemini-3.5-flash-lite",
             systemInstruction: systemPrompt
         });
 
@@ -162,7 +159,7 @@ exports.translateText = async (req, res) => {
                 try {
                     const { genAI: structAI, keyUsed: structKeyUsed } = getTranslateGenAI();
                     const structModel = structAI.getGenerativeModel({
-                        model: "gemini-3.1-flash-lite"
+                        model: "gemini-3.5-flash-lite"
                       });
 
                     const structPrompt = `
@@ -219,37 +216,22 @@ exports.translateText = async (req, res) => {
 // ==========================================
 exports.askSensei = async (req, res) => {
     try {
-        const userQuestion = req.body.question;
-        const history = req.body.history || [];
+        const userQuestion = typeof req.body.question === 'string' ? req.body.question.trim() : '';
+        const history = Array.isArray(req.body.history) ? req.body.history : [];
         
         if (!userQuestion) {
             return res.status(400).json({ error: "Vui lòng nhập câu hỏi!" });
         }
 
-        const prompt = `
-        Bạn là một Sensei dạy tiếng Nhật thân thiện, nhiệt tình và vui tính.
-        Nhiệm vụ của bạn là giải thích các câu hỏi về từ vựng, ngữ pháp, hoặc bài tập cho học viên ở trình độ sơ cấp.
-        Yêu cầu bắt buộc:
-        1. Giải thích ngắn gọn, dễ hiểu (Nhưng yêu cầu phải rõ ràng, có các cấu trúc ngữ pháp, tình huống áp dụng cho các từ vựng, ngữ pháp được tra cứu).
-        2. Luôn có ví dụ minh họa đi kèm (có phiên âm Hiragana được đặt trong '(' và ')' cho các chữ Kanji và nghĩa tiếng Việt các từ, câu được tra cứu và các ví dụ).
-        3. Cách xưng hô: Xưng là "Sensei" và gọi người dùng là "bạn" hoặc "em".`;
-
-        const model = genAI.getGenerativeModel({
-            model: "gemini-3.1-flash-lite",
-            systemInstruction: prompt
+        const { answer } = await generateSenseiAnswer({
+            question: userQuestion,
+            history
         });
 
-        const chat = model.startChat({
-            history: history
-        });
+        res.json({ answer });
 
-        const result = await chat.sendMessage(userQuestion);
-        const responseText = result.response.text();
-
-        res.json({ answer: responseText });
-
-    } catch (error) {
-        console.error("Lỗi khi gọi Gemini:", error);
+    } catch {
+        console.error("Lỗi khi gọi AI Sensei; toàn bộ key đã cấu hình đều không dùng được.");
         res.status(500).json({ error: "Sensei đang bận chút việc, em thử lại sau nhé!" });
     }
 };

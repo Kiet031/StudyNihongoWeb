@@ -67,10 +67,6 @@ select {
     border-radius: 10px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-    background: #a4b0be;
-}
-
 /* =========================================================
    3. LAYOUT & TOP HEADER
 ========================================================= */
@@ -160,10 +156,6 @@ select {
     padding: 5px;
 }
 
-.icon-btn:hover {
-    color: var(--primary);
-}
-
 .brand {
     font-size: 20px;
     font-weight: bold;
@@ -191,17 +183,6 @@ select {
     cursor: pointer;
     font-weight: 600;
     transition: all 0.2s ease;
-}
-
-.btn-outline:hover {
-    background-color: rgba(255, 71, 87, 0.08);
-}
-
-.btn-fill:hover {
-    background-color: var(--primary-hover);
-    border-color: var(--primary-hover);
-    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.25);
-    transform: translateY(-1px);
 }
 
 .btn-outline:active,
@@ -297,21 +278,9 @@ select {
     font-family: inherit;
 }
 
-.dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.12);
-    /* Lớp sáng nhẹ khi di chuột */
-    color: #ffffff;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
-}
-
 /* Xử lý riêng cho các nút có class .text-danger */
 .user-dropdown .text-danger {
     color: #ff4757 !important;
-}
-
-.user-dropdown .text-danger:hover {
-    background: rgba(255, 71, 87, 0.15) !important;
-    text-shadow: 0 0 8px rgba(255, 71, 87, 0.4);
 }
 
 .dropdown-role-label {
@@ -381,11 +350,6 @@ select {
     transition: all 0.2s ease;
     text-align: left;
     font-family: inherit;
-}
-
-.nav-item:hover {
-    background-color: var(--bg-color);
-    color: var(--text-main);
 }
 
 .nav-item.active {
@@ -509,10 +473,6 @@ select {
     color: #a4b0be;
 }
 
-.close-modal:hover {
-    color: var(--primary);
-}
-
 .auth-box h2 {
     text-align: center;
     margin-top: 0;
@@ -547,10 +507,6 @@ select {
     font-weight: 600;
     cursor: pointer;
     transition: background-color 0.2s;
-}
-
-.auth-btn:hover {
-    background-color: var(--primary-hover);
 }
 
 .auth-switch {
@@ -709,10 +665,6 @@ select {
     cursor: pointer;
 }
 
-.btn-cancel:hover {
-    background: #dfe4ea;
-}
-
 .btn-ok {
     background: #eb4d4b;
     color: #fff;
@@ -820,8 +772,6 @@ select {
     z-index: 10000;
 }
 
-[data-tooltip]:hover::after,
-[data-tooltip]:hover::before,
 [data-tooltip]:focus::after,
 [data-tooltip]:focus::before {
     opacity: 1;
@@ -872,11 +822,6 @@ select {
 
 .tts-btn i {
     font-size: 1.1em;
-}
-
-.tts-btn:hover {
-    color: #6c5ce7;
-    background-color: rgba(108, 92, 231, 0.08);
 }
 
 .tts-btn:active {
@@ -937,4 +882,65 @@ body.no-tts-vi .tts-vi {
     opacity: 1 !important;
     visibility: visible !important;
     transform: translateY(0) !important;
+}
+
+/* Hover chỉ được áp dụng trên thiết bị thật sự hỗ trợ hover; touch vẫn dùng focus/active. */
+@media (hover: hover) {
+    ::-webkit-scrollbar-thumb:hover {
+        background: #a4b0be;
+    }
+
+    .icon-btn:hover {
+        color: var(--primary);
+    }
+
+    .btn-outline:hover {
+        background-color: rgba(255, 71, 87, 0.08);
+    }
+
+    .btn-fill:hover {
+        background-color: var(--primary-hover);
+        border-color: var(--primary-hover);
+        box-shadow: 0 4px 12px rgba(255, 71, 87, 0.25);
+        transform: translateY(-1px);
+    }
+
+    .dropdown-item:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+    }
+
+    .user-dropdown .text-danger:hover {
+        background: rgba(255, 71, 87, 0.15) !important;
+        text-shadow: 0 0 8px rgba(255, 71, 87, 0.4);
+    }
+
+    .nav-item:hover {
+        background-color: var(--bg-color);
+        color: var(--text-main);
+    }
+
+    .close-modal:hover {
+        color: var(--primary);
+    }
+
+    .auth-btn:hover {
+        background-color: var(--primary-hover);
+    }
+
+    .btn-cancel:hover {
+        background: #dfe4ea;
+    }
+
+    [data-tooltip]:hover::after,
+    [data-tooltip]:hover::before {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+
+    .tts-btn:hover {
+        color: #6c5ce7;
+        background-color: rgba(108, 92, 231, 0.08);
+    }
 }

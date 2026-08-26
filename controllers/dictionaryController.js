@@ -1,52 +1,15 @@
 const db = require('../config/db');
 const jwt = require('jsonwebtoken');
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const {
+    buildSearchTranslationSystemPrompt,
+    generateDictionaryEntry,
+    generateSearchContent,
+    isDescriptivePartOfSpeech,
+    needsHanTuEnrichment,
+    normalizePartOfSpeech
+} = require('../services/geminiSearchService');
 
-// ==========================================
-// CẤU HÌNH XOAY VÒNG API KEY (ROUND-ROBIN) CHO SEARCH TRANSLATE
-// ==========================================
-let requestCounter = 0;
-const TOTAL_TRANSLATE_KEYS = 5;
-
-function getTranslateGenAI() {
-    const keyIndex = (requestCounter % TOTAL_TRANSLATE_KEYS) + 1;
-    requestCounter++;
-    
-    const envKeyName = `GEMINIAPIKEY_TRANSLATE_${keyIndex}`;
-    let apiKey = process.env[envKeyName];
-    
-    console.log(`[API KEY ROTATION - SEARCH ROUTER] Request Counter: ${requestCounter}, Using Key Index: ${keyIndex} (${envKeyName})`);
-    
-    if (!apiKey) {
-        apiKey = process.env.GEMINI_API_KEY;
-        console.log(`[API KEY ROTATION - SEARCH ROUTER] Warning: ${envKeyName} is not set. Falling back to default GEMINI_API_KEY.`);
-    }
-    
-    return {
-        genAI: new GoogleGenerativeAI(apiKey),
-        index: keyIndex,
-        keyUsed: envKeyName
-    };
-}
-
-
-// Hàm hỗ trợ dịch lười (Lazy Translation) qua Google Translate GTX API
-const translateText = async (text, from = 'en', to = 'vi') => {
-    if (!text) return '';
-    try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${from}&tl=${to}&dt=t&q=${encodeURIComponent(text)}`;
-        const res = await fetch(url);
-        if (res.ok) {
-            const data = await res.json();
-            if (data && data[0]) {
-                return data[0].map(x => x[0]).join('');
-            }
-        }
-    } catch (err) {
-        console.error("❌ Lỗi dịch thuật:", err.message);
-    }
-    return '';
-};
+const isBlank = (value) => typeof value !== 'string' || value.trim() === '';
 
 // =========================================================
 // 1. KIỂM TRA SỐ LƯỢNG TỪ VỰNG TRONG SQL KHI BẬT SERVER
@@ -76,14 +39,19 @@ exports.suggestWords = async (req, res) => {
 
     try {
         const [rows] = await db.query(
-            `SELECT id, word AS kanji, reading, 
-                    COALESCE(NULLIF(meaning_vi, ''), meaning_en) AS meaning, 
+            `SELECT id, word AS kanji, reading,
+                    CASE
+                        WHEN meaning_vi IS NULL OR TRIM(meaning_vi) = ''
+                            THEN 'Chưa có nghĩa tiếng Việt - chọn từ để Gemini tra cứu'
+                        ELSE meaning_vi
+                    END AS meaning,
                     roles AS type, 
-                    NULL AS hanviet 
+                    han_tu,
+                    jlpt_level
              FROM vocabularies 
-             WHERE word LIKE ? OR reading LIKE ? OR meaning_vi LIKE ? OR meaning_en LIKE ?
+             WHERE word LIKE ? OR han_tu LIKE ? OR reading LIKE ? OR meaning_vi LIKE ? OR meaning_en LIKE ?
              LIMIT 8`,
-            [`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`]
+            [`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`]
         );
         res.json(rows);
     } catch (error) {
@@ -93,7 +61,7 @@ exports.suggestWords = async (req, res) => {
 };
 
 // =========================================================
-// 3. API TRA CỨU TỪ VỰNG - LAZY TRANSLATION INTEGRATION
+// 3. API TRA CỨU TỪ VỰNG - GEMINI DIRECT MEANING INTEGRATION
 // =========================================================
 exports.searchWord = async (req, res) => {
     const keyword = req.query.q;
@@ -104,48 +72,124 @@ exports.searchWord = async (req, res) => {
 
         // 1. Thử tìm chính xác trước
         let [rows] = await db.query(
-            `SELECT id, word AS kanji, reading, meaning_en, meaning_vi, 
-                    roles AS type, NULL AS hanviet 
+            `SELECT id, word AS kanji, reading, meaning_en, meaning_vi,
+                    han_tu, jlpt_level, examples_ja, examples_vi, synonyms, antonyms,
+                    roles AS type
              FROM vocabularies 
-             WHERE word = ? OR reading = ? OR id = ? 
+             WHERE word = ? OR han_tu = ? OR reading = ? OR id = ?
              LIMIT 1`,
-            [lowerKeyword, lowerKeyword, lowerKeyword]
+            [lowerKeyword, lowerKeyword, lowerKeyword, lowerKeyword]
         );
 
         // 2. Fallback tìm kiếm tương đối nếu không khớp hoàn toàn
         if (rows.length === 0) {
             [rows] = await db.query(
-                `SELECT id, word AS kanji, reading, meaning_en, meaning_vi, 
-                        roles AS type, NULL AS hanviet 
+                `SELECT id, word AS kanji, reading, meaning_en, meaning_vi,
+                        han_tu, jlpt_level, examples_ja, examples_vi, synonyms, antonyms,
+                        roles AS type
                  FROM vocabularies 
-                 WHERE word LIKE ? OR reading LIKE ? 
+                 WHERE word LIKE ? OR han_tu LIKE ? OR reading LIKE ?
                  LIMIT 1`,
-                [`%${lowerKeyword}%`, `%${lowerKeyword}%`]
+                [`%${lowerKeyword}%`, `%${lowerKeyword}%`, `%${lowerKeyword}%`]
             );
         }
 
         if (rows.length > 0) {
             const foundWord = rows[0];
             let meaning = foundWord.meaning_vi;
+            let meaningSource = 'database';
 
-            // Cơ chế dịch lười (Lazy Translation) khi meaning_vi trống
-            if (!meaning || meaning.trim() === '') {
-                let translated = '';
-                if (foundWord.meaning_en && foundWord.meaning_en.trim() !== '') {
-                    translated = await translateText(foundWord.meaning_en, 'en', 'vi');
-                } else {
-                    translated = await translateText(foundWord.kanji, 'ja', 'vi');
+            // Tra trực tiếp từ tiếng Nhật nếu nghĩa hoặc bất kỳ metadata mới nào còn thiếu.
+            const needsDictionaryEnrichment = [
+                foundWord.meaning_vi,
+                foundWord.jlpt_level,
+                foundWord.examples_ja,
+                foundWord.examples_vi,
+                foundWord.synonyms,
+                foundWord.antonyms
+            ].some(isBlank)
+                || needsHanTuEnrichment(foundWord.han_tu)
+                || !isDescriptivePartOfSpeech(foundWord.type);
+
+            if (needsDictionaryEnrichment) {
+                let geminiResult = null;
+
+                try {
+                    geminiResult = await generateDictionaryEntry({
+                        japaneseWord: foundWord.kanji,
+                        reading: foundWord.reading
+                    });
+                } catch (geminiError) {
+                    console.error(
+                        `[GEMINI SEARCH] Không thể lấy dữ liệu từ điển cho từ ${foundWord.kanji}:`,
+                        geminiError?.message || geminiError
+                    );
                 }
 
-                if (translated && translated.trim() !== '') {
-                    await db.query('UPDATE vocabularies SET meaning_vi = ? WHERE id = ?', [translated, foundWord.id]);
-                    meaning = translated;
+                if (geminiResult?.entry) {
+                    const dictionaryEntry = geminiResult.entry;
+                    const hanTu = dictionaryEntry.han_tu || foundWord.han_tu || 'Không có Hán tự';
+                    const synonyms = isBlank(foundWord.synonyms)
+                        ? dictionaryEntry.synonyms
+                        : foundWord.synonyms;
+                    const antonyms = isBlank(foundWord.antonyms)
+                        ? dictionaryEntry.antonyms
+                        : foundWord.antonyms;
+
+                    try {
+                        await db.query(
+                            `UPDATE vocabularies
+                             SET han_tu = ?, meaning_vi = ?, roles = ?, jlpt_level = ?, examples_ja = ?, examples_vi = ?, synonyms = ?, antonyms = ?
+                             WHERE id = ?`,
+                            [
+                                hanTu,
+                                dictionaryEntry.meaning_vi,
+                                dictionaryEntry.roles,
+                                dictionaryEntry.jlpt_level,
+                                dictionaryEntry.examples_ja,
+                                dictionaryEntry.examples_vi,
+                                synonyms,
+                                antonyms,
+                                foundWord.id
+                            ]
+                        );
+
+                        meaning = dictionaryEntry.meaning_vi;
+                        meaningSource = `gemini-search-key-${geminiResult.index}`;
+                    } catch (dbError) {
+                        console.error(
+                            `[GEMINI SEARCH] Đã lấy được dữ liệu nhưng không thể lưu cho từ ${foundWord.kanji}:`,
+                            dbError?.message || dbError
+                        );
+
+                        // Vẫn trả kết quả hiện tại; lần tra cứu sau sẽ thử lưu lại.
+                        meaning = dictionaryEntry.meaning_vi;
+                        meaningSource = 'gemini-save-failed';
+                    }
+
+                    foundWord.han_tu = hanTu;
+                    foundWord.meaning_vi = dictionaryEntry.meaning_vi;
+                    foundWord.type = dictionaryEntry.roles;
+                    foundWord.jlpt_level = dictionaryEntry.jlpt_level;
+                    foundWord.examples_ja = dictionaryEntry.examples_ja;
+                    foundWord.examples_vi = dictionaryEntry.examples_vi;
+                    foundWord.synonyms = synonyms;
+                    foundWord.antonyms = antonyms;
                 } else {
-                    meaning = foundWord.meaning_en || 'Chưa có ý nghĩa';
+                    // Không hiển thị meaning_en dưới nhãn nghĩa tiếng Việt khi Gemini lỗi.
+                    if (isBlank(meaning)) {
+                        meaning = 'Chưa lấy được dữ liệu tiếng Việt từ Gemini. Vui lòng thử lại.';
+                        meaningSource = 'gemini-failed';
+                    }
                 }
             }
 
-            foundWord.meaning = meaning;
+            foundWord.han_tu = needsHanTuEnrichment(foundWord.han_tu)
+                ? 'Chưa xác định'
+                : foundWord.han_tu;
+            foundWord.type = normalizePartOfSpeech(foundWord.type);
+            foundWord.meaning = meaning || 'Chưa có nghĩa tiếng Việt.';
+            foundWord.meaningSource = meaningSource;
             delete foundWord.meaning_vi;
             delete foundWord.meaning_en;
 
@@ -186,17 +230,11 @@ exports.searchWord = async (req, res) => {
                 const hasJapanese = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/g.test(cleanText);
                 const sourceLang = hasJapanese ? 'Tiếng Nhật' : 'Tiếng Việt';
                 const targetLang = hasJapanese ? 'Tiếng Việt' : 'Tiếng Nhật';
-                
-                const systemPrompt = `Bạn là một máy dịch thuật tự động, chuyên nghiệp và bảo mật. Nhiệm vụ duy nhất của bạn là dịch đoạn văn bản đầu vào từ ${sourceLang} sang ${targetLang} theo yêu cầu của người dùng. Tuyệt đối không thêm lời chào, không giải thích ngữ pháp, không đưa ra câu thoại giao tiếp và không kèm theo bất kỳ văn bản thừa nào ở đầu hoặc cuối câu. Chỉ trả về duy nhất chuỗi văn bản sau khi đã dịch thành công.`;
-                
-                const { genAI: translateAI, index: keyIndex } = getTranslateGenAI();
-                const model = translateAI.getGenerativeModel({
-                    model: "gemini-3.1-flash-lite",
-                    systemInstruction: systemPrompt
+
+                const { text: translatedText, index: keyIndex } = await generateSearchContent({
+                    systemPrompt: buildSearchTranslationSystemPrompt(sourceLang, targetLang),
+                    userPrompt: cleanText
                 });
-                
-                const result = await model.generateContent(cleanText);
-                const translatedText = result.response.text().trim();
                 
                 res.json({
                     isTranslation: true,

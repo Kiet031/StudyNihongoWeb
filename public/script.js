@@ -57,6 +57,239 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (resultCard) resultCard.style.display = 'none';
 
+    function splitDictionaryGroups(value) {
+        return String(value || '')
+            .split(';')
+            .map(group => group.trim())
+            .filter(Boolean);
+    }
+
+    function splitDictionaryItems(value) {
+        return String(value || '')
+            .split(',')
+            .map(item => item.trim())
+            .filter(Boolean);
+    }
+
+    function normalizeDictionaryRelationItem(value) {
+        if (typeof value === 'string') {
+            const word = value.trim();
+            return word ? { word, reading: '', meaning: '' } : null;
+        }
+
+        if (!value || typeof value !== 'object') return null;
+
+        const word = String(
+            value.word ?? value.term ?? value.japanese ?? value.japaneseWord ?? value.kanji ?? ''
+        ).trim();
+        const reading = String(value.reading ?? value.kana ?? value.yomigana ?? '').trim();
+        const meaning = String(
+            value.meaning ?? value.meaningVi ?? value.meaning_vi ?? value.gloss ?? value.translation ?? value.vietnamese ?? ''
+        ).trim();
+
+        return word ? { word, reading, meaning } : null;
+    }
+
+    function parseDictionaryRelationGroups(value) {
+        if (Array.isArray(value)) {
+            return value.length > 0 && value.every(group => Array.isArray(group))
+                ? value
+                : [value];
+        }
+
+        const text = String(value || '').trim();
+        if (!text) return [];
+
+        try {
+            const parsed = JSON.parse(text);
+
+            if (!Array.isArray(parsed)) return [];
+            return parsed.length > 0 && parsed.every(group => Array.isArray(group))
+                ? parsed
+                : [parsed];
+        } catch (error) {
+            return splitDictionaryGroups(text).map(group => splitDictionaryItems(group));
+        }
+    }
+
+    function renderDictionaryRelations(synonymGroup, antonymGroup, groupIndex) {
+        const synonymItems = (Array.isArray(synonymGroup) ? synonymGroup : [])
+            .map(normalizeDictionaryRelationItem)
+            .filter(Boolean);
+        const antonymItems = (Array.isArray(antonymGroup) ? antonymGroup : [])
+            .map(normalizeDictionaryRelationItem)
+            .filter(Boolean);
+
+        if (synonymItems.length === 0 && antonymItems.length === 0) return '';
+
+        const renderItems = (items) => items.map((item) => {
+            const relationLabel = [
+                item.word,
+                item.reading ? `(${item.reading})` : '',
+                item.meaning ? `— ${item.meaning}` : ''
+            ].filter(Boolean).join(' ');
+
+            return `
+                <li>
+                    <button
+                        type="button"
+                        class="dictionary-related-term"
+                        data-dictionary-related-term
+                        data-lookup-word="${escapeHtml(item.word)}"
+                        aria-label="Tra cứu ${escapeHtml(relationLabel)}"
+                    >
+                        <span class="dictionary-related-term__word" lang="ja">${escapeHtml(item.word)}</span>
+                        ${item.reading ? `<span class="dictionary-related-term__reading" lang="ja">（${escapeHtml(item.reading)}）</span>` : ''}
+                        ${item.meaning ? `<span class="dictionary-related-term__meaning">— ${escapeHtml(item.meaning)}</span>` : ''}
+                    </button>
+                </li>
+            `;
+        }).join('');
+
+        return `
+            <div class="dictionary-relations" aria-label="Từ đồng nghĩa và trái nghĩa">
+                ${synonymItems.length > 0 ? `
+                    <section class="dictionary-relation dictionary-relation--synonyms" aria-labelledby="dictionary-synonyms-title-${groupIndex + 1}">
+                        <h5 id="dictionary-synonyms-title-${groupIndex + 1}" class="dictionary-relation__title">
+                            <i class="fa-solid fa-equals" aria-hidden="true"></i>
+                            Đồng nghĩa
+                        </h5>
+                        <ul class="dictionary-relation__list">${renderItems(synonymItems)}</ul>
+                    </section>
+                ` : ''}
+                ${antonymItems.length > 0 ? `
+                    <section class="dictionary-relation dictionary-relation--antonyms" aria-labelledby="dictionary-antonyms-title-${groupIndex + 1}">
+                        <h5 id="dictionary-antonyms-title-${groupIndex + 1}" class="dictionary-relation__title">
+                            <i class="fa-solid fa-not-equal" aria-hidden="true"></i>
+                            Trái nghĩa
+                        </h5>
+                        <ul class="dictionary-relation__list">${renderItems(antonymItems)}</ul>
+                    </section>
+                ` : ''}
+            </div>
+        `;
+    }
+
+    function renderDictionarySenses(vocab) {
+        const meaningGroups = splitDictionaryGroups(vocab.meaning);
+        const examplesJaGroups = splitDictionaryGroups(vocab.examples_ja);
+        const examplesViGroups = splitDictionaryGroups(vocab.examples_vi);
+        const synonymGroups = parseDictionaryRelationGroups(vocab.synonyms);
+        const antonymGroups = parseDictionaryRelationGroups(vocab.antonyms);
+        const hasMultipleMeanings = meaningGroups.length > 1;
+
+        if (meaningGroups.length === 0) {
+            return `
+                <section class="dictionary-senses" aria-labelledby="dictionary-meanings-title">
+                    <div class="dictionary-senses__header">
+                        <h4 id="dictionary-meanings-title">Các nghĩa</h4>
+                    </div>
+                    <p class="dictionary-empty">Chưa có nghĩa tiếng Việt cho từ này.</p>
+                </section>
+            `;
+        }
+
+        const senses = meaningGroups.map((meaningGroup, groupIndex) => {
+            const japaneseExamples = splitDictionaryItems(examplesJaGroups[groupIndex]);
+            const vietnameseExamples = splitDictionaryItems(examplesViGroups[groupIndex]);
+            const exampleCount = Math.min(2, Math.max(japaneseExamples.length, vietnameseExamples.length));
+            const summaryId = `dictionary-sense-summary-${groupIndex + 1}`;
+            const bodyId = `dictionary-sense-body-${groupIndex + 1}`;
+            const examples = Array.from({ length: exampleCount }, (_, exampleIndex) => {
+                const japanese = japaneseExamples[exampleIndex] || '';
+                const vietnamese = vietnameseExamples[exampleIndex] || '';
+
+                return `
+                    <li class="dictionary-example">
+                        ${japanese ? `<p class="dictionary-example__japanese" lang="ja">${escapeHtml(japanese)}</p>` : ''}
+                        ${vietnamese ? `<p class="dictionary-example__translation">${escapeHtml(vietnamese)}</p>` : ''}
+                    </li>
+                `;
+            }).join('');
+
+            return `
+                <section class="dictionary-sense is-open">
+                    <button
+                        type="button"
+                        id="${summaryId}"
+                        class="dictionary-sense__summary"
+                        data-dictionary-sense-toggle
+                        aria-expanded="true"
+                        aria-controls="${bodyId}"
+                    >
+                        ${hasMultipleMeanings ? `<span class="dictionary-sense__number">Nghĩa ${groupIndex + 1}</span>` : ''}
+                        <span class="dictionary-sense__meaning">${escapeHtml(meaningGroup)}</span>
+                        <i class="fa-solid fa-chevron-down dictionary-sense__icon" aria-hidden="true"></i>
+                    </button>
+                    <div
+                        id="${bodyId}"
+                        class="dictionary-sense__body"
+                        role="region"
+                        aria-labelledby="${summaryId}"
+                        aria-hidden="false"
+                    >
+                        <div class="dictionary-sense__body-inner">
+                            ${examples
+                                ? `<div class="dictionary-examples">
+                                    <p class="dictionary-examples__title">Ví dụ</p>
+                                    <ol class="dictionary-examples__list">${examples}</ol>
+                                </div>`
+                                : '<p class="dictionary-empty">Chưa có ví dụ cho nghĩa này.</p>'}
+                            ${renderDictionaryRelations(
+                                synonymGroups[groupIndex],
+                                antonymGroups[groupIndex],
+                                groupIndex
+                            )}
+                        </div>
+                    </div>
+                </section>
+            `;
+        }).join('');
+
+        return `
+            <section class="dictionary-senses" aria-labelledby="dictionary-meanings-title">
+                <div class="dictionary-senses__header">
+                    <h4 id="dictionary-meanings-title">Các nghĩa</h4>
+                </div>
+                <div class="dictionary-senses__list">${senses}</div>
+            </section>
+        `;
+    }
+
+    function bindDictionarySenseToggles() {
+        if (!resultCard) return;
+
+        resultCard.querySelectorAll('[data-dictionary-sense-toggle]').forEach((toggle) => {
+            toggle.addEventListener('click', () => {
+                const sense = toggle.closest('.dictionary-sense');
+                const bodyId = toggle.getAttribute('aria-controls');
+                const body = bodyId ? document.getElementById(bodyId) : null;
+                const isOpen = toggle.getAttribute('aria-expanded') === 'true';
+
+                if (!sense || !body) return;
+
+                toggle.setAttribute('aria-expanded', String(!isOpen));
+                body.setAttribute('aria-hidden', String(isOpen));
+                sense.classList.toggle('is-open', !isOpen);
+            });
+        });
+    }
+
+    function bindDictionaryRelationLookups() {
+        if (!resultCard || !searchInput) return;
+
+        resultCard.querySelectorAll('[data-dictionary-related-term]').forEach((term) => {
+            term.addEventListener('click', () => {
+                const word = term.getAttribute('data-lookup-word')?.trim();
+                if (!word) return;
+
+                searchInput.value = word;
+                if (clearBtn) clearBtn.style.display = 'flex';
+                performSearch();
+            });
+        });
+    }
+
     // =========================================================
     // 3. LOGIC TÌM KIẾM TỪ ĐIỂN
     // =========================================================
@@ -131,25 +364,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 resultCard.innerHTML = `
-                    <div class="furigana">${data.vocab.reading || ''}</div>
-                    <div class="word-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                        <div style="display: flex; align-items: center; gap: 12px;">
-                            <h3 class="word-title" style="margin: 0;">${data.vocab.kanji}</h3>
-                            <button class="tts-btn dict-tts-btn tts-ja" id="btn-speak-vocab" data-tooltip="Nghe phát âm">
-                                <i class="fa-solid fa-volume-high"></i>
-                            </button>
+                    <div class="dictionary-word-result">
+                        <div class="furigana" lang="ja">${escapeHtml(data.vocab.reading || '')}</div>
+                        <div class="word-header">
+                            <div class="dictionary-word-heading">
+                                <h3 class="word-title" lang="ja">${escapeHtml(data.vocab.kanji || '')}</h3>
+                                <button type="button" class="tts-btn dict-tts-btn tts-ja" id="btn-speak-vocab" data-tooltip="Nghe phát âm">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                            </div>
+                            <span class="tag-level" aria-label="Loại từ">${escapeHtml(data.vocab.type || 'Từ loại chưa xác định')}</span>
                         </div>
-                        <span class="tag-level">${data.vocab.type || 'Từ vựng'}</span>
-                    </div>
-                    <div class="word-details">
-                        <p><strong>Hán Việt:</strong> ${data.vocab.hanviet || 'Không có'}</p>
-                        <p><strong>Ý nghĩa:</strong> ${data.vocab.meaning}</p>
-                        <hr style="border: 0; border-top: 1px dashed #dfe4ea; margin: 20px 0;">
-                        <p style="color: #747d8c; font-size: 0.9em; line-height: 1.5;">
-                            <i class="fa-solid fa-chart-simple"></i> Bạn đã tra từ này <strong>${displayCount}</strong> lần.
-                        </p>
+                        <div class="dictionary-meta" aria-label="Thông tin từ vựng">
+                            <div class="dictionary-meta__item">
+                                <span class="dictionary-meta__label">Hán tự (Hán–Việt)</span>
+                                <strong class="dictionary-meta__value" lang="vi">${escapeHtml(data.vocab.han_tu || 'Chưa xác định')}</strong>
+                            </div>
+                            <div class="dictionary-meta__item">
+                                <span class="dictionary-meta__label">Cấp độ JLPT</span>
+                                <strong class="dictionary-meta__value dictionary-meta__value--jlpt">${escapeHtml(data.vocab.jlpt_level || 'Chưa xác định')}</strong>
+                            </div>
+                        </div>
+                        <div class="word-details">
+                            ${renderDictionarySenses(data.vocab)}
+                            <hr class="dictionary-divider">
+                            <p class="dictionary-search-count">
+                                <i class="fa-solid fa-chart-simple" aria-hidden="true"></i> Bạn đã tra từ này <strong>${displayCount}</strong> lần.
+                            </p>
+                        </div>
                     </div>
                 `;
+
+                bindDictionarySenseToggles();
+                bindDictionaryRelationLookups();
 
                 // Đăng ký sự kiện click phát âm tiếng Nhật
                 document.getElementById('btn-speak-vocab').onclick = () => {
