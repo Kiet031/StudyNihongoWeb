@@ -1,172 +1,160 @@
-/* =========================================================
-   GIAO DIỆN TRANG LỊCH SỬ TOÀN MÀN HÌNH (GIỐNG MAZII)
-========================================================= */
+/* Search history layout */
 .history-page-wrapper {
-    max-width: 600px; 
-    margin: 0 auto;
-    background-color: #ffffff;
-    height: 100vh; /* SỬA Ở ĐÂY: Đổi min-height thành height */
-    overflow: hidden; /* THÊM DÒNG NÀY: Khóa cuộn của trang web ngoài cùng */
-    box-shadow: 0 0 15px rgba(0,0,0,0.05); 
+    --history-max-width: 108rem;
+    --history-card-min: 15.5rem;
+    --history-page-inset: clamp(0.75rem, 2.2vw, 2rem);
+    --history-grid-gap: clamp(0.65rem, 1vw, 1rem);
     display: flex;
     flex-direction: column;
+    inline-size: 100%;
+    max-inline-size: var(--history-max-width);
+    block-size: 100vh;
+    block-size: 100dvh;
+    margin-inline: auto;
+    background: var(--nihongo-surface);
 }
 
-/* --- Header --- */
 .history-header {
-    flex-shrink: 0; /* THÊM DÒNG NÀY */
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    padding: 15px 20px;
-    background: #ffffff;
-    border-bottom: 1px solid #f1f2f6;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-}
-
-.history-back-btn {
-    color: #2f3542;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-decoration: none;
-    padding: 5px;
-    margin-left: -5px;
+    flex: none;
+    gap: 0.35rem;
+    padding: 0.65rem var(--history-page-inset);
+    background: var(--nihongo-indigo-soft);
+    border-block-end: 1px solid var(--nihongo-line);
 }
 
 .history-title {
-    font-size: 18px;
-    font-weight: 600;
-    color: #2f3542;
     margin: 0;
-    flex: 1;
+    font: 700 clamp(1.15rem, 1rem + 1vw, 2rem) / 1.2 var(--nihongo-display);
+    color: var(--nihongo-ink);
     text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.history-back-btn,
+.history-clear-all,
+.history-item-left,
+.history-delete-btn {
+    min-inline-size: var(--nihongo-touch);
+    min-block-size: var(--nihongo-touch);
+    border: 0;
+    border-radius: var(--nihongo-radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+
+.history-back-btn,
+.history-delete-btn {
+    display: grid;
+    place-items: center;
 }
 
 .history-clear-all {
-    background: none;
-    border: none;
-    color: #1e90ff; /* Màu xanh đặc trưng giống Mazii */
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-    padding: 5px 0;
+    padding-inline: 0.4rem;
+    color: var(--nihongo-indigo);
+    font-size: 0.875rem;
+    font-weight: 600;
 }
 
-.history-clear-all:hover {
-    color: #0984e3;
-    text-decoration: underline;
-}
-
-/* --- Content --- */
 .history-main-content {
     flex: 1;
+    min-block-size: 0;
+    padding: var(--history-page-inset);
     overflow-y: auto;
+    scroll-padding: var(--history-page-inset);
 }
 
-/* Dải ngày tháng màu xám */
 .history-date-group {
-    background-color: #f8f9fa;
-    color: #57606f;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 10px 20px;
-    border-bottom: 1px solid #f1f2f6;
-    border-top: 1px solid #f1f2f6;
+    margin-block-end: 0.65rem;
+    padding-block: 0.35rem 0.55rem;
+    border-block-end: 1px solid var(--nihongo-line);
+    color: var(--nihongo-ink);
+    font-weight: 600;
 }
 
-/* Danh sách từ vựng */
 .history-list-full {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--history-card-min)), 1fr));
+    align-items: start;
+    gap: var(--history-grid-gap);
+    margin-block-end: clamp(1.2rem, 2.4vw, 2rem);
 }
 
 .history-list-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 15px 20px;
-    background: #ffffff;
-    border-bottom: 1px solid #f1f2f6;
-    transition: background-color 0.2s;
-    cursor: pointer;
-}
-
-.history-list-item:hover {
-    background-color: #f8f9fa;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    padding: 0.3rem;
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--nihongo-radius-sm);
+    background: var(--nihongo-surface);
+    transition: border-color var(--nihongo-fast), box-shadow var(--nihongo-fast);
 }
 
 .history-item-left {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 0.65rem;
+    min-inline-size: 0;
+    padding: 0.45rem 0.6rem;
+    text-align: start;
 }
 
-.icon-clock {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #a4b0be;
+.history-item-left .icon-clock {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    color: var(--nihongo-muted);
 }
 
 .history-word-text {
-    font-size: 16px;
-    color: #2f3542;
-    font-family: 'Noto Sans JP', sans-serif; /* Dùng font chuẩn cho tiếng Nhật */
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font: 1rem / 1.5 'Noto Sans JP', 'Inter', sans-serif;
 }
 
 .history-delete-btn {
-    background: none;
-    border: none;
-    color: #a4b0be;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    padding: 5px 10px;
-    margin-right: -10px;
-    transition: color 0.2s;
+    padding: 0;
+    color: var(--nihongo-muted);
+    font-size: 1rem;
 }
 
-.history-delete-btn:hover {
-    color: #ff4757; /* Chuyển màu đỏ khi đưa chuột vào dấu X */
+.history-item-left:focus-visible,
+.history-delete-btn:focus-visible {
+    outline-offset: -2px;
 }
 
-/* =========================================================
-   GIAO DIỆN MODAL XÓA TOÀN BỘ LỊCH SỬ
-========================================================= */
-/* --- Lớp phủ đen mờ --- */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(0, 0, 0, 0.4);
-    display: none; /* Mặc định ẩn đi */
-    align-items: center;
-    justify-content: center;
-    z-index: 1000; /* Luôn nằm trên cùng */
-    backdrop-filter: blur(2px); /* Làm mờ nhẹ nền đằng sau (tùy chọn) */
+.history-item-left:active { background: var(--nihongo-indigo-soft); }
+.history-delete-btn:active { color: var(--nihongo-vermilion); }
+
+@media (hover: hover) {
+    .history-clear-all:hover { text-decoration: underline; }
+    .history-list-item:hover { border-color: var(--nihongo-indigo); }
+    .history-item-left:hover { background: var(--nihongo-indigo-soft); }
+    .history-delete-btn:hover { color: var(--nihongo-vermilion); background: var(--nihongo-rose); }
 }
 
-/* Hiển thị modal khi được JS gọi */
-.modal-overlay.show {
-    display: flex;
-}
-
-/* --- Khung nội dung Popup --- */
+/* Delete history confirmation */
 .custom-modal {
-    background-color: #ffffff;
-    width: 90%;
-    max-width: 340px; /* Khung nhỏ gọn giống app */
-    border-radius: 12px;
-    padding: 24px;
+    inline-size: min(100% - 1.5rem, 24rem);
+    max-block-size: calc(100vh - 1.5rem);
+    max-block-size: calc(100dvh - 1.5rem);
+    overflow: auto;
+    padding: clamp(0.9rem, 3vw, 1.5rem);
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--nihongo-radius);
+    background: var(--nihongo-surface);
     text-align: center;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--nihongo-shadow);
     animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
+
+.custom-modal::backdrop { background: rgb(27 29 46 / 55%); }
 
 /* Hiệu ứng nảy lên cho đẹp */
 @keyframes popIn {
@@ -190,12 +178,14 @@
 /* --- Khu vực nút bấm --- */
 .modal-actions {
     display: flex;
-    gap: 10px;
+    flex-wrap: wrap;
+    gap: 0.65rem;
 }
 
 .modal-actions button {
-    flex: 1;
-    padding: 10px 0;
+    flex: 1 1 7rem;
+    min-block-size: var(--nihongo-touch);
+    padding: 0.65rem;
     border: none;
     border-radius: 8px;
     font-size: 14px;
@@ -208,62 +198,31 @@
     background-color: #f1f2f6;
     color: #2f3542;
 }
-.btn-cancel:hover { background-color: #dfe4ea; }
+@media (hover: hover) {
+    .btn-cancel:hover {     background-color: #dfe4ea;     }
+}
 
 .btn-danger {
     background-color: #ff4757;
     color: white;
 }
-.btn-danger:hover { background-color: #ff6b81; }
+@media (hover: hover) {
+    .btn-danger:hover {     background-color: #ff6b81;     }
+}
 
-
-/* =========================================================
-   TỐI ƯU GIAO DIỆN LỊCH SỬ CHO MÀN HÌNH MÁY TÍNH (PC)
-========================================================= */
-@media (min-width: 768px) {
-    /* 1. Mở rộng khung, bo góc và tạo cảm giác cửa sổ nổi */
+@media (min-width: 48rem) {
     .history-page-wrapper {
-        max-width: 900px; 
-        margin: 40px auto; 
-        border-radius: 16px; 
-        height: calc(100vh - 80px); /* SỬA Ở ĐÂY: Đổi min-height thành height */
-        box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
-        border: 1px solid #f1f2f6;
-        overflow: hidden;
+        inline-size: min(var(--history-max-width), 100% - 2 * var(--history-page-inset));
+        block-size: calc(100vh - 2 * var(--history-page-inset));
+        block-size: calc(100dvh - 2 * var(--history-page-inset));
+        margin-block: var(--history-page-inset);
+        border: 1px solid var(--nihongo-line);
+        border-radius: var(--nihongo-radius);
+        box-shadow: var(--nihongo-shadow);
     }
 
-    /* 2. Chuyển danh sách thành Lưới (Grid) 2 hoặc 3 cột */
-    .history-list-full {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); /* Tự động chia cột, mỗi cột tối thiểu 300px */
-        gap: 15px; /* Khoảng cách giữa các thẻ */
-        padding: 10px 20px 30px 20px;
-    }
-
-    /* 3. Tùy chỉnh Tiêu đề ngày tháng (Chiếm trọn 1 hàng ngang) */
-    .history-date-group {
-        grid-column: 1 / -1; /* Ép nó kéo dài từ đầu đến cuối lưới */
-        background: none;
-        border: none;
-        font-size: 16px;
-        font-weight: 600;
-        color: #2f3542;
-        border-bottom: 2px solid #f1f2f6;
-    }
-
-    /* 4. Biến mỗi dòng thành một chiếc Thẻ (Card) */
-    .history-list-item {
-        border: 1px solid #e1e5ee;
-        border-radius: 10px;
-        padding: 12px 18px;
-        transition: all 0.25s ease;
-    }
-
-    /* 5. Hiệu ứng khi di chuột (Hover) */
-    .history-list-item:hover {
-        transform: translateY(-4px); /* Hơi nảy lên trên */
-        box-shadow: 0 8px 20px rgba(0,0,0,0.06); /* Đổ bóng khi nảy */
-        border-color: #1e90ff; /* Đổi viền sang màu xanh */
-        background-color: #ffffff; /* Giữ nền trắng */
+    .history-header {
+        border-start-start-radius: inherit;
+        border-start-end-radius: inherit;
     }
 }

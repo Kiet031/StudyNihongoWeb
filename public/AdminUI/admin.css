@@ -63,9 +63,11 @@
     gap: 8px;
 }
 
-.admin-tab:hover {
-    color: #6c5ce7;
-    background: #f1f2f6;
+@media (hover: hover) {
+    .admin-tab:hover {
+        color: #6c5ce7;
+        background: #f1f2f6;
+    }
 }
 
 .admin-tab.active {
@@ -117,9 +119,11 @@
     transition: var(--transition-s);
 }
 
-.analytic-card:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--card-shadow);
+@media (hover: hover) {
+    .analytic-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--card-shadow);
+    }
 }
 
 .card-icon {
@@ -240,8 +244,10 @@
     color: #57606f;
 }
 
-.admin-table tbody tr:hover {
-    background: #f8f9fa;
+@media (hover: hover) {
+    .admin-table tbody tr:hover {
+        background: #f8f9fa;
+    }
 }
 
 /* --- CHỈ ÁP DỤNG MÀN HÌNH MÁY TÍNH (> 768px) --- */
@@ -337,9 +343,11 @@
     transition: var(--transition-s);
 }
 
-.btn-action-edit:hover {
-    background: #4f46e5;
-    color: #ffffff;
+@media (hover: hover) {
+    .btn-action-edit:hover {
+        background: #4f46e5;
+        color: #ffffff;
+    }
 }
 
 .btn-action-delete {
@@ -355,9 +363,11 @@
     transition: var(--transition-s);
 }
 
-.btn-action-delete:hover {
-    background: #ef4444;
-    color: #ffffff;
+@media (hover: hover) {
+    .btn-action-delete:hover {
+        background: #ef4444;
+        color: #ffffff;
+    }
 }
 
 .btn-action-approve {
@@ -373,9 +383,11 @@
     transition: var(--transition-s);
 }
 
-.btn-action-approve:hover {
-    background: #10b981;
-    color: #ffffff;
+@media (hover: hover) {
+    .btn-action-approve:hover {
+        background: #10b981;
+        color: #ffffff;
+    }
 }
 
 .tag-badge {
@@ -544,10 +556,12 @@
 }
 
 /* Hiển thị Tooltip khi di chuột hoặc chạm giữ */
-.tooltip-wrapper:hover::after,
-.tooltip-wrapper:hover::before {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+@media (hover: hover) {
+    .tooltip-wrapper:hover::after,
+    .tooltip-wrapper:hover::before {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
 }
 
 /* Vùng đệm cảm ứng rộng rãi (>40x40px) trên di động */
@@ -665,11 +679,13 @@
     justify-content: center;
 }
 
-.btn-save-settings:hover {
-    background: #ff4757 !important;
-    color: #ffffff !important;
-    border-color: #ff4757 !important;
-    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.2);
+@media (hover: hover) {
+    .btn-save-settings:hover {
+        background: #ff4757 !important;
+        color: #ffffff !important;
+        border-color: #ff4757 !important;
+        box-shadow: 0 4px 12px rgba(255, 71, 87, 0.2);
+    }
 }
 
 @media screen and (max-width: 768px) {

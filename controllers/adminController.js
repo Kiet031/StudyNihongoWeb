@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const { rankedVocabularyFilter } = require('../services/vocabularySearch');
 
 // ==========================================
 // 1. THỐNG KÊ TỔNG QUAN (ANALYTICS)
@@ -235,7 +236,7 @@ exports.rejectSuggestion = async (req, res) => {
 exports.getVocabularies = async (req, res) => {
     let page = parseInt(req.query.page) || 1;
     const limit = 20; // Giới hạn nghiêm ngặt 20 dòng trên trang theo đặc tả
-    const search = req.query.search ? req.query.search.trim() : "";
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
 
     if (page < 1) page = 1;
     const offset = (page - 1) * limit;
@@ -243,25 +244,26 @@ exports.getVocabularies = async (req, res) => {
     try {
         let countQuery = 'SELECT COUNT(*) AS count FROM vocabularies';
         let dataQuery = 'SELECT id, word, reading, meaning_en, meaning_vi, roles FROM vocabularies';
-        let queryParams = [];
+        let whereParams = [];
+        let rankParams = [];
 
         if (search) {
-            const searchPattern = `%${search}%`;
-            countQuery += ' WHERE word LIKE ? OR reading LIKE ? OR meaning_vi LIKE ?';
-            dataQuery += ' WHERE word LIKE ? OR reading LIKE ? OR meaning_vi LIKE ?';
-            queryParams = [searchPattern, searchPattern, searchPattern];
+            const filter = rankedVocabularyFilter(search, ['word', 'reading', 'meaning_vi']);
+            countQuery += ` WHERE ${filter.where}`;
+            dataQuery += ` WHERE ${filter.where} ORDER BY ${filter.rank}, CHAR_LENGTH(word), id`;
+            whereParams = filter.whereParams;
+            rankParams = filter.rankParams;
+        } else {
+            dataQuery += ' ORDER BY word, id';
         }
 
-        // Sắp xếp theo từ vựng và giới hạn phân trang
-        dataQuery += ' ORDER BY word ASC LIMIT ? OFFSET ?';
-
-        // Đếm tổng số lượng bản ghi
-        const [countRows] = await db.query(countQuery, queryParams);
+        dataQuery += ' LIMIT ? OFFSET ?';
+        const [[countRows], [vocabRows]] = await Promise.all([
+            db.query(countQuery, whereParams),
+            db.query(dataQuery, [...whereParams, ...rankParams, limit, offset])
+        ]);
         const totalItems = countRows[0].count;
         const totalPages = Math.ceil(totalItems / limit) || 1;
-
-        // Lấy danh sách từ vựng trang hiện tại
-        const [vocabRows] = await db.query(dataQuery, [...queryParams, limit, offset]);
 
         res.json({
             success: true,

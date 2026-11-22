@@ -1,279 +1,419 @@
-/* =========================================================
-   STYLE.CSS - DÀNH RIÊNG CHO TRANG TRA CỨU TỪ VỰNG (INDEX)
-   Lưu ý: Phải nhúng file global.css trước file này
-========================================================= */
+/* Dictionary homepage */
+.dictionary-page .main-content { background: #f5f6fa; }
 
 .dictionary-panel {
-    --dictionary-gutter: clamp(1rem, 3vw, 2rem);
-    --dictionary-radius: clamp(0.875rem, 1.5vw, 1.25rem);
+    --dictionary-gutter: clamp(0.9rem, 3vw, 2rem);
+    --dictionary-radius: var(--nihongo-radius);
     --dictionary-synonym-color: #0f8a63;
     --dictionary-antonym-color: #c24155;
+    --lookup-action: #176459;
+    --lookup-action-hover: #124d45;
+    --lookup-on-dark: #f9faff;
+    --lookup-on-dark-muted: #d2d8ee;
+    --lookup-on-dark-line: #818bb0;
+    --lookup-on-dark-hover: #35416d;
+    --lookup-gap: 0.65rem;
+    --lookup-section-gap: clamp(1.15rem, 2.7vw, 2rem);
+    --lookup-interaction: 220ms;
     width: 100%;
-    max-width: 56.25rem;
+    max-width: 86rem;
     margin-inline: auto;
-    padding: clamp(1.25rem, 4vw, 2.5rem) var(--dictionary-gutter);
+    padding-block: clamp(0.25rem, 2.2vw, 1.5rem) 1.5rem;
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lookup-section-gap);
 }
 
-.section-title {
-    font-size: clamp(1.375rem, 1.1rem + 0.8vw, 1.75rem);
-    font-weight: 600;
-    margin-top: 0;
-    margin-bottom: clamp(1.25rem, 3vw, 1.75rem);
-    text-align: center;
+.dictionary-main { min-width: 0; }
+
+.lookup-panel {
+    padding: var(--dictionary-gutter);
+    border-radius: var(--dictionary-radius);
+    background: var(--nihongo-indigo-deep);
+    color: var(--lookup-on-dark);
+}
+
+.lookup-heading-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--lookup-gap);
+}
+
+.lookup-heading-row > div { min-width: 0; }
+
+.lookup-heading-row h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 1.12rem + 2.3vw, 3.3rem);
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.035em;
     overflow-wrap: anywhere;
 }
 
-/* =========================================================
-   1. SEARCH BOX & INPUT
-========================================================= */
-.search-box {
-    position: relative;
-    margin-bottom: 30px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    min-width: 0;
+.lookup-heading-row p {
+    margin: 0.5rem 0 0;
+    color: var(--lookup-on-dark-muted);
+    line-height: 1.5;
 }
 
-.input-container {
-    flex: 1;
-    position: relative;
-    display: flex;
-    min-width: 0;
-}
-
-.search-icon {
-    position: absolute;
-    left: 15px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 24px;
-    height: 24px;
-    display: flex;
+.lookup-history,
+.lookup-examples button {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-height: var(--nihongo-touch);
+    min-width: var(--nihongo-touch);
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--lookup-on-dark-line);
+    border-radius: var(--nihongo-radius-sm);
+    background: transparent;
+    color: var(--lookup-on-dark);
+    font: inherit;
+    font-size: 0.875rem;
     cursor: pointer;
-    z-index: 10;
+    transition: background-color var(--nihongo-fast);
 }
+
+.lookup-history { gap: 0.55rem; font-weight: 600; text-decoration: none; }
+.search-box { margin-block-start: clamp(0.85rem, 2vw, 1.35rem); }
+
+.lookup-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lookup-gap);
+}
+
+.input-container { position: relative; min-width: 0; }
 
 .search-input {
     width: 100%;
-    padding: 14px 45px;
+    min-height: 3.25rem;
+    padding: 0.65rem 0.85rem;
+    border: 2px solid transparent;
+    border-radius: var(--nihongo-radius-sm);
+    background: white;
+    color: var(--nihongo-ink);
     font-size: 1rem;
-    border: 2px solid var(--border-color);
-    border-radius: 50px;
-    outline: none;
-    transition: all 0.3s;
+    transition: border-color var(--nihongo-fast);
 }
 
-.search-input:focus {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1);
-}
+.search-input:not(:placeholder-shown) { padding-inline-end: 3.1rem; }
+.search-input::placeholder { color: var(--nihongo-muted); }
+.search-input:focus { border-color: var(--nihongo-focus); }
+.search-input::-webkit-search-cancel-button { appearance: none; }
 
 .clear-btn {
     position: absolute;
-    right: 15px;
-    top: 50%;
+    inset-inline-end: 0.25rem;
+    inset-block-start: 50%;
     transform: translateY(-50%);
-    width: 22px;
-    height: 22px;
-    background: var(--bg-color);
-    color: var(--text-muted);
-    border-radius: 50%;
+    inline-size: var(--nihongo-touch);
+    block-size: var(--nihongo-touch);
     display: none;
     align-items: center;
     justify-content: center;
+    border: 0;
+    border-radius: var(--nihongo-radius-sm);
+    background: transparent;
+    color: var(--nihongo-muted);
+    font-size: 1rem;
     cursor: pointer;
-    font-size: 12px;
-    font-weight: bold;
 }
 
-/* =========================================================
-   2. SUGGESTION & HISTORY DROPDOWN
-========================================================= */
-.suggest-wrapper {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: #fff;
-    border-radius: 16px;
-    overflow: hidden;
-    height: auto;
-    max-height: 450px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    margin-top: 10px;
-    z-index: 999;
+.lookup-submit {
+    min-height: 3.25rem;
+    min-width: var(--nihongo-touch);
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-inline: clamp(0.8rem, 2.2vw, 1.4rem);
+    border: 1px solid transparent;
+    border-radius: var(--nihongo-radius-sm);
+    background: var(--lookup-action);
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--nihongo-fast);
+}
+
+.lookup-examples {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block-start: 0.85rem;
+    color: var(--lookup-on-dark-muted);
+    font-size: 0.875rem;
+}
+
+.lookup-examples > span { margin-inline-end: 0.2rem; }
+
+/* Suggestions and recent searches occupy space below the form. */
+.suggest-wrapper {
+    display: none;
+    margin-block-start: 0.45rem;
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--nihongo-radius-sm);
+    background: var(--nihongo-surface);
+    color: var(--nihongo-ink);
+    /* Clip the painted edges to the rounded frame. The inner list handles scrolling. */
+    overflow: clip;
 }
 
 #suggest-list,
 #history-list {
+    max-block-size: min(var(--lookup-list-limit, 16rem), max(4.75rem, calc(100vh - 13rem)));
+    max-block-size: min(var(--lookup-list-limit, 16rem), max(4.75rem, calc(100dvh - 13rem)));
+    margin: 0.3rem 0.45rem;
     overflow-y: auto;
-    flex: 1;
-    overflow-x: hidden !important;
-    /* 🛠️ Tắt thanh cuộn ngang */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #8997af transparent;
 }
 
-.suggest-item {
+.history-dropdown-heading {
+    margin: 0;
+    padding: 0.7rem 0.95rem 0.3rem;
+    color: var(--nihongo-muted);
+    font-size: 1rem;
+}
+
+#history-list { --lookup-list-limit: 20rem; }
+
+.suggest-item,
+.history-lookup {
     display: flex;
     align-items: flex-start;
-    padding: 12px 16px;
-    border-bottom: 1px solid #f1f2f6;
+    gap: 0.7rem;
+    min-width: 0;
+    min-height: var(--nihongo-touch);
+    padding: 0.65rem 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--nihongo-ink);
+    font: inherit;
+    text-align: start;
     cursor: pointer;
-    transition: background 0.2s;
-    max-width: 100%;
-    /* 🛠️ Ngăn phần tử phình to */
-    box-sizing: border-box;
 }
 
-.s-icon {
-    margin-right: 12px;
-    color: #a4b0be;
-    font-size: 14px;
-    padding-top: 3px;
-}
+.suggest-item { width: 100%; border-block-end: 1px solid var(--nihongo-line); }
+.suggest-item:last-child, .history-item:last-child { border-block-end: 0; }
+.s-icon { flex: none; padding-block-start: 0.2rem; color: var(--nihongo-muted); }
 
-/* 🛠️ Cập nhật s-content để ép chữ không làm vỡ giao diện */
 .s-content {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 0.2rem;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
+    overflow-wrap: anywhere;
 }
 
-.s-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.s-kanji {
-    font-size: 17px;
-    font-weight: 600;
-    color: #2f3542;
-    font-family: 'Noto Sans JP', sans-serif;
-}
-
-.s-reading {
-    font-size: 13px;
-    color: #747d8c;
-}
-
-/* 🛠️ Cập nhật hiệu ứng Mờ dần (Fade-out) ở mép phải */
-.s-meaning {
-    font-size: 14px;
-    color: #57606f;
-    white-space: nowrap;
-    overflow: hidden;
-    display: block;
-    width: 100%;
-    -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 85%, rgba(0, 0, 0, 0) 100%);
-    mask-image: linear-gradient(to right, rgba(0, 0, 0, 1) 85%, rgba(0, 0, 0, 0) 100%);
-}
-
-/* Bảng Lịch Sử */
-.history-dropdown {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: var(--panel-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 15px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    margin-top: 8px;
-    z-index: 100;
-    overflow: hidden;
-}
+.s-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.625rem; }
+.s-header > span { min-width: 0; }
+.s-kanji, .history-word { font-weight: 700; }
+.s-reading, .s-meaning, .history-meaning { color: var(--nihongo-muted); font-size: 0.875rem; }
 
 .history-item {
-    padding: 14px 20px;
-    cursor: pointer;
-    display: flex;
-    justify-content: space-between;
-    border-bottom: 1px solid var(--bg-color);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    border-block-end: 1px solid var(--nihongo-line);
 }
 
-.history-icon {
-    color: #a4b0be;
-    margin-right: 10px;
-}
-
-.history-word {
-    font-weight: 500;
-}
-
-.history-actions {
-    display: flex;
+.history-lookup {
     align-items: center;
-    gap: 8px;
+    min-height: 3.25rem;
+    border-radius: var(--nihongo-radius-sm);
+    transition: background-color var(--lookup-interaction);
 }
-
-.history-count {
-    font-size: 12px;
-    background: var(--bg-color);
-    padding: 3px 8px;
-    border-radius: 10px;
-}
+.history-count { flex: none; color: var(--nihongo-muted); font-size: 0.875rem; }
 
 .delete-history-btn {
-    color: #b2bec3;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
+    min-width: var(--nihongo-touch);
+    min-height: var(--nihongo-touch);
+    margin: 0.2rem 0.25rem;
+    border: 0;
+    border-radius: var(--nihongo-radius-sm);
+    background: transparent;
+    color: var(--nihongo-vermilion);
+    font: inherit;
     cursor: pointer;
-    font-size: 12px;
-    font-weight: bold;
 }
 
 .history-footer {
-    background-color: #f8f9fa;
-    text-align: center;
-    border-top: 1px solid #f1f2f6;
-}
-
-.history-footer a {
-    color: var(--primary);
-    font-size: 14px;
-    font-weight: 600;
-    text-decoration: none;
+    margin-inline: 0.45rem;
+    padding: 0.35rem 0;
+    border-block-start: 1px solid var(--nihongo-line);
 }
 
 .view-all-link {
-    display: block;
-    padding: 12px;
-    color: var(--primary);
-    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: var(--nihongo-touch);
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--nihongo-radius-sm);
+    color: var(--nihongo-indigo);
+    font-size: 0.875rem;
+    font-weight: 700;
     text-decoration: none;
+    text-align: center;
+    transition: background-color var(--lookup-interaction);
 }
 
-/* Màu nền khi dùng phím mũi tên di chuyển vào */
 .suggest-item.active-suggest,
-.history-item.active-suggest {
-    background-color: #eef6ff;
-    border-left: 3px solid var(--primary);
+.history-lookup.active-suggest {
+    background: var(--nihongo-indigo-soft);
+    box-shadow: inset 3px 0 var(--nihongo-indigo);
 }
 
-/* Tùy chỉnh thanh cuộn riêng cho lịch sử */
-#history-list::-webkit-scrollbar {
-    width: 6px;
+.dictionary-panel:has(.result-card:not([hidden])) .lookup-panel {
+    padding-block: clamp(0.75rem, 2vw, 1.25rem);
 }
 
-#history-list::-webkit-scrollbar-track {
-    background: transparent;
+.dictionary-panel:has(.result-card:not([hidden])) .lookup-heading-row h1 {
+    font-size: clamp(1.35rem, 1rem + 1.7vw, 2.25rem);
 }
 
-#history-list::-webkit-scrollbar-thumb {
-    background: #ced6e0;
-    border-radius: 10px;
+.dictionary-panel:has(.result-card:not([hidden])) .lookup-examples { display: none; }
+
+.learning-tools { margin-block-start: var(--lookup-section-gap); }
+.learning-tools h2 { margin: 0 0 0.65rem; font-size: clamp(1.125rem, 1rem + 0.6vw, 1.45rem); }
+
+.learning-tools-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--lookup-gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.learning-tools-list a {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 4.5rem;
+    padding: 0.7rem;
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--nihongo-radius-sm);
+    background: var(--nihongo-surface);
+    color: var(--nihongo-ink);
+    text-decoration: none;
+    transition: background-color var(--lookup-interaction), border-color var(--lookup-interaction), box-shadow var(--lookup-interaction), translate var(--lookup-interaction) var(--nihongo-ease);
+}
+
+.learning-tools-list :is(strong, small) { display: block; overflow-wrap: anywhere; }
+.learning-tools-list small { margin-block-start: 0.2rem; color: var(--nihongo-muted); font-size: 0.875rem; }
+.learning-tool-icon { display: grid; place-items: center; inline-size: 2.25rem; aspect-ratio: 1; border-radius: 0.5rem; background: var(--nihongo-indigo-soft); }
+.learning-tool-arrow { color: var(--nihongo-indigo); transition: transform var(--nihongo-fast); }
+
+.dictionary-practice {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: var(--lookup-gap);
+    min-width: 0;
+}
+
+.practice-card {
+    --practice-tint: var(--nihongo-indigo-soft);
+    min-width: 0;
+    padding: clamp(0.9rem, 2vw, 1.25rem);
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--dictionary-radius);
+    background: var(--nihongo-surface);
+    color: var(--nihongo-ink);
+}
+
+.practice-card:first-child { background: var(--practice-tint); }
+
+.practice-card h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    margin: 0 0 0.65rem;
+    color: var(--nihongo-indigo-deep);
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.2rem);
+    overflow-wrap: anywhere;
+}
+
+.practice-word {
+    margin: 0;
+    color: var(--nihongo-indigo-deep);
+    font-size: clamp(2.25rem, 1.6rem + 2vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.practice-reason { margin: 0 0 0.45rem; color: var(--nihongo-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.practice-example { margin-block: 0.35rem 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
+.practice-example[hidden] + .practice-meaning { margin-block-start: 0.75rem; }
+
+.practice-meaning summary,
+.practice-lookup,
+.practice-topics button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: var(--nihongo-touch);
+    min-width: var(--nihongo-touch);
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--nihongo-line);
+    border-radius: var(--nihongo-radius-sm);
+    background: var(--nihongo-surface);
+    color: var(--nihongo-indigo-deep);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background-color var(--lookup-interaction), border-color var(--lookup-interaction);
+}
+
+.practice-meaning summary { display: flex; justify-content: space-between; }
+.practice-meaning summary::-webkit-details-marker { display: none; }
+.practice-meaning summary i { transition: rotate var(--lookup-interaction) var(--nihongo-ease); }
+.practice-meaning[open] summary i { rotate: 180deg; }
+.practice-answer { padding: 0.45rem 0.2rem 0; line-height: 1.5; }
+.practice-answer p { margin: 0.25rem 0; overflow-wrap: anywhere; }
+.practice-lookup { margin-block-start: 0.65rem; background: transparent; }
+
+.practice-topics { display: grid; gap: 0.35rem; margin: 0; }
+.practice-topics > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem 0.65rem; }
+.practice-topics > div + div { padding-block-start: 0.35rem; border-block-start: 1px solid var(--nihongo-line); }
+.practice-topics dt { font-size: 0.875rem; font-weight: 600; }
+.practice-topics dd { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.practice-topics button { min-width: var(--nihongo-touch); max-width: 100%; overflow-wrap: anywhere; }
+
+.lookup-loading { display: flex; align-items: center; gap: 0.55rem; margin: 0; }
+.lookup-loading::before { content: ''; flex: 0 0 0.55rem; aspect-ratio: 1; border-radius: 50%; background: var(--lookup-action); }
+
+.lookup-panel :is(.lookup-history, .lookup-submit, .lookup-examples button, .search-input):focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
+}
+
+.lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .delete-history-btn, .view-all-link, #history-list):focus-visible { outline-offset: -3px; }
+.lookup-panel :is(.lookup-history, .lookup-examples button):active { background: var(--lookup-on-dark-hover); }
+.lookup-submit:active { background: var(--lookup-action-hover); }
+.learning-tools-list a:active { background: var(--nihongo-indigo-soft); }
+.practice-card :is(summary, button):active { background: var(--nihongo-indigo-soft); }
+
+@media (hover: hover) {
+    .lookup-panel :is(.lookup-history, .lookup-examples button):hover { background: var(--lookup-on-dark-hover); }
+    .lookup-submit:hover { background: var(--lookup-action-hover); }
+    .lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .view-all-link):hover { background: var(--nihongo-indigo-soft); }
+    .delete-history-btn:hover { background: var(--nihongo-rose); }
+    .learning-tools-list a:hover { border-color: var(--nihongo-indigo); background: white; }
+    .practice-card :is(summary, button):hover { border-color: var(--nihongo-indigo); background: white; }
 }
 
 /* =========================================================
@@ -282,11 +422,14 @@
 .result-card {
     background: var(--panel-bg);
     width: 100%;
+    margin-block-start: 1rem;
     padding: clamp(1rem, 3vw, 1.875rem);
+    border: 1px solid var(--nihongo-line);
     border-radius: var(--dictionary-radius);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
     min-width: 0;
 }
+
+.result-card[hidden] { display: none; }
 
 .furigana {
     color: var(--text-muted);
@@ -314,8 +457,8 @@
 }
 
 .tag-level {
-    background: #2ed573;
-    color: white;
+    background: var(--nihongo-mint);
+    color: var(--nihongo-green);
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     font-size: 0.875rem;
@@ -377,7 +520,7 @@
 }
 
 .dictionary-meta__value--jlpt {
-    color: #0f8a63;
+    color: var(--nihongo-green);
 }
 
 .dictionary-senses {
@@ -460,14 +603,14 @@
 
 .dictionary-sense__number {
     flex: 0 0 auto;
-    color: #536dfe;
+    color: var(--nihongo-indigo);
     font-size: 0.875rem;
     font-weight: 700;
 }
 
 .dictionary-sense__meaning {
     min-width: 0;
-    color: #2558c7;
+    color: var(--nihongo-indigo-deep);
     font-size: clamp(1rem, 0.92rem + 0.3vw, 1.125rem);
     font-weight: 600;
     line-height: 1.45;
@@ -683,9 +826,7 @@
    5. RESPONSIVE DICTIONARY
 ========================================================= */
 @media (min-width: 30rem) {
-    .dictionary-panel {
-        --dictionary-gutter: clamp(1.25rem, 3vw, 2rem);
-    }
+    .lookup-form { grid-template-columns: minmax(0, 1fr) auto; }
 
     .suggest-item {
         padding: 1rem 1.25rem;
@@ -712,42 +853,16 @@
 }
 
 @media (min-width: 64rem) {
+    .dictionary-panel { grid-template-columns: minmax(0, 1fr) minmax(19rem, 26%); }
+    .dictionary-practice { grid-template-columns: minmax(0, 1fr); }
+    #history-list { --lookup-list-limit: 27rem; }
+
     .dictionary-sense__body-inner {
         padding-inline: 1.25rem;
     }
 }
 
 @media (hover: hover) {
-    .search-icon:hover svg {
-        stroke: var(--primary);
-    }
-
-    .clear-btn:hover {
-        background: var(--border-color);
-        color: var(--primary);
-    }
-
-    .suggest-item:hover {
-        background-color: #f8f9fa;
-    }
-
-    .history-item:hover {
-        background-color: var(--bg-color);
-    }
-
-    .delete-history-btn:hover {
-        background: #ff7675;
-        color: white;
-    }
-
-    .history-footer:hover {
-        background: #d8e0ff;
-    }
-
-    #history-list::-webkit-scrollbar-thumb:hover {
-        background: #a4b0be;
-    }
-
     .dictionary-sense__summary:hover {
         background: #f8f9ff;
     }
@@ -756,6 +871,39 @@
         border-color: #c8d2ff;
         background: #f8f9ff;
     }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .dictionary-practice,
+    .learning-tools,
+    .suggest-wrapper,
+    .result-card:not([hidden]),
+    .practice-meaning[open] .practice-answer {
+        animation: lookup-reveal var(--lookup-interaction) var(--nihongo-ease);
+    }
+
+    .lookup-loading::before { animation: lookup-loading 1s ease-in-out infinite alternate; }
+
+    @media (hover: hover) {
+        .learning-tools-list a:hover {
+            translate: 0 -0.2rem;
+            box-shadow: 0 0.4rem 0.9rem rgb(35 43 83 / 12%);
+        }
+
+        .learning-tools-list a:hover .learning-tool-arrow { transform: translateX(0.2rem); }
+        .view-all-link i { transition: translate var(--lookup-interaction); }
+        .view-all-link:hover i { translate: 0.2rem 0; }
+    }
+}
+
+@keyframes lookup-reveal {
+    from { opacity: 0.65; transform: translateY(0.25rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes lookup-loading {
+    from { opacity: 0.35; }
+    to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

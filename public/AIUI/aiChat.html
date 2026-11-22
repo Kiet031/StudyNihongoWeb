@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>AI Sensei - Nihongo</title>
     
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -16,6 +16,7 @@
     
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="aiChat.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 <body>
     <div class="app-layout">
@@ -24,22 +25,22 @@
                 <div class="view-section active">
                     <div class="ai-panel">
                         <div class="chat-header">
-                            <div class="avatar">🤖</div>
+                            <div class="avatar" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
                             <div class="header-info">
                                 <h3>AI Sensei</h3>
-                                <p>Sẵn sàng giải đáp</p>
+                                <p>Ngữ pháp, từ vựng và ôn tập tiếng Nhật</p>
                             </div>
                         </div>
                         
-                        <div id="chat-box" class="chat-history">
+                        <div id="chat-box" class="chat-history" role="log" aria-live="polite" aria-relevant="additions">
                             <div class="message msg-ai">
-                                Chào bạn! Mình là AI Sensei. Hãy hỏi mình bất cứ cấu trúc ngữ pháp hay từ vựng nào nhé!
+                                Chào bạn! Sensei có thể giúp bạn học tiếng Nhật và dùng Nihongo. Bạn muốn hỏi bài, xem lại từ vừa tra hay làm một bộ thẻ để ôn tập?
                             </div>
                         </div>
                         
                         <div class="chat-input-area">
-                            <input type="text" id="chat-input" class="chat-input" placeholder="Hỏi Sensei ngữ pháp, ví dụ...">
-                            <button id="send-btn" class="send-btn">
+                            <input type="text" id="chat-input" class="chat-input" aria-label="Câu hỏi gửi AI Sensei" placeholder="Bạn muốn hỏi Sensei điều gì?">
+                            <button id="send-btn" class="send-btn" type="button" aria-label="Gửi câu hỏi">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                             </button>
                         </div>
@@ -50,6 +51,7 @@
     </div>
 
     <script src="../Global/global-utils.js"></script>
+    <script src="safeMarkdown.js"></script>
     <script src="aiChat.js"></script>
 </body>
 </html>

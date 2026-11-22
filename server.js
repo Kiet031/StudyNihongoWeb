@@ -2,8 +2,6 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 
-const dictionaryController = require('./controllers/dictionaryController');
-
 // Khởi tạo app
 const app = express();
 
@@ -48,9 +46,6 @@ app.use('/api/folders', folderRoutes);
 app.use('/api/minigames', minigameRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/rss-news', rssRoutes);
-
-// Kiểm tra DB từ vựng khi server khởi động
-// dictionaryController.initDictionaryCache();
 
 // Khởi động Server
 const PORT = process.env.PORT || 3000;

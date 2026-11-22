@@ -20,8 +20,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
     const navItems = document.querySelectorAll('.nav-item[data-target]');
     const viewSections = document.querySelectorAll('.view-section');
-    const sidebar = document.getElementById('app-sidebar');
-    const sidebarOverlay = document.getElementById('sidebar-overlay');
 
     navItems.forEach(item => {
         item.addEventListener('click', () => {
@@ -33,19 +31,17 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById(targetId).classList.add('active');
 
             // Đóng sidebar trên mobile
-            if (sidebar) sidebar.classList.remove('show');
-            if (sidebarOverlay) sidebarOverlay.classList.remove('show');
+            setSidebarOpen(false);
         });
     });
 
     // =========================================================
     // 2. KHAI BÁO BIẾN TÌM KIẾM
     // =========================================================
-    const searchBtn = document.querySelector('.search-btn');
+    const lookupForm = document.querySelector('.lookup-form');
     const searchInput = document.querySelector('.search-input');
     const resultCard = document.querySelector('.result-card');
     const clearBtn = document.querySelector('.clear-btn');
-    const searchIcon = document.querySelector('.search-icon');
 
     const suggestDropdown = document.getElementById('suggest-dropdown');
     const suggestList = document.getElementById('suggest-list');
@@ -53,9 +49,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const historyListContainer = document.getElementById('history-list');
 
     let suggestTimer;
+    let suggestionRequest;
+    let lookupRequest;
     let currentFocus = -1;
 
-    if (resultCard) resultCard.style.display = 'none';
+    function closeSuggestions() {
+        clearTimeout(suggestTimer);
+        suggestionRequest?.abort();
+        currentFocus = -1;
+        if (suggestDropdown) suggestDropdown.style.display = 'none';
+    }
+
+    function cancelLookup() {
+        if (!lookupRequest) return;
+        lookupRequest.abort();
+        lookupRequest = null;
+        resultCard.hidden = true;
+    }
 
     function splitDictionaryGroups(value) {
         return String(value || '')
@@ -293,23 +303,31 @@ document.addEventListener('DOMContentLoaded', () => {
     // =========================================================
     // 3. LOGIC TÌM KIẾM TỪ ĐIỂN
     // =========================================================
-    async function performSearch() {
+    async function performSearch({ vocabId } = {}) {
         const query = searchInput.value.trim();
         if (!query) return;
 
+        clearBtn.style.display = 'flex';
         if (historyDropdown) historyDropdown.style.display = 'none';
-        if (suggestDropdown) suggestDropdown.style.display = 'none';
+        closeSuggestions();
+        cancelLookup();
 
-        resultCard.style.display = 'block';
-        resultCard.innerHTML = '<p>Đang tra cứu...</p>';
+        const request = new AbortController();
+        lookupRequest = request;
+        const params = new URLSearchParams({ q: query });
+        if (vocabId) params.set('vocabId', vocabId);
+
+        resultCard.hidden = false;
+        resultCard.innerHTML = '<p class="lookup-loading">Đang tra cứu…</p>';
 
         const token = localStorage.getItem('token');
         const headers = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
         try {
-            const response = await fetchWithAuth(`/api/dictionary/search?q=${encodeURIComponent(query)}`, { headers });
+            const response = await fetchWithAuth(`/api/dictionary/search?${params}`, { headers, signal: request.signal });
             const data = await response.json();
+            if (request.signal.aborted) return;
 
             if (response.ok) {
                 if (data.isTranslation) {
@@ -331,6 +349,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </div>
                                 <div style="font-size: 15px; color: #2f3542; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #ffffff; padding: 12px 16px; border-radius: 8px; border: 1px solid #edf2f7;">${escapeHtml(data.originalText)}</div>
                             </div>
+                            ${data.han_tu ? `
+                                <div class="dictionary-meta" aria-label="Thông tin từ vựng">
+                                    <div class="dictionary-meta__item">
+                                        <span class="dictionary-meta__label">Hán tự (Hán–Việt)</span>
+                                        <strong class="dictionary-meta__value" lang="vi">${escapeHtml(data.han_tu)}</strong>
+                                    </div>
+                                </div>
+                            ` : ''}
                             <div class="translation-block" style="border-top: 1px dashed #dfe4ea; padding-top: 18px;">
                                 <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
                                     <div style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> Bản dịch AI (${data.targetLang}):</div>
@@ -357,11 +383,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (token) {
                     displayCount = data.history ? data.history.search_count : 1;
                 } else {
-                    saveToLocalHistory(data.vocab.kanji, data.vocab.meaning);
+                    saveToLocalHistory(data.vocab.kanji, data.vocab.meaning, data.vocab);
                     const localHistory = JSON.parse(localStorage.getItem('local_search_history')) || [];
                     const localItem = localHistory.find(item => item.search_key === data.vocab.kanji);
                     displayCount = localItem ? localItem.search_count : 1;
                 }
+                refreshPracticeRecommendations();
 
                 resultCard.innerHTML = `
                     <div class="dictionary-word-result">
@@ -470,7 +497,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 resultCard.innerHTML = `<p style="color: #eb4d4b; font-weight: 500;">${data.message || 'Không tìm thấy từ này!'}</p>`;
             }
         } catch (error) {
-            resultCard.innerHTML = '<p style="color: #eb4d4b;">Lỗi mất kết nối! Hãy kiểm tra Server.</p>';
+            if (!request.signal.aborted) {
+                resultCard.innerHTML = '<p style="color: #eb4d4b;">Lỗi mất kết nối! Hãy kiểm tra Server.</p>';
+            }
+        } finally {
+            if (lookupRequest === request) lookupRequest = null;
         }
     }
 
@@ -591,20 +622,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (searchBtn) searchBtn.addEventListener('click', performSearch);
-    if (searchIcon) searchIcon.addEventListener('click', performSearch);
+    lookupForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        performSearch();
+    });
+
+    document.getElementById('dictionary-view').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-lookup-term]');
+        if (!button) return;
+        searchInput.value = button.dataset.lookupTerm;
+        searchInput.focus();
+        performSearch({ vocabId: button.dataset.lookupVocabId });
+    });
 
     // =========================================================
     // 4. GỢI Ý (SUGGEST) VÀ BÀN PHÍM
     // =========================================================
     if (searchInput) {
         searchInput.addEventListener('keydown', function (e) {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === 'Escape') {
+                closeSuggestions();
+                if (historyDropdown) historyDropdown.style.display = 'none';
+                return;
+            }
             let items = [];
             const isSuggestOpen = suggestDropdown && suggestDropdown.style.display === 'block';
             const isHistoryOpen = historyDropdown && historyDropdown.style.display === 'block';
 
             if (isSuggestOpen) items = suggestList.querySelectorAll('.suggest-item');
-            else if (isHistoryOpen) items = historyListContainer.querySelectorAll('.history-item');
+            else if (isHistoryOpen) items = historyListContainer.querySelectorAll('.history-lookup');
 
             if (items && items.length > 0) {
                 if (e.key === 'ArrowDown') {
@@ -617,16 +664,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     currentFocus--;
                     if (currentFocus < 0) currentFocus = items.length - 1;
                     setActiveItem(items);
-                } else if (e.key === 'Enter') {
-                    if (currentFocus > -1) {
-                        e.preventDefault();
-                        items[currentFocus].click();
-                    } else {
-                        performSearch();
-                    }
+                } else if (e.key === 'Enter' && items[currentFocus]) {
+                    e.preventDefault();
+                    items[currentFocus].click();
                 }
-            } else if (e.key === 'Enter') {
-                performSearch();
             }
         });
 
@@ -635,70 +676,82 @@ document.addEventListener('DOMContentLoaded', () => {
             if (currentFocus >= 0 && currentFocus < items.length) {
                 const activeItem = items[currentFocus];
                 activeItem.classList.add('active-suggest');
-                activeItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                activeItem.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
             }
         }
 
-        searchInput.addEventListener('input', (e) => {
-            currentFocus = -1;
+        function renderSuggestions(data, append = false) {
+            if (!data.length) return;
+            const markup = data.map(item => `
+                <button type="button" class="suggest-item" data-word="${escapeHtml(item.kanji)}" data-vocab-id="${escapeHtml(item.id)}">
+                    <span class="s-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+                    <span class="s-content">
+                        <span class="s-header">
+                            <span class="s-kanji" lang="ja">${escapeHtml(item.kanji)}</span>
+                            <span class="s-reading" lang="ja">${escapeHtml(item.reading)}</span>
+                        </span>
+                        <span class="s-meaning">${escapeHtml(item.meaning)}</span>
+                    </span>
+                </button>
+            `).join('');
+            if (append) suggestList.insertAdjacentHTML('beforeend', markup);
+            else suggestList.innerHTML = markup;
+            if (historyDropdown) historyDropdown.style.display = 'none';
+            suggestDropdown.style.display = 'block';
+        }
+
+        suggestList.addEventListener('click', (event) => {
+            const item = event.target.closest('.suggest-item');
+            if (!item) return;
+            searchInput.value = item.dataset.word;
+            searchInput.focus();
+            performSearch({ vocabId: item.dataset.vocabId });
+        });
+
+        function onSearchInput(e) {
+            closeSuggestions();
+            cancelLookup();
             const query = e.target.value.trim();
 
             clearBtn.style.display = query.length > 0 ? 'flex' : 'none';
 
             if (query.length === 0) {
-                clearTimeout(suggestTimer);
-                if (suggestDropdown) suggestDropdown.style.display = 'none';
                 window.loadSearchHistory(); // Đã đẩy lên Object Window để gọi từ đâu cũng được
                 return;
             }
 
             if (historyDropdown) historyDropdown.style.display = 'none';
 
-            clearTimeout(suggestTimer);
+            if (e.isComposing) return;
             suggestTimer = setTimeout(async () => {
-                if (searchInput.value.trim().length === 0) return;
+                const request = new AbortController();
+                suggestionRequest = request;
+                const url = `/api/dictionary/suggest?q=${encodeURIComponent(query)}`;
+                const isCurrent = () => !request.signal.aborted && searchInput.value.trim() === query;
                 try {
-                    const res = await fetchWithAuth(`/api/dictionary/suggest?q=${encodeURIComponent(query)}`);
+                    const res = await fetch(`${url}&mode=primary`, { signal: request.signal });
+                    if (!res.ok) return;
                     const data = await res.json();
+                    if (!isCurrent()) return;
+                    renderSuggestions(data);
 
-                    if (data.length > 0 && searchInput.value.trim().length > 0) {
-                        if (historyDropdown) historyDropdown.style.display = 'none';
-
-                        suggestDropdown.style.display = 'block';
-
-                        // 🛠️ ĐÃ SỬA: Thiết lập giới hạn chiều cao và bật thanh cuộn dọc
-                        suggestList.style.maxHeight = '350px';
-                        suggestList.style.overflowY = 'auto';
-
-                        // 🛠️ ĐÃ SỬA: Cắt mảng để lấy tối đa 20 từ gợi ý
-                        const displayData = data.slice(0, 20);
-
-                        suggestList.innerHTML = displayData.map(item => `
-                            <div class="suggest-item" data-word="${item.kanji}">
-                                <span class="s-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
-                                <div class="s-content">
-                                    <div class="s-header">
-                                        <span class="s-kanji">${item.kanji}</span>
-                                        <span class="s-reading">${item.reading || ''}</span>
-                                    </div>
-                                    <div class="s-meaning">${item.meaning}</div>
-                                </div>
-                            </div>
-                        `).join('');
-
-                        document.querySelectorAll('.suggest-item').forEach(el => {
-                            el.addEventListener('click', () => {
-                                searchInput.value = el.getAttribute('data-word');
-                                suggestDropdown.style.display = 'none';
-                                performSearch();
-                            });
-                        });
-                    } else {
-                        suggestDropdown.style.display = 'none';
+                    if (res.headers.get('X-Dictionary-Has-Related') === '1') {
+                        const relatedResponse = await fetch(`${url}&mode=related`, { signal: request.signal });
+                        if (!relatedResponse.ok) return;
+                        const related = await relatedResponse.json();
+                        if (isCurrent()) renderSuggestions(related.slice(0, 8 - data.length), true);
                     }
-                } catch (err) { console.error("Lỗi gợi ý:", err); }
-            }, 300);
-        });
+                } catch (err) {
+                    if (!request.signal.aborted) console.error("Lỗi gợi ý:", err);
+                } finally {
+                    if (suggestionRequest === request) suggestionRequest = null;
+                }
+            }, 180);
+        }
+
+        searchInput.addEventListener('input', onSearchInput);
+        searchInput.addEventListener('compositionend', onSearchInput);
 
         searchInput.addEventListener('focus', () => {
             const query = searchInput.value.trim();
@@ -711,10 +764,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (clearBtn) {
         clearBtn.addEventListener('click', () => {
+            closeSuggestions();
+            cancelLookup();
             searchInput.value = '';
+            resultCard.hidden = true;
             clearBtn.style.display = 'none';
             searchInput.focus();
-            if (suggestDropdown) suggestDropdown.style.display = 'none';
             if (historyDropdown) historyDropdown.style.display = 'none';
         });
     }
@@ -744,6 +799,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     localStorage.removeItem('username');
                     localStorage.removeItem('avatar');
                     if (typeof checkLoginStatus === 'function') checkLoginStatus();
+                    refreshPracticeRecommendations();
                     cleanupLocalHistory();
                     historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
                 }
@@ -755,6 +811,7 @@ document.addEventListener('DOMContentLoaded', () => {
             historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
         }
 
+        if (searchInput.value.trim()) return;
         if (!historyData || historyData.length === 0) {
             if (historyDropdown) historyDropdown.style.display = 'none';
             return;
@@ -764,26 +821,17 @@ document.addEventListener('DOMContentLoaded', () => {
             // Lấy tối đa 20 từ gần nhất
             const displayData = historyData.slice(0, 20);
 
-            // Xử lý scroll chỉ cho phần danh sách (Không áp dụng cho toàn bộ dropdown để giữ nút của bạn ở lại)
-            historyListContainer.style.maxHeight = '300px'; // Giới hạn chiều cao danh sách
-            historyListContainer.style.overflowY = 'auto';  // Bật thanh cuộn dọc
-
-            // Đổ danh sách 20 từ (có kèm Nghĩa)
             historyListContainer.innerHTML = displayData.map(item => `
-                <div class="history-item" data-word="${item.search_key}" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; border-bottom: 1px solid #f1f2f6; cursor: pointer; transition: background 0.2s;">
-                    <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0;">
-                        <span class="history-icon" style="color: #a4b0be; margin-top: 2px;"><i class="fa-solid fa-clock-rotate-left"></i></span>
-                        <div style="display: flex; flex-direction: column; flex: 1; min-width: 0;">
-                            <span class="history-word" style="font-weight: 600; color: #2f3542; font-size: 15px;">${item.search_key}</span>
-                            
-                            ${item.meaning ? `<span class="history-meaning" style="font-size: 12px; color: #747d8c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; margin-top: 2px;">${item.meaning}</span>` : ''}
-                        
-                        </div>
-                    </div>
-                    <div class="history-actions" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
-                        <span class="history-count" style="font-size: 12px; color: #a4b0be; background: #f8f9fa; padding: 3px 8px; border-radius: 12px;">${item.search_count} lần</span>
-                        <span class="delete-history-btn" data-word="${item.search_key}" title="Xóa" style="color: #ff4757; padding: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%; width: 20px; height: 20px; transition: background 0.2s;">✕</span>
-                    </div>
+                <div class="history-item" data-word="${escapeHtml(item.search_key)}">
+                    <button class="history-lookup" type="button">
+                        <i class="fa-solid fa-clock-rotate-left s-icon" aria-hidden="true"></i>
+                        <span class="s-content">
+                            <span class="history-word">${escapeHtml(item.search_key)}</span>
+                            ${item.meaning ? `<span class="history-meaning">${escapeHtml(item.meaning)}</span>` : ''}
+                        </span>
+                        <span class="history-count">${escapeHtml(String(item.search_count ?? 0))} lần</span>
+                    </button>
+                    <button class="delete-history-btn" type="button" aria-label="Xóa ${escapeHtml(item.search_key)} khỏi lịch sử">✕</button>
                 </div>
             `).join('');
 
@@ -801,20 +849,17 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function setupHistoryEvents(isLoggedIn) {
-        document.querySelectorAll('.history-item').forEach(item => {
-            item.addEventListener('click', (e) => {
-                if (e.target.classList.contains('delete-history-btn')) return;
-                searchInput.value = item.getAttribute('data-word');
-                historyDropdown.style.display = 'none';
-                clearBtn.style.display = 'flex';
+        historyListContainer.querySelectorAll('.history-lookup').forEach(button => {
+            button.addEventListener('click', () => {
+                searchInput.value = button.closest('.history-item').dataset.word;
+                searchInput.focus();
                 performSearch();
             });
         });
 
-        document.querySelectorAll('.delete-history-btn').forEach(btn => {
-            btn.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const word = btn.getAttribute('data-word');
+        historyListContainer.querySelectorAll('.delete-history-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const word = btn.closest('.history-item').dataset.word;
 
                 if (isLoggedIn) {
                     await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
@@ -825,22 +870,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     deleteLocalHistoryItem(word);
                 }
                 window.loadSearchHistory();
+                refreshPracticeRecommendations();
             });
         });
     }
 
-    function saveToLocalHistory(word, meaning) {
+    function saveToLocalHistory(word, meaning, vocabulary) {
         let history = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
         const now = Date.now();
         const existingIndex = history.findIndex(item => item.search_key === word);
+        const practiceEntry = window.NihongoPractice?.dictionaryEntry(vocabulary) ?? null;
 
         if (existingIndex > -1) {
             history[existingIndex].search_count += 1;
             history[existingIndex].last_searched = now;
             if (meaning) history[existingIndex].meaning = meaning; // Cập nhật nghĩa nếu có
+            if (practiceEntry || !history[existingIndex].practiceEntry) history[existingIndex].practiceEntry = practiceEntry;
         } else {
             // Lưu thêm thuộc tính meaning
-            history.unshift({ search_key: word, meaning: meaning || '', search_count: 1, last_searched: now });
+            history.unshift({
+                search_key: word, meaning: meaning || '', search_count: 1, last_searched: now, practiceEntry
+            });
         }
 
         // Đảm bảo trong kho chỉ lưu tối đa 20 từ gần nhất
@@ -862,11 +912,123 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(history));
     }
 
+    const practice = window.NihongoPractice;
+    const practicePanel = document.querySelector('.dictionary-practice');
+    let recommendationRequest;
+    let recommendationToken;
+    let renderedRecommendation;
+
+    function renderPractice({ featured, topics }) {
+        const previous = JSON.stringify({ featured, topics });
+        if (previous === renderedRecommendation) return;
+        renderedRecommendation = previous;
+        const featuredButton = practicePanel.querySelector('.practice-lookup');
+        if (featuredButton.dataset.lookupTerm !== featured.word) practicePanel.querySelector('.practice-meaning').open = false;
+        featuredButton.dataset.lookupTerm = featured.word;
+        featuredButton.dataset.lookupVocabId = featured.id || '';
+        featuredButton.querySelector('span').textContent = featured.word;
+        practicePanel.querySelector('#practice-word-heading span').textContent = featured.exampleJa ? 'Một từ, một câu' : 'Từ nên ôn';
+        practicePanel.querySelector('.practice-word').textContent = featured.word;
+        practicePanel.querySelector('.practice-reason').textContent = featured.reason;
+        const example = practicePanel.querySelector('.practice-example');
+        example.textContent = featured.exampleJa;
+        example.hidden = !featured.exampleJa;
+        practicePanel.querySelector('.practice-reading').textContent = featured.reading;
+        practicePanel.querySelector('.practice-definition').textContent = (featured.reading ? ' · ' : '') + featured.meaning;
+        const translation = practicePanel.querySelector('.practice-translation');
+        translation.textContent = featured.exampleVi;
+        translation.hidden = !featured.exampleVi;
+
+        const list = practicePanel.querySelector('.practice-topics');
+        const focusedWord = list.contains(document.activeElement) && document.activeElement.dataset.lookupTerm;
+        let matchingButton;
+        const rows = topics.map(topic => {
+            const row = document.createElement('div');
+            const label = document.createElement('dt');
+            const words = document.createElement('dd');
+            label.textContent = topic.label;
+            for (const entry of topic.words) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.lang = 'ja';
+                button.textContent = entry.word;
+                button.dataset.lookupTerm = entry.word;
+                button.dataset.lookupVocabId = entry.id || '';
+                if (focusedWord === entry.word) matchingButton = button;
+                words.append(button);
+            }
+            row.append(label, words);
+            return row;
+        });
+        list.replaceChildren(...rows);
+        if (focusedWord) (matchingButton || list.querySelector('button'))?.focus({ preventScroll: true });
+    }
+
+    function renderGuestPractice() {
+        let signals = [];
+        try {
+            const history = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
+            signals = history.filter(item => Date.now() - new Date(item.last_searched).getTime() < EXPIRY_DAYS * 86400000)
+                .map(practice.lookupSignal);
+        } catch {
+            // Ignore malformed history and keep the public suggestions available.
+        }
+        renderPractice(practice.buildRecommendations({ signals }));
+    }
+
+    async function refreshPracticeRecommendations() {
+        if (!practice || !practicePanel) return;
+        const token = localStorage.getItem('token');
+        recommendationRequest?.abort();
+        recommendationRequest = null;
+        if (token !== recommendationToken) {
+            recommendationToken = token;
+            renderPractice(practice.buildRecommendations());
+        }
+        if (!token) {
+            renderGuestPractice();
+            return;
+        }
+
+        const request = new AbortController();
+        recommendationRequest = request;
+        const options = { signal: request.signal, cache: 'no-store' };
+        try {
+            const response = await fetchWithAuth('/api/dictionary/recommendations', options);
+            if (!response.ok) return;
+            const recommendation = await response.json();
+            const currentToken = localStorage.getItem('token');
+            if (!request.signal.aborted && currentToken && options.headers.Authorization === `Bearer ${currentToken}`) {
+                recommendationToken = currentToken;
+                renderPractice(recommendation);
+            }
+        } catch {
+            // An interrupted request or unavailable API leaves the current suggestions usable.
+        } finally {
+            if (recommendationRequest === request) {
+                recommendationRequest = null;
+                if (recommendationToken !== localStorage.getItem('token')) refreshPracticeRecommendations();
+            }
+        }
+    }
+
+    document.addEventListener('nihongo:auth-changed', refreshPracticeRecommendations);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshPracticeRecommendations();
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) refreshPracticeRecommendations();
+    });
+    window.addEventListener('storage', (event) => {
+        if (event.key === 'token' || event.key === LOCAL_HISTORY_KEY || event.key === null) refreshPracticeRecommendations();
+    });
+    refreshPracticeRecommendations();
+
     // Xử lý ẩn bảng khi nhấp ra ngoài (Áp dụng chung)
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.search-box')) {
             if (historyDropdown) historyDropdown.style.display = 'none';
-            if (suggestDropdown) suggestDropdown.style.display = 'none';
+            closeSuggestions();
         }
     });
 

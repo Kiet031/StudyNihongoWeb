@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>📰 Đọc báo RSS Nhật - Nihongo Web</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="news.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 
 <body>
@@ -25,7 +26,7 @@
             <main class="main-content">
                 <div class="news-panel-container">
                     <div class="news-header">
-                        <h2 class="news-title"><i class="fa-solid fa-newspaper" style="color: #6c5ce7;"></i> Luyện Đọc
+                        <h2 class="news-title"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> Luyện Đọc
                             Báo Tiếng Nhật</h2>
                         <p class="news-subtitle">Đọc tin tức trực tiếp từ các nguồn báo Nhật uy tín, phân chia theo cấp
                             độ JLPT phù hợp với trình độ của bạn.</p>
@@ -72,29 +73,29 @@
     </div>
 
     <!-- Article Detail Modal -->
-    <div id="news-detail-modal" class="confirm-modal-overlay">
-        <div class="news-detail-box">
-            <span class="close-detail-modal" id="close-news-modal">✕</span>
-            <div class="news-modal-img-container" id="news-modal-image">
-                <!-- Cover Image goes here -->
+    <dialog id="news-detail-modal" class="news-detail-box" aria-labelledby="news-modal-title">
+        <div class="news-modal-controls">
+            <button type="button" class="close-detail-modal" id="close-news-modal" aria-label="Đóng bài đọc" autofocus>✕</button>
+        </div>
+        <div class="news-modal-img-container" id="news-modal-image">
+            <!-- Cover Image goes here -->
+        </div>
+        <div class="news-modal-content">
+            <div class="news-modal-meta">
+                <span class="modal-source-badge" id="news-modal-source">NHK</span>
+                <span class="modal-date" id="news-modal-date"><i class="fa-regular fa-calendar"></i>
+                    2026-06-02</span>
             </div>
-            <div class="news-modal-content">
-                <div class="news-modal-meta">
-                    <span class="modal-source-badge" id="news-modal-source">NHK</span>
-                    <span class="modal-date" id="news-modal-date"><i class="fa-regular fa-calendar"></i>
-                        2026-06-02</span>
-                </div>
-                <h2 id="news-modal-title" class="news-modal-title-text">Tiêu đề bài báo chi tiết</h2>
-                <div id="news-modal-body" class="news-modal-body-text">
-                    Mô tả bài báo...
-                </div>
-                <div class="news-modal-footer">
-                    <a href="#" target="_blank" id="news-modal-origin-link" class="btn-read-origin"><i
-                            class="fa-solid fa-arrow-up-right-from-square"></i> Xem bài viết gốc tiếng Nhật</a>
-                </div>
+            <h2 id="news-modal-title" class="news-modal-title-text">Tiêu đề bài báo chi tiết</h2>
+            <div id="news-modal-body" class="news-modal-body-text">
+                Mô tả bài báo...
+            </div>
+            <div class="news-modal-footer">
+                <a href="#" target="_blank" id="news-modal-origin-link" class="btn-read-origin"><i
+                        class="fa-solid fa-arrow-up-right-from-square"></i> Xem bài viết gốc tiếng Nhật</a>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <script src="../Global/global-utils.js"></script>
     <script src="news.js"></script>

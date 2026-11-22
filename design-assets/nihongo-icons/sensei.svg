@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>AI Sensei</title>
+  <rect width="64" height="64" rx="15" fill="#e5f1e8"/>
+  <path d="M24 21h16a9 9 0 0 1 9 9v6a9 9 0 0 1-9 9H29l-9 5 1.5-5.5A9 9 0 0 1 15 36v-6a9 9 0 0 1 9-9Z" fill="#fffdfa" stroke="#235f50" stroke-linejoin="round" stroke-width="3.1"/>
+  <circle cx="26" cy="33" r="2.15" fill="#235f50"/>
+  <circle cx="34" cy="33" r="2.15" fill="#235f50"/>
+  <path d="M47.8 9.6c.4 5 2 6.6 7 7-5 .4-6.6 2-7 7-.4-5-2-6.6-7-7 5-.4 6.6-2 7-7Z" fill="#a4392b" stroke="#e5f1e8" stroke-linejoin="round" stroke-width="1.2"/>
+</svg>

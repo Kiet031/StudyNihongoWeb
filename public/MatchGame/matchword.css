@@ -90,8 +90,8 @@ body {
     display: grid;
     /* Tự động tính toán số cột dựa trên chiều ngang màn hình. 
        PC sẽ tự xếp 4-6 cột, giúp giảm chiều cao tổng thể xuống. */
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, clamp(5rem, 14vw, 10rem)), 1fr));
+    gap: clamp(0.45rem, 1.4vw, 0.9rem);
     width: 100%;
     /* Thêm đệm an toàn phía dưới cùng để không bao giờ bị cắt mất */
 }
@@ -127,17 +127,20 @@ body {
     box-shadow: 0 4px 10px rgba(15, 23, 42, 0.04);
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     user-select: none;
-    word-break: break-word;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     color: #2d3436;
-    min-height: 70px;
+    min-height: 4.25rem;
     /* Giảm chiều cao tối thiểu một chút để đỡ tốn không gian dọc */
     box-sizing: border-box;
 }
 
-.match-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 16px rgba(108, 92, 231, 0.1);
-    border-color: #a8b1ff;
+@media (hover: hover) {
+    .match-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(108, 92, 231, 0.1);
+        border-color: #a8b1ff;
+    }
 }
 
 .match-card.selected {
@@ -243,11 +246,13 @@ body {
     box-sizing: border-box;
 }
 
-.control-btn:hover {
-    background: #6c5ce7;
-    color: #ffffff;
-    border-color: #6c5ce7;
-    transform: translateY(-2px);
+@media (hover: hover) {
+    .control-btn:hover {
+        background: #6c5ce7;
+        color: #ffffff;
+        border-color: #6c5ce7;
+        transform: translateY(-2px);
+    }
 }
 
 .control-btn:active {
@@ -288,9 +293,11 @@ body {
     border-color: #1e293b transparent transparent transparent;
 }
 
-.control-btn:hover .tooltip {
-    visibility: visible;
-    opacity: 1;
+@media (hover: hover) {
+    .control-btn:hover .tooltip {
+        visibility: visible;
+        opacity: 1;
+    }
 }
 
 /* Pause overlay styles */
@@ -426,11 +433,19 @@ body {
     }
 
 
-    .control-btn:hover .tooltip,
     .control-btn .tooltip {
         display: none !important;
         visibility: hidden !important;
         opacity: 0 !important;
+    }
+
+
+    @media (hover: hover) {
+        .control-btn:hover .tooltip {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+        }
     }
 
     .match-board {

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Tạo học phần mới - Nihongo</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
@@ -18,12 +18,13 @@
 
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="creator.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 
 <body>
     <div class="app-layout">
         <div class="main-body">
-            <main class="main-content" style="overflow-y: auto;">
+            <main class="main-content">
                 <div class="creator-container">
 
                     <!-- 1. MÀN HÌNH CHỌN PHƯƠNG THỨC KHỞI TẠO (SELECTION SCREEN) -->
@@ -33,24 +34,24 @@
                             <p>Hãy chọn phương thức khởi tạo bộ thẻ học phù hợp với nhu cầu của bạn.</p>
                         </div>
                         <div class="selection-grid">
-                            <div class="selection-card" id="select-option-manual">
-                                <div class="selection-card-icon">
+                            <button type="button" class="selection-card" id="select-option-manual">
+                                <span class="selection-card-icon" aria-hidden="true">
                                     <i class="fa-solid fa-keyboard"></i>
-                                </div>
-                                <div class="selection-card-content">
-                                    <h3>Nhập thô / Nhập thủ công</h3>
-                                    <p>Tự soạn từng thẻ học học hoặc dán nhanh chuỗi văn bản hàng loạt phân tách bằng Tab/dấu phẩy.</p>
-                                </div>
-                            </div>
-                            <div class="selection-card" id="select-option-upload">
-                                <div class="selection-card-icon">
+                                </span>
+                                <span class="selection-card-content">
+                                    <strong>Nhập thẻ thủ công</strong>
+                                    <span>Soạn từng thẻ hoặc dán nhiều dòng phân tách bằng Tab hoặc dấu phẩy.</span>
+                                </span>
+                            </button>
+                            <button type="button" class="selection-card" id="select-option-upload">
+                                <span class="selection-card-icon" aria-hidden="true">
                                     <i class="fa-solid fa-cloud-arrow-up"></i>
-                                </div>
-                                <div class="selection-card-content">
-                                    <h3>Tải tập tin (Excel/CSV/TXT)</h3>
-                                    <p>Hỗ trợ kéo thả nhiều tệp, tự động nhận diện tiêu đề và ghép cột dữ liệu linh hoạt.</p>
-                                </div>
-                            </div>
+                                </span>
+                                <span class="selection-card-content">
+                                    <strong>Tải tập tin (Excel/CSV/TXT)</strong>
+                                    <span>Kéo thả nhiều tệp, xem trước và chọn cột cho mặt trước và mặt sau.</span>
+                                </span>
+                            </button>
                         </div>
                     </div>
 

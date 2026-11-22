@@ -18,8 +18,10 @@
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.profile-card:hover {
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+@media (hover: hover) {
+    .profile-card:hover {
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
 }
 
 /* ==========================================
@@ -98,17 +100,23 @@
 }
 
 /* Hover avatar effect */
-.avatar-preview-container:hover {
-    transform: scale(1.03);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+@media (hover: hover) {
+    .avatar-preview-container:hover {
+        transform: scale(1.03);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
 }
 
-.avatar-preview-container:hover .avatar-overlay-hint {
-    opacity: 1;
+@media (hover: hover) {
+    .avatar-preview-container:hover .avatar-overlay-hint {
+        opacity: 1;
+    }
 }
 
-.avatar-preview-container:hover img {
-    transform: scale(1.05);
+@media (hover: hover) {
+    .avatar-preview-container:hover img {
+        transform: scale(1.05);
+    }
 }
 
 /* Dragover state */
@@ -266,9 +274,11 @@
     transition: color 0.2s ease, background-color 0.2s ease;
 }
 
-.password-toggle-btn:hover {
-    color: var(--text-main);
-    background-color: rgba(0, 0, 0, 0.05);
+@media (hover: hover) {
+    .password-toggle-btn:hover {
+        color: var(--text-main);
+        background-color: rgba(0, 0, 0, 0.05);
+    }
 }
 
 /* Password Section */
@@ -335,10 +345,12 @@
     border-radius: 12px;
 }
 
-.submit-profile-btn:hover {
-    background-color: #5b4bc4;
-    border-color: #5b4bc4;
-    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+@media (hover: hover) {
+    .submit-profile-btn:hover {
+        background-color: #5b4bc4;
+        border-color: #5b4bc4;
+        box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+    }
 }
 
 /* ==========================================
@@ -355,8 +367,10 @@
     transition: border-color 0.3s ease;
 }
 
-.danger-zone-section:hover {
-    border-color: #ffcccc;
+@media (hover: hover) {
+    .danger-zone-section:hover {
+        border-color: #ffcccc;
+    }
 }
 
 .danger-info h4 {
@@ -389,12 +403,14 @@
     white-space: nowrap;
 }
 
-.danger-delete-btn:hover {
-    background: #ff4757;
-    color: #ffffff;
-    border-color: #ff4757;
-    box-shadow: 0 4px 12px rgba(255, 71, 87, 0.15);
-    transform: translateY(-1px);
+@media (hover: hover) {
+    .danger-delete-btn:hover {
+        background: #ff4757;
+        color: #ffffff;
+        border-color: #ff4757;
+        box-shadow: 0 4px 12px rgba(255, 71, 87, 0.15);
+        transform: translateY(-1px);
+    }
 }
 
 .danger-delete-btn:active {

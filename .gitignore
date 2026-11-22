@@ -3,27 +3,77 @@ node_modules/
 
 # Bí mật và file cấu hình cục bộ
 .env
+.env.*
+.env~
+*.env
+!.env.example
+!.env.sample
+!.env.template
+.envrc
+.npmrc
 credentials.json
+credentials.*.json
+!credentials.example.json
+service-account*.json
+service_account*.json
+client_secret*.json
+*-firebase-adminsdk-*.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+/.aws/
+/.ssh/
+/secrets/
 check-model.js
 
 # Dữ liệu cục bộ của công cụ phát triển
+.vercel/
 .codegraph/
 .codex/
 .agents/
 .antigravity/
 scratch/
-test/
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# File hỗ trợ và schema chỉ dùng tại máy local
+# Bản sao, dữ liệu xuất và script SQL dùng một lần
 test_columns.txt
 database_migration_guide.md
 local_schema.sql
 cloud_schema.sql
-migrations/
+*.dump
+*.dump.sql
+*.backup.sql
+*.sql.gz
+*.sql.zip
+/backups/
+/dumps/
+/result_hantu*.csv
+/sua_han_viet_tidb.sql
+/xuat_han_viet.sql
+
+# Giữ các migration từ điển được README hướng dẫn chạy
+/migrations/*
+!/migrations/2026-08-26_dictionary_search_metadata.sql
+!/migrations/2026-08-26_dictionary_relations.sql
 
 # Báo cáo và ghi chú cục bộ
 BAO_CAO_LOI_FOLDER_TIDB_VERCEL.md
 News.md
+/PROMPT_AI_FUNCTION_CALLING_GIAI_DOAN_1.md
+/design-assets/nihongo-icons/nihongo-icons.zip
+/design-assets/nihongo-icons/preview.png
 
-# File avatar người dùng được tạo trong runtime
-public/uploads/avatars/*
+# Tệp do ứng dụng tạo hoặc người dùng tải lên
+/public/uploads/

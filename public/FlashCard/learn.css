@@ -351,9 +351,11 @@
     border-radius: 6px;
 }
 
-.learn-action-link:hover {
-    color: #8e94f2;
-    background-color: rgba(255, 255, 255, 0.05);
+@media (hover: hover) {
+    .learn-action-link:hover {
+        color: #8e94f2;
+        background-color: rgba(255, 255, 255, 0.05);
+    }
 }
 
 /* Báo cáo lỗi câu hỏi */
@@ -371,9 +373,11 @@
     transition: all 0.2s ease;
 }
 
-.learn-flag-btn:hover {
-    color: #ff4757;
-    background-color: rgba(255, 71, 87, 0.1);
+@media (hover: hover) {
+    .learn-flag-btn:hover {
+        color: #ff4757;
+        background-color: rgba(255, 71, 87, 0.1);
+    }
 }
 
 /* Nút chuyển đổi chế độ học (Xáo trộn / Tuần tự) */
@@ -391,9 +395,11 @@
     transition: all 0.2s ease;
 }
 
-.learn-toggle-mode-btn:hover {
-    color: var(--learn-border-hover);
-    background-color: rgba(255, 255, 255, 0.08);
+@media (hover: hover) {
+    .learn-toggle-mode-btn:hover {
+        color: var(--learn-border-hover);
+        background-color: rgba(255, 255, 255, 0.08);
+    }
 }
 
 .learn-submit-btn {
@@ -409,9 +415,11 @@
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
 }
 
-.learn-submit-btn:hover {
-    background-color: #5a4bce;
-    transform: translateY(-1px);
+@media (hover: hover) {
+    .learn-submit-btn:hover {
+        background-color: #5a4bce;
+        transform: translateY(-1px);
+    }
 }
 
 .learn-submit-btn:disabled {
@@ -749,8 +757,10 @@ body.learn-active-page {
     transition: background 0.2s;
 }
 
-.report-btn-send:hover {
-    background-color: #5a4bce;
+@media (hover: hover) {
+    .report-btn-send:hover {
+        background-color: #5a4bce;
+    }
 }
 
 .report-btn-cancel {
@@ -764,9 +774,11 @@ body.learn-active-page {
     transition: all 0.2s;
 }
 
-.report-btn-cancel:hover {
-    background-color: rgba(255, 255, 255, 0.05);
-    color: #ffffff;
+@media (hover: hover) {
+    .report-btn-cancel:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+    }
 }
 
 @keyframes reportFadeIn {
@@ -818,9 +830,11 @@ body.learn-active-page {
     transition: color 0.2s;
 }
 
-.feedback-override-link:hover {
-    color: #c0bbfd;
-    text-decoration: underline;
+@media (hover: hover) {
+    .feedback-override-link:hover {
+        color: #c0bbfd;
+        text-decoration: underline;
+    }
 }
 
 /* Khung viền nét liền màu xanh lá (Đúng) */
@@ -945,10 +959,12 @@ body.learn-active-page {
     outline: none;
 }
 
-.feedback-continue-btn:hover {
-    background-color: #4b7bec;
-    transform: translateY(-1.5px);
-    box-shadow: 0 6px 16px rgba(56, 103, 214, 0.45);
+@media (hover: hover) {
+    .feedback-continue-btn:hover {
+        background-color: #4b7bec;
+        transform: translateY(-1.5px);
+        box-shadow: 0 6px 16px rgba(56, 103, 214, 0.45);
+    }
 }
 
 .feedback-continue-btn:active {
@@ -974,10 +990,12 @@ body.learn-active-page {
     width: fit-content;
 }
 
-.feedback-skip-btn:hover {
-    border-color: #ff4757;
-    color: #ff4757;
-    background-color: rgba(255, 71, 87, 0.08);
+@media (hover: hover) {
+    .feedback-skip-btn:hover {
+        border-color: #ff4757;
+        color: #ff4757;
+        background-color: rgba(255, 71, 87, 0.08);
+    }
 }
 
 /* --- MOBILE RESPONSIVE OPTIMIZATIONS (UNDER 580PX) --- */

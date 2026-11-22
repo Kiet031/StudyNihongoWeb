@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     //Biến phục vụ cho Modal Xóa toàn bộ lịch sử
     const btnClearAll = document.getElementById("btn-clear-all");
-    const modalOverlay = document.getElementById("delete-modal-overlay");
+    const deleteDialog = document.getElementById("delete-modal-overlay");
     const btnCancel = document.getElementById("btn-cancel-delete");
     const btnConfirm = document.getElementById("btn-confirm-delete");
     const historyMainContent = document.querySelector('.history-main-content');
@@ -96,15 +96,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Duyệt qua từng từ vựng trong ngày đó
             items.forEach(item => {
+                const wordText = document.createElement('span');
+                wordText.textContent = item.search_key;
+                const word = wordText.innerHTML.replaceAll('"', '&quot;');
                 html += `
-                    <div class="history-list-item" data-word="${item.search_key}">
-                        <div class="history-item-left" style="flex: 1;">
-                            <span class="icon-clock">
+                    <div class="history-list-item" data-word="${word}">
+                        <button type="button" class="history-item-left">
+                            <span class="icon-clock" aria-hidden="true">
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#747d8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             </span>
-                            <span class="history-word-text">${item.search_key}</span>
-                        </div>
-                        <button class="history-delete-btn" data-word="${item.search_key}">✕</button>
+                            <span class="history-word-text">${word}</span>
+                        </button>
+                        <button type="button" class="history-delete-btn" data-word="${word}" aria-label="Xóa ${word}">✕</button>
                     </div>
                 `;
             });
@@ -152,37 +155,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 4. SỰ KIỆN XOÁ TẤT CẢ (NÚT GÓC TRÊN CÙNG)
-    // if (btnClearAll) {
-    //     btnClearAll.addEventListener('click', async () => {
-    //         if (!confirm('Bạn có chắc chắn muốn xoá toàn bộ lịch sử?')) return;
-
-    //         const token = localStorage.getItem('token');
-    //         if (token) {
-    //             // (Tùy chọn: Nếu backend của bạn có API /api/history/all thì nó sẽ chạy cái này)
-    //             await fetchWithAuth('/api/history/all', {
-    //                 method: 'DELETE',
-    //                 headers: { 'Authorization': `Bearer ${token}` }
-    //             });
-    //         } else {
-    //             localStorage.removeItem(LOCAL_HISTORY_KEY);
-    //         }
-    //         loadHistory();
-    //     });
-    // }
-
     if (btnClearAll) {
         btnClearAll.addEventListener("click", () => {
-            modalOverlay.classList.add("show");
+            deleteDialog.showModal();
         });
     }
 
     // 2. Đóng Modal
-    const closeModal = () => modalOverlay.classList.remove("show");
+    const closeModal = () => deleteDialog.close();
 
     if (btnCancel) btnCancel.addEventListener("click", closeModal);
-    modalOverlay.addEventListener("click", (e) => {
-        if (e.target === modalOverlay) closeModal();
+    deleteDialog.addEventListener("click", (event) => {
+        if (event.target !== deleteDialog) return;
+        const bounds = deleteDialog.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right
+            || event.clientY < bounds.top || event.clientY > bounds.bottom) closeModal();
     });
 
     // Hàm tiện ích: Xóa sạch giao diện sau khi xóa dữ liệu thành công
@@ -230,8 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // ==========================================
                     // TRƯỜNG HỢP 2: KHÁCH - GUEST (Xóa LocalStorage)
                     // ==========================================
-                    // Lưu ý: Đảm bảo 'search_history' là tên key bạn dùng để lưu lịch sử khách
-                    localStorage.removeItem('search_history');
+                    localStorage.removeItem(LOCAL_HISTORY_KEY);
                     console.log("Đã xóa lịch sử LocalStorage cho khách.");
 
                     // Giả lập độ trễ 0.3s cho giống với việc gọi API để UX mượt hơn

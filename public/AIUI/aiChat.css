@@ -1,126 +1,216 @@
-/* =========================================================
-   GIAO DIỆN KHUNG CHAT AI SENSEI
-========================================================= */
-.ai-panel { 
-    height: 100%; 
-    display: flex; 
-    flex-direction: column; 
-    background: #f8f9fa; 
-    max-width: 900px; 
-    margin: 0 auto; 
+/* AI Sensei chat: mobile layout first. */
+.ai-panel {
+    --sensei-action-gap: 0.75rem;
+    --sensei-action-border: #c7d2fe;
+    --sensei-action-primary: #3730a3;
+    --sensei-action-danger: #9f1239;
+    --sensei-action-danger-border: #fda4af;
+}
+.ai-panel {
     width: 100%;
+    max-width: 56.25rem;
+    height: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    background: #f8f9fa;
 }
 
-.chat-header { 
-    background: var(--panel-bg); 
-    padding: 20px 30px; 
-    border-bottom: 1px solid var(--border-color); 
-    display: flex; 
-    align-items: center; 
-    gap: 15px; 
-    z-index: 5; 
+.chat-header {
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.9375rem;
+    padding: 0.9375rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--panel-bg);
 }
 
-.avatar { 
-    font-size: 32px; 
-    background: var(--bg-color); 
-    width: 50px; 
-    height: 50px; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    border-radius: 50%; 
+.avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 3.125rem;
+    min-height: 3.125rem;
+    border-radius: 50%;
+    background: var(--bg-color);
+    font-size: 2rem;
 }
 
-.header-info h3 { margin: 0; font-size: 18px; }
-.header-info p { margin: 5px 0 0 0; font-size: 13px; color: #2ed573; font-weight: 500; }
+.header-info { min-width: 0; }
+.header-info h3 { margin: 0; font-size: 1.125rem; }
+.header-info p { margin: 0.3125rem 0 0; color: #19834a; font-size: 0.875rem; font-weight: 500; }
 
-.chat-history { 
-    flex: 1; 
-    padding: 30px; 
-    overflow-y: auto; 
-    display: flex; 
-    flex-direction: column; 
-    gap: 20px; 
+.chat-history {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-width: 0;
+    padding: 0.9375rem 1.25rem;
+    overflow-y: auto;
 }
 
-.message { 
-    max-width: 80%; 
-    padding: 16px 20px; 
-    border-radius: 20px; 
-    line-height: 1.6; 
-    font-size: 15px; 
-    box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
-    word-wrap: break-word; /* Đảm bảo chữ không bị tràn viền */
+.message {
+    max-width: 90%;
+    min-width: 0;
+    padding: 1rem 1.25rem;
+    border-radius: 1.25rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    box-shadow: 0 0.25rem 0.9375rem rgba(0, 0, 0, 0.03);
 }
 
-.msg-ai { 
-    background: var(--panel-bg); 
-    align-self: flex-start; 
-    border-bottom-left-radius: 4px; 
-    border: 1px solid var(--border-color); 
+.msg-ai {
+    align-self: flex-start;
+    border: 1px solid var(--border-color);
+    border-bottom-left-radius: 0.25rem;
+    background: var(--panel-bg);
 }
 
-.msg-user { 
-    background: linear-gradient(135deg, #70a1ff, #5352ed); 
-    color: white; 
-    align-self: flex-end; 
-    border-bottom-right-radius: 4px; 
+.msg-ai pre,
+.msg-ai table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
 }
 
-.chat-input-area { 
-    padding: 20px 30px; 
-    background: var(--panel-bg); 
-    border-top: 1px solid var(--border-color); 
-    display: flex; 
-    gap: 15px; 
+.msg-ai a { overflow-wrap: anywhere; }
+
+.message-source {
+    margin: 0.875rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+    color: #475569;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
-.chat-input { 
-    flex: 1; 
-    padding: 16px 20px; 
-    border: 1px solid var(--border-color); 
-    border-radius: 50px; 
-    outline: none; 
-    background: #f8f9fa; 
+.sensei-action {
+    min-width: 0;
+    margin-top: 1rem;
+    padding: 0.875rem;
+    border: 1px solid var(--sensei-action-border);
+    border-radius: 0.75rem;
+    background: #f5f7ff;
+    overflow-wrap: anywhere;
+}
+
+.sensei-action h4,
+.sensei-action p { margin: 0 0 var(--sensei-action-gap); }
+.sensei-action__hint { color: #475569; font-size: 0.875rem; }
+.sensei-action__cards { min-width: 0; margin-bottom: var(--sensei-action-gap); }
+.sensei-action__cards summary { cursor: pointer; font-weight: 600; }
+.sensei-action__cards summary:focus-visible { outline: 3px solid #111827; outline-offset: 2px; }
+.sensei-action__cards ol { padding-inline-start: 1.5rem; margin-block: 0.5rem; overflow-wrap: anywhere; }
+.sensei-action__cards li { margin-block: 0.375rem; }
+.sensei-action__choice { font-weight: 600; }
+.sensei-action__controls { display: flex; flex-wrap: wrap; gap: var(--sensei-action-gap); }
+.sensei-action__controls button {
+    flex: 1 1 8rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sensei-action-primary);
+    font: inherit;
+    cursor: pointer;
+}
+.sensei-action__confirm { background: var(--sensei-action-primary); color: white; }
+.sensei-action__cancel { background: white; color: var(--sensei-action-primary); }
+.sensei-action__controls button:focus-visible { outline: 3px solid #111827; outline-offset: 2px; }
+.sensei-action__controls button:active { filter: brightness(0.9); }
+.sensei-action__controls button:disabled { opacity: 0.55; cursor: not-allowed; }
+.sensei-action p.sensei-action__status { margin: var(--sensei-action-gap) 0 0; font-weight: 600; }
+.sensei-action--destructive { border-color: var(--sensei-action-danger-border); background: #fff7f8; }
+.sensei-action__warning { color: #881337; font-weight: 600; }
+.sensei-action__label { display: grid; gap: 0.5rem; margin-bottom: var(--sensei-action-gap); font-weight: 600; }
+.sensei-action__name-input {
+    width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.75rem;
+    border: 1px solid var(--sensei-action-danger-border); border-radius: 0.5rem;
+    background: white; font: inherit; font-size: 1rem; overflow-wrap: anywhere;
+}
+.sensei-action__name-input:focus-visible { outline: 3px solid #111827; outline-offset: 2px; }
+.sensei-action--destructive .sensei-action__confirm { background: var(--sensei-action-danger); border-color: var(--sensei-action-danger); }
+
+@media (hover: hover) {
+    .sensei-action__controls button:not(:disabled):hover { filter: brightness(0.9); }
+}
+
+.msg-user {
+    align-self: flex-end;
+    border-bottom-right-radius: 0.25rem;
+    background: linear-gradient(135deg, #70a1ff, #5352ed);
+    color: white;
+}
+
+.chat-input-area {
+    display: flex;
+    gap: 0.9375rem;
+    padding: 0.9375rem 1.25rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--panel-bg);
+}
+
+.chat-input {
+    flex: 1;
+    min-width: 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 3.125rem;
+    background: #f8f9fa;
     font-family: inherit;
-    font-size: 15px;
+    font-size: 1rem;
 }
 
-.chat-input:focus { 
-    background: var(--panel-bg); 
-    border-color: #70a1ff; 
-    box-shadow: 0 0 0 3px rgba(112, 161, 255, 0.15); 
+.chat-input:focus-visible,
+.send-btn:focus-visible {
+    outline: 3px solid #3742fa;
+    outline-offset: 2px;
 }
 
-.send-btn { 
-    width: 52px; 
-    height: 52px; 
-    border-radius: 50%; 
-    background: #5352ed; 
-    color: white; 
-    border: none; 
-    cursor: pointer; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    flex-shrink: 0; 
+.send-btn {
+    display: flex;
+    flex: 0 0 3.25rem;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    border: none;
+    border-radius: 50%;
+    background: #5352ed;
+    color: white;
+    cursor: pointer;
     transition: background 0.2s;
 }
 
-.send-btn:hover { background: #3742fa; }
-
-/* Trạng thái nút khi đang chờ AI trả lời */
 .send-btn:disabled {
     background: #a4b0be;
     cursor: not-allowed;
 }
 
-/* ================= RESPONSIVE CHO AI CHAT ================= */
-@media screen and (max-width: 768px) {
-    .ai-panel { padding: 0; border-radius: 0; }
-    .chat-header { padding: 15px 20px; }
-    .chat-history { padding: 15px 20px; }
-    .chat-input-area { padding: 15px 20px; }
-    .message { max-width: 90%; }
+@media (hover: hover) {
+    .send-btn:not(:disabled):hover { background: #3742fa; }
+}
+
+@media (min-width: 48rem) {
+    .chat-header,
+    .chat-input-area { padding: 1.25rem 1.875rem; }
+    .chat-history { padding: 1.875rem; }
+    .message { max-width: 80%; }
+}
+
+/* Keep the conversation readable when a phone is rotated. */
+@media (max-height: 25rem) {
+    .chat-header { padding: 0.5rem 1rem; }
+    .avatar { flex-basis: 2.5rem; min-height: 2.5rem; font-size: 1.5rem; }
+    .chat-history { padding-block: 0.5rem; }
+    .chat-input-area { padding: 0.5rem 1rem; }
+    .chat-input { padding: 0.5rem 0.75rem; }
+    .send-btn { flex-basis: 2.75rem; min-height: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .send-btn { transition: none; }
 }

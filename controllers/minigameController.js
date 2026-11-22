@@ -9,19 +9,35 @@ exports.saveMatchScore = async (req, res) => {
     const userId = req.user.id;
     const { setId, score, timeSeconds } = req.body;
 
-    if (!setId || score === undefined || timeSeconds === undefined) {
-        return res.status(400).json({ error: "Thiếu thông tin lưu điểm!" });
+    const ownedSetId = Number(setId);
+    const numericScore = Number(score);
+    const seconds = Number(timeSeconds);
+    if (!Number.isSafeInteger(ownedSetId) || ownedSetId <= 0 || !Number.isSafeInteger(numericScore)
+        || numericScore < 0 || numericScore > 1000000 || !Number.isFinite(seconds) || seconds < 0 || seconds > 9999.9) {
+        return res.status(400).json({ error: 'Thông tin lưu điểm không hợp lệ.' });
     }
 
+    const connection = await db.getConnection();
     try {
-        await db.query(
+        await connection.beginTransaction();
+        const [sets] = await connection.query('SELECT id FROM flashcard_sets WHERE id = ? AND user_id = ? FOR UPDATE', [ownedSetId, userId]);
+        if (sets.length !== 1) {
+            await connection.rollback();
+            return res.status(403).json({ error: 'Bạn không có quyền lưu điểm cho bộ thẻ này.' });
+        }
+        await connection.query(
             "INSERT INTO match_scores (user_id, set_id, score, time_seconds) VALUES (?, ?, ?, ?)",
-            [userId, setId, score, timeSeconds]
+            [userId, ownedSetId, numericScore, seconds]
         );
+        await connection.query('INSERT INTO ai_study_events (user_id, set_id, card_id, activity_type) VALUES (?, ?, NULL, ?)', [userId, ownedSetId, 'match_score']);
+        await connection.commit();
         res.json({ success: true, message: "Đã lưu kỷ lục thành công!" });
     } catch (error) {
+        await connection.rollback();
         console.error("Lỗi lưu điểm game:", error);
         res.status(500).json({ error: "Lỗi máy chủ khi lưu điểm." });
+    } finally {
+        connection.release();
     }
 };
 

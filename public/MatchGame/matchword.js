@@ -124,35 +124,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    // Hàm tự động tính toán ma trận lưới thích ứng và cho phép cuộn dọc an toàn
-    function updateGridLayout() {
-        if ((!isGameRunning && !isPaused) || !cardsData.length) return;
-        const N = cardsData.length;
-        const width = window.innerWidth;
-        let cols;
-
-        if (width < 600) {
-            // Điện thoại màn hình nhỏ: Tối đa 3 cột để tận dụng chiều dọc màn hình điện thoại
-            cols = 3;
-        } else if (width < 900) {
-            // Máy tính bảng hoặc màn hình vừa: Tối đa 4 cột
-            cols = 4;
-        } else {
-            // Máy tính màn hình lớn: Phân bổ 4, 5, hoặc 6 cột tùy số lượng thẻ của ván
-            if (N <= 12) cols = 4;
-            else if (N <= 20) cols = 5;
-            else cols = 6;
-        }
-
-        board.style.display = 'grid';
-        board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-        board.style.gridAutoRows = 'minmax(80px, auto)'; // Chiều cao hàng tự thích ứng theo nội dung thẻ
-        board.style.gridTemplateRows = 'none'; // Xóa ràng buộc bắt buộc ép cứng hàng ngang
-    }
-
-    // Đăng ký sự kiện resize màn hình để tính toán lại ma trận lưới tức thì
-    window.addEventListener('resize', updateGridLayout);
-
     // 3. Khởi tạo Sàn đấu
     function initGame(sourceCards) {
         cardsData = [];
@@ -183,28 +154,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Đổ bài ra giao diện
         cardsData.forEach((item) => {
-            const cardEl = document.createElement('div');
+            const cardEl = document.createElement('button');
+            cardEl.type = 'button';
             cardEl.className = 'match-card';
             cardEl.innerText = item.text;
+            cardEl.setAttribute('aria-pressed', 'false');
             // Thêm font tiếng Nhật nếu là mặt trước
             if (item.type === 'front') cardEl.setAttribute('lang', 'ja');
-
-            // THUẬT TOÁN ĐIỀU CHỈNH PHÔNG CHỮ ĐỘNG (DYNAMIC FONT SCALING)
-            const len = item.text.length;
-            if (len > 35) {
-                cardEl.style.fontSize = 'clamp(9px, 1.5vh, 12px)';
-            } else if (len > 20) {
-                cardEl.style.fontSize = 'clamp(10px, 1.8vh, 14px)';
-            } else if (len > 10) {
-                cardEl.style.fontSize = 'clamp(11px, 2vh, 16px)';
-            }
 
             cardEl.addEventListener('click', () => handleCardClick(cardEl, item));
             board.appendChild(cardEl);
         });
 
         isGameRunning = true;
-        updateGridLayout(); // Cấu hình ma trận lưới thích nghi ngay khi chia bài
 
         clearInterval(timerInterval);
         startTime = Date.now();
@@ -216,6 +178,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!isGameRunning || cardEl.classList.contains('matched') || cardEl.classList.contains('selected')) return;
 
         cardEl.classList.add('selected');
+        cardEl.setAttribute('aria-pressed', 'true');
 
         if (!firstCard) {
             firstCard = { el: cardEl, data: item };
@@ -228,8 +191,13 @@ document.addEventListener("DOMContentLoaded", () => {
     function checkMatch() {
         // Đúng nếu: ID thẻ giống nhau VÀ khác mặt (1 front - 1 back)
         if (firstCard.data.id === secondCard.data.id && firstCard.data.type !== secondCard.data.type) {
-            firstCard.el.classList.add('matched');
-            secondCard.el.classList.add('matched');
+            const keepBoardFocus = document.activeElement === firstCard.el || document.activeElement === secondCard.el;
+            for (const { el } of [firstCard, secondCard]) {
+                el.classList.add('matched');
+                el.disabled = true;
+                el.setAttribute('aria-pressed', 'false');
+            }
+            if (keepBoardFocus) board.querySelector('.match-card:not(:disabled)')?.focus();
 
             score += 100; // Cộng 100đ điểm cơ bản
             scoreDisplay.innerText = score;
@@ -248,6 +216,8 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
                 card1.classList.remove('selected', 'wrong');
                 card2.classList.remove('selected', 'wrong');
+                card1.setAttribute('aria-pressed', 'false');
+                card2.setAttribute('aria-pressed', 'false');
                 resetSelection();
                 isGameRunning = true;
             }, 500);
@@ -374,8 +344,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 <p>Hãy chọn một bộ thẻ ở trên và bấm <b>Bắt đầu</b> để rèn luyện trí nhớ!</p>
             </div>
         `;
-        board.style.display = 'flex';
-        board.style.gridTemplateColumns = 'none';
 
         // Hiện phần cài đặt, ẩn thanh điều khiển
         const controlsSection = document.querySelector('.match-controls');

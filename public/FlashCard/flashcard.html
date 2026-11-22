@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1, viewport-fit=cover">
+        content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>AI Sensei - Flashcard 3D</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
@@ -21,30 +21,29 @@
     <link rel="stylesheet" href="flashcard.css">
     <link rel="stylesheet" href="learn.css">
     <link rel="stylesheet" href="listening.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 
 <body class="page-flashcard">
     <div class="app-layout">
         <div class="main-body">
-            <main class="main-content" style="padding: 20px; overflow-y: auto;">
+            <main class="main-content">
                 <div class="my-sets-section" id="my-sets-section">
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
-                        <h3 style="margin: 0;">📚 Các bộ thẻ của tôi</h3>
-                        <a href="creator.html" class="primary-btn"
-                            style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px; background: #6c5ce7; border-radius: 8px; padding: 10px 20px;">
-                            <i class="fa-solid fa-plus"></i> Tạo Học Phần Mới
+                    <div class="deck-list-heading">
+                        <h3>Các bộ thẻ của tôi</h3>
+                        <a href="creator.html" class="primary-btn">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i> Tạo học phần mới
                         </a>
                     </div>
                     <!-- THANH CÔNG CỤ TÌM KIẾM VÀ SẮP XẾP -->
                     <div class="sets-toolbar" id="sets-toolbar">
                         <div class="search-wrap">
                             <i class="fa-solid fa-magnifying-glass"></i>
-                            <input type="text" id="search-sets-input" placeholder="Tìm kiếm bộ thẻ...">
+                            <input type="text" id="search-sets-input" aria-label="Tìm kiếm bộ thẻ" placeholder="Tìm kiếm bộ thẻ...">
                         </div>
                         <div class="sort-wrap">
                             <i class="fa-solid fa-arrow-down-wide-short"></i>
-                            <select id="sort-sets-select">
+                            <select id="sort-sets-select" aria-label="Sắp xếp bộ thẻ">
                                 <option value="newest">Mới nhất</option>
                                 <option value="oldest">Cũ nhất</option>
                                 <option value="title-asc">Tiêu đề (A-Z)</option>

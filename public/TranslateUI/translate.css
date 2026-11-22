@@ -139,10 +139,12 @@
     margin-top: 15px; /* Alignment with dropdown height */
 }
 
-.btn-swap-lang:hover {
-    transform: rotate(180deg);
-    background: var(--accent-color);
-    color: #ffffff;
+@media (hover: hover) {
+    .btn-swap-lang:hover {
+        transform: rotate(180deg);
+        background: var(--accent-color);
+        color: #ffffff;
+    }
 }
 
 .btn-swap-lang:active {
@@ -201,9 +203,11 @@
     transition: background-color 0.2s, color 0.2s;
 }
 
-.icon-btn-action:hover:not(:disabled) {
-    background-color: rgba(0, 0, 0, 0.05);
-    color: var(--text-primary);
+@media (hover: hover) {
+    .icon-btn-action:hover:not(:disabled) {
+        background-color: rgba(0, 0, 0, 0.05);
+        color: var(--text-primary);
+    }
 }
 
 .icon-btn-action:disabled {
@@ -334,10 +338,12 @@
     transition: background-color 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
-.btn-translate-submit:hover {
-    background: var(--accent-hover);
-    box-shadow: 0 6px 20px rgba(108, 92, 231, 0.35);
-    transform: translateY(-1px);
+@media (hover: hover) {
+    .btn-translate-submit:hover {
+        background: var(--accent-hover);
+        box-shadow: 0 6px 20px rgba(108, 92, 231, 0.35);
+        transform: translateY(-1px);
+    }
 }
 
 .btn-translate-submit:active {
@@ -396,8 +402,10 @@
         margin: 5px 0;
     }
 
-    .btn-swap-lang:hover {
-        transform: rotate(270deg); /* Xoay khi hover */
+    @media (hover: hover) {
+        .btn-swap-lang:hover {
+            transform: rotate(270deg);     /* Xoay khi hover */
+        }
     }
 
     /* WORKSPACE STACKS VERTICALLY ON MOBILE */

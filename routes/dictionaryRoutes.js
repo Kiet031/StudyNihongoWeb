@@ -9,6 +9,11 @@ router.get('/search', dictionaryController.searchWord);
 // 2. Tuyến đường Gợi ý siêu tốc
 router.get('/suggest', dictionaryController.suggestWords);
 
+router.get('/recommendations', (req, res, next) => {
+    res.set('Cache-Control', 'private, no-store');
+    next();
+}, authMiddleware, dictionaryController.getRecommendations);
+
 // 3. Các tuyến đường Bình luận và Đề xuất góp ý nghĩa
 router.get('/vocab/:vocabId/comments', dictionaryController.getComments);
 router.post('/vocab/:vocabId/comments', authMiddleware, dictionaryController.addComment);

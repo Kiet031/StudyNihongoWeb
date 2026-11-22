@@ -1,6 +1,9 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
-const db = require('../config/db');
-const { generateSenseiAnswer } = require('../services/geminiAiSenseiService');
+// The orchestrator owns the authenticated call to generateSenseiAnswer.
+const { askSensei: orchestrateSensei, createRequestId } = require('../services/aiOrchestrator');
+const { createActionProposal, listPendingProposals, settleProposal, ActionStateError, ActionResolutionError } = require('../services/aiActionService');
+const { TYPES: ADVANCED_TYPES, createAdvancedProposal, listAdvancedProposals, settleAdvancedProposal } = require('../services/aiAdvancedActions');
+const { searchVocabulary, searchVocabularyByMeaning } = require('../services/vocabularySearch');
 
 // ==========================================
 // 1. CẤU HÌNH XOAY VÒNG API KEY (ROUND-ROBIN)
@@ -56,6 +59,8 @@ function isSingleWord(text, direction) {
 // 2. CHỨC NĂNG DỊCH THUẬT AI (TRANSLATE)
 // ==========================================
 exports.translateText = async (req, res) => {
+    const db = require('../config/db');
+
     try {
         const { text, direction } = req.body;
         if (!text) {
@@ -70,25 +75,13 @@ exports.translateText = async (req, res) => {
 
         if (isSingle) {
             // Bước 1: Tìm kiếm nhanh trong database
-            let foundWord = null;
+            const columns = 'word, reading, meaning_vi, meaning_en, roles';
+            let foundWord;
             if (direction === 'ja-vi' || direction === 'ja-en') {
-                const [rows] = await db.query(
-                    'SELECT word, reading, meaning_vi, meaning_en, roles FROM vocabularies WHERE word = ? OR reading = ? LIMIT 1',
-                    [cleanText, cleanText]
-                );
-                if (rows.length > 0) foundWord = rows[0];
-            } else if (direction === 'vi-ja') {
-                const [rows] = await db.query(
-                    'SELECT word, reading, meaning_vi, meaning_en, roles FROM vocabularies WHERE meaning_vi = ? OR meaning_vi LIKE ? LIMIT 1',
-                    [cleanText, `%${cleanText}%`]
-                );
-                if (rows.length > 0) foundWord = rows[0];
-            } else if (direction === 'en-ja') {
-                const [rows] = await db.query(
-                    'SELECT word, reading, meaning_vi, meaning_en, roles FROM vocabularies WHERE meaning_en = ? OR meaning_en LIKE ? LIMIT 1',
-                    [cleanText, `%${cleanText}%`]
-                );
-                if (rows.length > 0) foundWord = rows[0];
+                const { rows } = await searchVocabulary(db, cleanText, { columns, exactHeadwordsOnly: true });
+                [foundWord] = rows;
+            } else if (direction === 'vi-ja' || direction === 'en-ja') {
+                foundWord = await searchVocabularyByMeaning(db, cleanText, columns, direction.slice(0, 2));
             }
 
             // Bước 2: Nếu tìm thấy -> Trả về trực tiếp nghĩa từ DB (không gọi Gemini)
@@ -214,24 +207,111 @@ exports.translateText = async (req, res) => {
 // ==========================================
 // 3. HỌC VỚI SENSEI (ASK SENSEI)
 // ==========================================
-exports.askSensei = async (req, res) => {
-    try {
-        const userQuestion = typeof req.body.question === 'string' ? req.body.question.trim() : '';
-        const history = Array.isArray(req.body.history) ? req.body.history : [];
-        
-        if (!userQuestion) {
-            return res.status(400).json({ error: "Vui lòng nhập câu hỏi!" });
+function createAskSenseiHandler(runSensei = orchestrateSensei) {
+    return async (req, res) => {
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+
+        if (!req.user || req.user.id === undefined || req.user.id === null) {
+            return res.status(401).json({ error: 'Bạn đăng nhập để trò chuyện với Sensei nhé.' });
         }
 
-        const { answer } = await generateSenseiAnswer({
-            question: userQuestion,
-            history
-        });
+        const userId = req.user.id;
+        const userQuestion = typeof body.question === 'string' ? body.question.trim() : '';
+        const history = Array.isArray(body.history) ? body.history : [];
+        const pageKey = typeof body.pageKey === 'string' ? body.pageKey : undefined;
 
-        res.json({ answer });
+        if (!userQuestion) {
+            return res.status(400).json({ error: 'Bạn nhập câu hỏi rồi gửi cho Sensei nhé.' });
+        }
 
-    } catch {
-        console.error("Lỗi khi gọi AI Sensei; toàn bộ key đã cấu hình đều không dùng được.");
-        res.status(500).json({ error: "Sensei đang bận chút việc, em thử lại sau nhé!" });
+        const requestId = createRequestId();
+        try {
+            const result = await runSensei({
+                question: userQuestion,
+                history,
+                userId,
+                requestId,
+                pageKey
+            });
+
+            let pendingAction;
+            if (result.actionCandidate) {
+                try {
+                    pendingAction = ADVANCED_TYPES.has(result.actionCandidate.type)
+                        ? await createAdvancedProposal({ userId, candidate: result.actionCandidate, requestId })
+                        : await createActionProposal({ userId, candidate: result.actionCandidate, requestId });
+                } catch (error) {
+                    if (error instanceof ActionResolutionError) {
+                        return res.json({
+                            answer: error.message,
+                            intent: 'action_request',
+                            dataStatus: 'unavailable',
+                            sources: [],
+                            requestId
+                        });
+                    }
+                    throw error;
+                }
+            }
+
+            return res.json({
+                answer: result.answer,
+                intent: result.intent || 'general_learning',
+                dataStatus: result.dataStatus || 'not_required',
+                sources: Array.isArray(result.sources) ? result.sources : [],
+                requestId,
+                ...(pendingAction ? { pendingAction } : {}),
+                ...(result.countChoice ? { countChoice: result.countChoice } : {})
+            });
+        } catch (error) {
+            if (error?.code === 'AI_INPUT_INVALID') {
+                return res.status(400).json({ error: 'Sensei chưa đọc được câu hỏi này. Bạn thử gửi lại bằng một câu ngắn hơn nhé.' });
+            }
+
+            // Không đưa provider error, prompt, history hoặc dữ liệu tool vào response/log.
+            console.error("Lỗi khi gọi AI Sensei; toàn bộ key đã cấu hình đều không dùng được.");
+            return res.status(503).json({
+                error: 'Sensei chưa trả lời được lúc này. Bạn thử lại sau một chút nhé.',
+                requestId
+            });
+        }
+    };
+}
+
+exports.createAskSenseiHandler = createAskSenseiHandler;
+exports.askSensei = createAskSenseiHandler();
+
+exports.getPendingActions = async (req, res) => {
+    try {
+        const pendingActions = [
+            ...await listPendingProposals({ userId: req.user?.id }),
+            ...await listAdvancedProposals({ userId: req.user?.id })
+        ];
+        return res.json({ pendingActions });
+    } catch (error) {
+        if (error instanceof ActionStateError) return res.status(error.status).json({ error: error.message });
+        console.error('Lỗi đọc đề xuất đang chờ của AI Sensei.');
+        return res.status(503).json({ error: 'Sensei chưa mở lại được các yêu cầu đang chờ. Bạn thử tải lại trang nhé.' });
+    }
+};
+
+exports.settleAction = async (req, res) => {
+    const userId = req.user?.id;
+    if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0) {
+        return res.status(401).json({ error: 'Bạn đăng nhập để tiếp tục nhé.' });
+    }
+    const decision = req.actionDecision;
+    if (decision === 'confirm' && req.body?.confirm !== true) {
+        return res.status(400).json({ error: 'Bạn bấm xác nhận để Sensei làm tiếp nhé.' });
+    }
+    try {
+        const advancedResult = await settleAdvancedProposal({ proposalId: req.params.proposalId, userId, decision, confirmationText: req.body?.confirmationText, password: req.body?.password, googleCredential: req.body?.googleCredential });
+        if (decision === 'download' && !advancedResult) return res.status(404).json({ error: 'Sensei chưa tìm thấy danh sách từ để tải. Bạn gửi lại yêu cầu tạo bộ thẻ nhé.' });
+        const result = advancedResult || await settleProposal({ proposalId: req.params.proposalId, userId, decision, confirmationText: req.body?.confirmationText });
+        return res.json(result);
+    } catch (error) {
+        if (error instanceof ActionStateError) return res.status(error.status).json({ error: error.message });
+        console.error('Lỗi xử lý đề xuất hành động AI Sensei.');
+        return res.status(503).json({ error: 'Sensei chưa làm xong yêu cầu này. Bạn thử lại sau một chút nhé.' });
     }
 };

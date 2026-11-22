@@ -18,8 +18,10 @@
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
-.report-card:hover {
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+@media (hover: hover) {
+    .report-card:hover {
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+    }
 }
 
 /* ==========================================
@@ -176,10 +178,12 @@
     transition: all 0.2s ease;
 }
 
-.submit-report-btn:hover {
-    background-color: #5b4bc4;
-    box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
-    transform: translateY(-1px);
+@media (hover: hover) {
+    .submit-report-btn:hover {
+        background-color: #5b4bc4;
+        box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+        transform: translateY(-1px);
+    }
 }
 
 .submit-report-btn:active {

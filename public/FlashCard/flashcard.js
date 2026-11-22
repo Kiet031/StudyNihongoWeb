@@ -11,7 +11,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let currentIndex = 0;
     let isSwiping = false;
-    let historyStack = [];
 
     const editCardList = document.getElementById('edit-card-list');
 
@@ -126,18 +125,11 @@ document.addEventListener("DOMContentLoaded", () => {
         const currentCard = currentRoundCards[currentIndex];
         const oldState = currentCard.sessionState;
 
-        // 1. LƯU LỊCH SỬ ĐỂ UNDO (Lưu cả trạng thái cũ của thẻ)
-        historyStack.push({
-            index: currentIndex,
-            status: status,
-            oldState: oldState
-        });
-
         const overlay = document.getElementById('fc-swipe-overlay');
         const bubbleLearning = document.getElementById('bubble-learning');
         const bubbleKnown = document.getElementById('bubble-known');
 
-        // 2. CỘNG DỒN BỘ ĐẾM LIÊN TỤC QUA CÁC VÒNG
+        // CỘNG DỒN BỘ ĐẾM LIÊN TỤC QUA CÁC VÒNG
         if (isTracking) {
             let isKnownVal = 0;
 
@@ -184,7 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (status === 'forgot') nextRoundCards.push(currentCard);
         }
 
-        // 3. HIỆU ỨNG QUẸT THẺ
+        // HIỆU ỨNG QUẸT THẺ
         if (status === 'remembered') {
             if (isTracking) {
                 bubbleKnown.classList.remove('animate-bubble');
@@ -205,7 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
             flashcard.classList.add('swipe-left');
         }
 
-        // 4. KIỂM TRA CHUYỂN THẺ / CHUYỂN VÒNG / HOÀN THÀNH
+        // KIỂM TRA CHUYỂN THẺ / CHUYỂN VÒNG / HOÀN THÀNH
         setTimeout(() => {
             flashcard.style.transition = 'none';
             flashcard.classList.remove('swipe-right', 'swipe-left');
@@ -223,52 +215,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             void flashcard.offsetWidth;
             flashcard.style.transition = '';
-            isSwiping = false;
-        }, 400);
-    }
-
-    function undoAction() {
-        if (historyStack.length === 0) {
-            window.showToast("Không có thẻ nào để hoàn tác!", "warning");
-            return;
-        }
-
-        if (isSwiping) return;
-        isSwiping = true;
-
-        const progressToggle = document.querySelector('.qz-toggle input[type="checkbox"]');
-        const isTracking = progressToggle ? progressToggle.checked : true;
-
-        const prevState = historyStack.pop();
-        currentIndex = prevState.index;
-        const currentCard = currentRoundCards[currentIndex];
-
-        // Hoàn tác trừ ngược lại bộ đếm một cách chính xác
-        if (isTracking) {
-            if (prevState.status === 'remembered') {
-                sessionKnownCount--;
-                if (prevState.oldState === 'learning') sessionLearningCount++;
-            } else if (prevState.status === 'forgot') {
-                if (prevState.oldState === 'unswiped') sessionLearningCount--;
-                nextRoundCards.pop(); // Rút thẻ khỏi danh sách chờ vòng sau
-            }
-        } else {
-            if (prevState.status === 'forgot') nextRoundCards.pop();
-        }
-
-        currentCard.sessionState = prevState.oldState; // Khôi phục trạng thái
-
-        elKnownCount.textContent = sessionKnownCount;
-        elLearningCount.textContent = sessionLearningCount;
-
-        loadCard(currentIndex);
-
-        flashcard.classList.remove('fc-undo-anim');
-        void flashcard.offsetWidth;
-        flashcard.classList.add('fc-undo-anim');
-
-        setTimeout(() => {
-            flashcard.classList.remove('fc-undo-anim');
             isSwiping = false;
         }, 400);
     }
@@ -301,11 +247,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Xóa khỏi danh sách ôn tập vòng sau nếu có
         nextRoundCards = nextRoundCards.filter(c => c.id !== currentCard.id);
-
-        // Khấu trừ lịch sử nếu có
-        if (historyStack.length > 0) {
-            historyStack.pop();
-        }
 
         elKnownCount.textContent = sessionKnownCount;
         elLearningCount.textContent = sessionLearningCount;
@@ -342,7 +283,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const totalCards = vocabList.length;
         const knownPercent = totalCards > 0 ? Math.round((sessionKnownCount / totalCards) * 100) : 0;
-        const learningPercent = 100 - knownPercent;
 
         overlay.innerHTML = `
             <div class="summary-modal-box">
@@ -1051,7 +991,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         }
                     }
                 }
-                historyStack = [];
                 nextRoundCards = [];
 
                 elDeckName.textContent = title;
@@ -1558,7 +1497,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             currentIndex = 0;
-            historyStack = [];
             nextRoundCards = [];
 
             elDeckName.textContent = currentDeckTitle;

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Dịch thuật thông minh AI - Nihongo Web</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="translate.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 
 <body>
@@ -75,7 +76,7 @@
                                         </button>
                                     </div>
                                 </div>
-                                <textarea id="src-textarea" class="translate-textarea"
+                                <textarea id="src-textarea" class="translate-textarea" aria-label="Văn bản cần dịch"
                                     placeholder="Nhập từ vựng, câu hoặc đoạn văn cần dịch..."
                                     maxlength="2000"></textarea>
                                 <div class="panel-bottom-info">
@@ -101,7 +102,7 @@
                                     <div id="result-placeholder" class="result-placeholder">
                                         Kết quả dịch thuật sẽ xuất hiện ở đây...
                                     </div>
-                                    <div id="result-content-box" class="result-content-box" style="display: none;">
+                                    <div id="result-content-box" class="result-content-box" aria-live="polite" style="display: none;">
                                     </div>
 
                                     <!-- Hiệu ứng Loading -->

@@ -5,6 +5,7 @@
 
 // Trạng thái Auth Form
 let isLoginMode = true;
+let authReturnFocus;
 
 // Hàm hỗ trợ tìm basePath để link không bị lỗi khi ở thư mục con
 function getBasePath() {
@@ -62,11 +63,18 @@ function renderLayout() {
         const headerHTML = `
             <header class="top-header">
                 <div class="header-left">
-                    <button id="sidebar-toggle" class="icon-btn">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="Menu Nihongo" aria-controls="app-sidebar" aria-expanded="false">
+                        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>
                     </button>
-                    <div class="brand">⛩️ Nihongo</div>
+                    <a class="brand" href="${basePath}index.html"><span class="brand-mark" aria-hidden="true" lang="ja">日</span><span>Nihongo</span></a>
                 </div>
+
+                <nav class="top-navigation" aria-label="Lối tắt học tập">
+                    <a href="${basePath}index.html" data-path="index.html">Tra cứu</a>
+                    <a href="${basePath}AIUI/aiChat.html" data-path="aiChat.html">AI Sensei</a>
+                    <a href="${basePath}FlashCard/flashcard.html" data-path="flashcard.html">Thẻ ghi nhớ</a>
+                    <a href="${basePath}RssNews/news.html" data-path="news.html">Luyện đọc</a>
+                </nav>
 
                 <div class="header-right">
                     <div id="header-auth-buttons">
@@ -75,7 +83,7 @@ function renderLayout() {
                     </div>
 
                     <div id="header-user-menu" style="display: none;">
-                        <div class="user-avatar-btn" id="user-avatar-btn">K</div>
+                        <button type="button" class="user-avatar-btn" id="user-avatar-btn" aria-label="Menu tài khoản" aria-controls="user-dropdown-menu" aria-expanded="false">K</button>
                         <div class="user-dropdown" id="user-dropdown-menu">
                             <div class="dropdown-info">
                                 <strong id="dropdown-username">User</strong>
@@ -97,42 +105,42 @@ function renderLayout() {
     // --- BƠM SIDEBAR ---
     if (!document.getElementById('app-sidebar')) {
         const sidebarHTML = `
-            <div class="sidebar-overlay" id="sidebar-overlay"></div>
-            <aside class="sidebar" id="app-sidebar">
-                <nav class="sidebar-nav">
+            <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+            <aside class="sidebar" id="app-sidebar" inert>
+                <nav class="sidebar-nav" aria-label="Điều hướng chính">
                     <a href="${basePath}index.html" class="nav-item" data-path="index.html" style="text-decoration: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                         <span class="nav-label">Tra cứu</span>
                     </a>
                     <a href="${basePath}AIUI/aiChat.html" class="nav-item" data-path="aiChat.html" style="text-decoration: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-robot"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-robot"></i></span>
                         <span class="nav-label">AI Sensei</span>
                     </a>
                     <a href="${basePath}TranslateUI/translate.html" class="nav-item" data-path="translate.html" style="text-decoration: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-language"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-language"></i></span>
                         <span class="nav-label">AI Dịch thuật</span>
                     </a>
                     
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
                     
                     <div class="nav-group">
-                        <div class="nav-item nav-parent">
-                            <span class="nav-icon"><i class="fa-solid fa-book"></i></span>
+                        <button class="nav-item nav-parent" type="button" aria-controls="practice-navigation" aria-expanded="false">
+                            <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-book"></i></span>
                             <span class="nav-label">Góc Ôn Luyện</span>
-                            <i class="fa-solid fa-chevron-down nav-chevron"></i>
-                        </div>
+                            <i aria-hidden="true" class="fa-solid fa-chevron-down nav-chevron"></i>
+                        </button>
                         
-                        <div class="nav-submenu">
+                        <div class="nav-submenu" id="practice-navigation" hidden>
                             <a href="${basePath}FlashCard/flashcard.html" class="nav-item sub-item" data-path="flashcard.html" style="text-decoration: none;">
-                                <span class="nav-icon"><i class="fa-solid fa-sticky-note"></i></span>
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-sticky-note"></i></span>
                                 <span class="nav-label">Thẻ Ghi Nhớ</span>
                             </a>
-                            <a href="${basePath}MatchGame/matchword.html" class="nav-item sub-item" data-path="match.html" style="text-decoration: none;">
-                                <span class="nav-icon"><i class="fa-solid fa-puzzle-piece"></i></span>
+                            <a href="${basePath}MatchGame/matchword.html" class="nav-item sub-item" data-path="matchword.html" style="text-decoration: none;">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-puzzle-piece"></i></span>
                                 <span class="nav-label">Ghép Thẻ</span>
                             </a>
                             <a href="${basePath}RssNews/news.html" class="nav-item sub-item" data-path="news.html" style="text-decoration: none;">
-                                <span class="nav-icon"><i class="fa-solid fa-newspaper"></i></span>
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-newspaper"></i></span>
                                 <span class="nav-label">Đọc báo</span>
                             </a>
                         </div>
@@ -145,24 +153,24 @@ function renderLayout() {
                             <!-- Thư mục của tôi sẽ render động ở đây -->
                         </div>
                         <button id="btn-sidebar-create-folder" class="nav-item sub-item" style="width: 100%; margin-top: 15px;">
-                            <span class="nav-icon" style="margin-right: 8px;"><i class="fa-solid fa-folder-plus"></i></span>
+                            <span aria-hidden="true" class="nav-icon" style="margin-right: 8px;"><i class="fa-solid fa-folder-plus"></i></span>
                             <span class="nav-label" style="font-size: 16px;">Thư mục mới</span>
                         </button>
                     </div>
                     
                     <a href="${basePath}AdminUI/admin.html" class="nav-item" id="nav-admin-link" data-path="admin.html" style="text-decoration: none; display: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
                         <span class="nav-label">Quản trị viên</span>
                     </a>
                     
                     <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
                     
                     <a href="${basePath}ReportUI/report.html" class="nav-item" data-path="report.html" style="text-decoration: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-flag"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-flag"></i></span>
                         <span class="nav-label">Báo cáo</span>
                     </a>
                     <a href="${basePath}AboutUI/about.html" class="nav-item" data-path="about.html" style="text-decoration: none;">
-                        <span class="nav-icon"><i class="fa-solid fa-circle-info"></i></span>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-circle-info"></i></span>
                         <span class="nav-label">Giới thiệu</span>
                     </a>
                 </nav>
@@ -174,21 +182,40 @@ function renderLayout() {
     // --- LOGIC: TỰ ĐỘNG BÔI ĐẬM ---
     const urlParams = new URLSearchParams(window.location.search);
     const hasFolderId = urlParams.get('folderId');
-    document.querySelectorAll('.sidebar-nav .nav-item[data-path]').forEach(item => {
-        item.classList.remove('active');
-        const dataPath = item.getAttribute('data-path');
+    const page = currentPath.split('/').pop() || 'index.html';
+    document.querySelectorAll('.sidebar-nav [data-path], .top-navigation [data-path]').forEach(item => {
+        const dataPath = item.dataset.path;
 
-        if (currentPath.includes(dataPath) || (currentPath.endsWith('/') && dataPath === 'index.html')) {
-            if (hasFolderId && dataPath === 'flashcard.html') {
-                return; // Không bôi đậm Thẻ ghi nhớ khi đang ở xem thư mục
-            }
+        if (page === dataPath && !(hasFolderId && dataPath === 'flashcard.html')) {
             item.classList.add('active');
+            item.setAttribute('aria-current', 'page');
             const parentGroup = item.closest('.nav-group');
             if (parentGroup) {
                 parentGroup.classList.add('active-group');
+                const toggle = parentGroup.querySelector('.nav-parent');
+                toggle.setAttribute('aria-expanded', 'true');
+                document.getElementById(toggle.getAttribute('aria-controls')).hidden = false;
             }
         }
     });
+}
+
+function setSidebarOpen(open, restoreFocus = false) {
+    const sidebar = document.getElementById('app-sidebar');
+    const toggle = document.getElementById('sidebar-toggle');
+    if (!sidebar || !toggle) return;
+
+    sidebar.inert = !open;
+    sidebar.classList.toggle('show', open);
+    document.getElementById('sidebar-overlay').classList.toggle('show', open);
+    toggle.setAttribute('aria-expanded', String(open));
+
+    if (open) {
+        requestAnimationFrame(() => {
+            if (!sidebar.inert) sidebar.querySelector('.nav-item').focus({ preventScroll: true });
+        });
+    }
+    if (restoreFocus) toggle.focus();
 }
 
 function renderPopups() {
@@ -229,24 +256,24 @@ function renderPopups() {
     if (!document.getElementById('auth-modal')) {
         const authHTML = `
             <div class="auth-modal-overlay" id="auth-modal">
-                <div class="auth-box">
-                    <span class="close-modal" id="close-auth-modal">✕</span>
+                <div class="auth-box" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+                    <button class="close-modal" id="close-auth-modal" type="button" aria-label="Đóng đăng nhập">✕</button>
                     <h2 id="auth-title">Đăng nhập</h2>
 
-                    <input type="text" id="auth-username" class="auth-input" placeholder="Tên đăng nhập" autocomplete="username">
+                    <input type="text" id="auth-username" class="auth-input" aria-label="Tên đăng nhập" placeholder="Tên đăng nhập" autocomplete="username">
                     <div style="position: relative; margin-bottom: 15px;">
-                        <input type="password" id="auth-password" class="auth-input" placeholder="Mật khẩu" autocomplete="new-password" style="margin-bottom: 0; padding-right: 40px;">
-                        <span id="toggle-password" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #747d8c; display: flex;">
+                        <input type="password" id="auth-password" class="auth-input" aria-label="Mật khẩu" placeholder="Mật khẩu" autocomplete="new-password">
+                        <button type="button" id="toggle-password" aria-label="Hiện mật khẩu">
                             <svg id="eye-icon-open" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                             <svg id="eye-icon-closed" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                        </span>
+                        </button>
                     </div>
                     
                     <div id="register-fields" style="display: none;">
-                        <input type="email" id="reg-email" class="auth-input" placeholder="Email (Để nhận mã xác nhận)" style="margin-bottom: 15px;">
+                        <input type="email" id="reg-email" class="auth-input" aria-label="Email nhận mã xác nhận" placeholder="Email (Để nhận mã xác nhận)" style="margin-bottom: 15px;">
                         <div id="otp-message" style="font-size: 13px; text-align: center; margin-bottom: 15px; min-height: 18px; display: none;"></div>
                         <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                            <input type="text" id="reg-otp" class="auth-input" placeholder="Nhập mã OTP (6 số)" style="flex: 1; margin-bottom: 0;">
+                            <input type="text" id="reg-otp" class="auth-input" aria-label="Mã OTP" autocomplete="one-time-code" inputmode="numeric" placeholder="Nhập mã OTP (6 số)" style="flex: 1; margin-bottom: 0;">
                             <button type="button" id="btn-get-otp" class="btn-outline" style="white-space: nowrap; padding: 0 15px;">Lấy mã</button>
                         </div>
                     </div>
@@ -276,6 +303,23 @@ function renderPopups() {
 // ==========================================
 // 3. EVENT DELEGATION (LẮNG NGHE TOÀN TRANG)
 // ==========================================
+document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    if (document.getElementById('auth-modal')?.classList.contains('show')) {
+        closeAuthModal();
+    } else if (document.getElementById('user-dropdown-menu')?.classList.contains('show')) {
+        setAccountMenuOpen(false);
+        document.getElementById('user-avatar-btn').focus();
+    } else if (document.getElementById('app-sidebar')?.classList.contains('show')) {
+        setSidebarOpen(false, true);
+    }
+});
+
+function setAccountMenuOpen(open) {
+    document.getElementById('user-dropdown-menu')?.classList.toggle('show', open);
+    document.getElementById('user-avatar-btn')?.setAttribute('aria-expanded', String(open));
+}
+
 document.addEventListener('click', (e) => {
     // 0. Tạo thư mục mới từ Sidebar
     if (e.target.closest('#btn-sidebar-create-folder')) {
@@ -285,18 +329,17 @@ document.addEventListener('click', (e) => {
     }
 
     // 1. Sidebar Toggle
-    if (e.target.closest('#sidebar-toggle') || e.target.closest('#sidebar-overlay')) {
-        const sidebar = document.getElementById('app-sidebar');
-        const overlay = document.getElementById('sidebar-overlay');
-        if (sidebar) sidebar.classList.toggle('show');
-        if (overlay) overlay.classList.toggle('show');
+    const sidebarToggle = e.target.closest('#sidebar-toggle');
+    if (sidebarToggle || e.target.closest('#sidebar-overlay')) {
+        const open = sidebarToggle?.getAttribute('aria-expanded') === 'false';
+        setSidebarOpen(open, !open);
     }
 
-    if (e.target.closest('.nav-group')) {
-        const navGroup = e.target.closest('.nav-group');
-        if (navGroup) {
-            navGroup.classList.toggle('is-hovered');
-        }
+    const practiceToggle = e.target.closest('.nav-parent[aria-controls]');
+    if (practiceToggle) {
+        const open = practiceToggle.getAttribute('aria-expanded') === 'false';
+        practiceToggle.setAttribute('aria-expanded', String(open));
+        document.getElementById(practiceToggle.getAttribute('aria-controls')).hidden = !open;
     }
 
     // 2. User Menu Dropdown
@@ -304,9 +347,9 @@ document.addEventListener('click', (e) => {
     const userDropdown = document.getElementById('user-dropdown-menu');
     if (avatarBtn) {
         e.stopPropagation();
-        if (userDropdown) userDropdown.classList.toggle('show');
+        if (userDropdown) setAccountMenuOpen(!userDropdown.classList.contains('show'));
     } else if (userDropdown && !userDropdown.contains(e.target)) {
-        userDropdown.classList.remove('show');
+        setAccountMenuOpen(false);
     }
 
     // 3. ĐĂNG XUẤT (ĐÃ SỬA LẠI ĐỂ GỌI API LOGOUT BẰNG FETCH_WITH_AUTH)
@@ -328,8 +371,7 @@ document.addEventListener('click', (e) => {
     if (e.target.closest('#btn-show-register')) openAuthModal(false);
 
     if (e.target.closest('#close-auth-modal') || e.target.classList.contains('auth-modal-overlay')) {
-        const authModal = document.getElementById('auth-modal');
-        if (authModal) authModal.classList.remove('show');
+        closeAuthModal();
     }
 
     if (e.target.closest('#auth-switch-link')) {
@@ -346,6 +388,7 @@ document.addEventListener('click', (e) => {
         if (pwdInput) {
             const isPwd = pwdInput.type === 'password';
             pwdInput.type = isPwd ? 'text' : 'password';
+            document.getElementById('toggle-password').setAttribute('aria-label', isPwd ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
             if (eyeOpen) eyeOpen.style.display = isPwd ? 'none' : 'block';
             if (eyeClosed) eyeClosed.style.display = isPwd ? 'block' : 'none';
         }
@@ -361,10 +404,26 @@ document.addEventListener('click', (e) => {
 function openAuthModal(isLogin) {
     const authModal = document.getElementById('auth-modal');
     if (!authModal) return;
+    if (!authModal.classList.contains('show')) authReturnFocus = document.activeElement;
     authModal.classList.add('show');
+    const workspace = document.querySelector('.app-layout, .history-page-wrapper');
+    if (workspace) workspace.inert = true;
     isLoginMode = isLogin;
     resetAuthForm();
     updateAuthModalUI();
+    document.getElementById('auth-username').focus();
+}
+
+function closeAuthModal() {
+    const authModal = document.getElementById('auth-modal');
+    if (!authModal?.classList.contains('show')) return;
+
+    authModal.classList.remove('show');
+    const workspace = document.querySelector('.app-layout, .history-page-wrapper');
+    if (workspace) workspace.inert = false;
+    const focusTarget = authReturnFocus?.getClientRects().length ? authReturnFocus : document.getElementById('user-avatar-btn');
+    focusTarget?.focus();
+    authReturnFocus = null;
 }
 
 function resetAuthForm() {
@@ -386,6 +445,7 @@ function resetAuthForm() {
     const eyeClosed = document.getElementById('eye-icon-closed');
     if (pwdInput) {
         pwdInput.type = 'password';
+        document.getElementById('toggle-password').setAttribute('aria-label', 'Hiện mật khẩu');
         if (eyeOpen) eyeOpen.style.display = 'block';
         if (eyeClosed) eyeClosed.style.display = 'none';
     }
@@ -402,6 +462,7 @@ function updateAuthModalUI() {
     if (authMessage) authMessage.innerText = '';
 
     if (isLoginMode) {
+        document.getElementById('auth-password').autocomplete = 'current-password';
         if (authTitle) authTitle.innerText = 'Đăng nhập';
         if (authSubmitBtn) authSubmitBtn.innerText = 'Đăng nhập';
         if (authSwitchText) authSwitchText.innerText = 'Chưa có tài khoản?';
@@ -411,6 +472,7 @@ function updateAuthModalUI() {
             registerFields.classList.remove('show');
         }
     } else {
+        document.getElementById('auth-password').autocomplete = 'new-password';
         if (authTitle) authTitle.innerText = 'Đăng ký Tài khoản';
         if (authSubmitBtn) authSubmitBtn.innerText = 'Đăng ký';
         if (authSwitchText) authSwitchText.innerText = 'Đã có tài khoản?';
@@ -513,7 +575,8 @@ async function handleSubmitAuth(btn) {
                 localStorage.setItem('username', data.username);
                 if (data.avatar) localStorage.setItem('avatar', data.avatar);
                 checkLoginStatus();
-                document.getElementById('auth-modal').classList.remove('show');
+                document.dispatchEvent(new Event('nihongo:auth-changed'));
+                closeAuthModal();
                 if (typeof loadSearchHistory === 'function') loadSearchHistory();
                 window.fetchUserProfile();
             } else {
@@ -1011,10 +1074,13 @@ window.loadSidebarFolders = async function () {
             folderListContainer.innerHTML = data.folders.map(folder => {
                 const isActive = currentFolderId && currentFolderId.toString() === folder.id.toString();
                 const activeClass = isActive ? 'active' : '';
+                const safeName = String(folder.name ?? '').replace(/[&<>"']/g, (char) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                })[char]);
                 return `
                     <a href="${basePath}FlashCard/flashcard.html?folderId=${folder.id}" class="nav-item sub-item ${activeClass}" style="text-decoration: none; padding: 10px 15px; border-radius: 8px; display: flex; align-items: center; justify-content: flex-start;">
-                        <span class="nav-icon" style="margin-right: 8px; font-size: 14px;"><i class="fa-solid fa-folder"></i></span>
-                        <span class="nav-label" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${folder.name}</span>
+                        <span aria-hidden="true" class="nav-icon" style="margin-right: 8px; font-size: 14px;"><i class="fa-solid fa-folder"></i></span>
+                        <span class="nav-label" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeName}</span>
                     </a>
                 `;
             }).join('');

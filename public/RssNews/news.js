@@ -300,14 +300,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
+            const title = document.createElement('span');
+            title.textContent = item.title;
             return `
                 <div class="news-card" data-index="${absoluteIndex}">
                     <div class="news-card-img-container">
-                        <img src="${displayImage}" class="news-card-img" alt="${item.title}" onerror="this.src='https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=500&auto=format&fit=crop&q=60'">
+                        <img src="${displayImage}" class="news-card-img" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=500&auto=format&fit=crop&q=60'">
                     </div>
                     <div class="news-card-content">
                         <div class="news-card-body-section">
-                            <h3 class="news-card-title">${item.title}</h3>
+                            <h3 class="news-card-title"><button type="button" class="news-card-open">${title.innerHTML}</button></h3>
                             <div class="news-card-desc">${safeDescHTML}</div>
                         </div>
                         <div class="news-card-meta">
@@ -319,9 +321,9 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
         }).join('');
 
-        document.querySelectorAll('.news-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const index = parseInt(card.getAttribute('data-index'));
+        cardsContainer.querySelectorAll('.news-card-open').forEach(button => {
+            button.addEventListener('click', () => {
+                const index = Number(button.closest('.news-card').dataset.index);
                 openArticleDetail(loadedArticles[index]);
             });
         });
@@ -437,8 +439,8 @@ document.addEventListener('DOMContentLoaded', () => {
         modalBody.innerHTML = audioHTML + safeDescHTML;
         modalOriginLink.href = item.link || '#';
 
-        detailModal.classList.add('show');
-        detailModal.style.display = 'flex';
+        detailModal.showModal();
+        detailModal.scrollTop = 0;
     }
 
     function stopAudio() {
@@ -449,17 +451,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    closeModalBtn.addEventListener('click', () => {
-        stopAudio();
-        detailModal.classList.remove('show');
-        detailModal.style.display = 'none';
-    });
+    closeModalBtn.addEventListener('click', () => detailModal.close());
+    detailModal.addEventListener('close', stopAudio);
 
     detailModal.addEventListener('click', (e) => {
-        if (e.target === detailModal) {
-            stopAudio();
-            detailModal.classList.remove('show');
-            detailModal.style.display = 'none';
-        }
+        if (e.target !== detailModal) return;
+        const bounds = detailModal.getBoundingClientRect();
+        const overBackdrop = e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom;
+        if (overBackdrop) detailModal.close();
     });
 });

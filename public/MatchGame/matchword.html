@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <title>Ghép Thẻ - Nihongo</title>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,6 +15,7 @@
 
     <link rel="stylesheet" href="../Global/gloabal.css">
     <link rel="stylesheet" href="matchword.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
 </head>
 
 <body>
@@ -25,32 +26,27 @@
 
                     <div class="match-header">
                         <div>
-                            <h2
-                                style="margin: 0; display: flex; align-items: center; gap: 10px; color: var(--text-main);">
-                                <i class="fa-solid fa-puzzle-piece"></i> Trò chơi Ghép thẻ
+                            <h2>
+                                <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i> Trò chơi Ghép thẻ
                             </h2>
-                            <p style="margin: 5px 0 0 0; color: var(--text-muted); font-size: 14px;">
+                            <p>
                                 Ghép các thẻ có ý nghĩa tương ứng. Càng nhanh điểm càng cao!
                             </p>
                         </div>
 
-                        <div class="match-controls"
-                            style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                            <select id="deck-select" class="auth-input"
-                                style="margin: 0; width: 220px; cursor: pointer;">
+                        <div class="match-controls">
+                            <select id="deck-select" class="auth-input" aria-label="Chọn bộ thẻ">
                                 <option value="">-- Chọn bộ thẻ --</option>
                             </select>
 
-                            <select id="filter-select" class="auth-input"
-                                style="margin: 0; width: 160px; cursor: pointer;">
+                            <select id="filter-select" class="auth-input" aria-label="Lọc thẻ">
                                 <option value="all">Tất cả thẻ</option>
                                 <option value="learning">🔴 Đang học</option>
                                 <option value="known">🟢 Đã biết</option>
                                 <option value="starred">⭐ Đã gắn sao</option>
                             </select>
 
-                            <select id="size-select" class="auth-input"
-                                style="margin: 0; width: 140px; cursor: pointer;">
+                            <select id="size-select" class="auth-input" aria-label="Kích thước bàn chơi">
                                 <option value="6">6 x 6</option>
                                 <option value="8">8 x 8</option>
                                 <option value="10">10 x 10</option>
