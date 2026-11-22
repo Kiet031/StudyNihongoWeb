@@ -71,6 +71,8 @@ cloud_schema.sql
 # Báo cáo và ghi chú cục bộ
 BAO_CAO_LOI_FOLDER_TIDB_VERCEL.md
 News.md
+/AI_SENSEI_*_BASELINE.md
+/AI_SENSEI_*_VERIFICATION.md
 /PROMPT_AI_FUNCTION_CALLING_GIAI_DOAN_1.md
 /design-assets/nihongo-icons/nihongo-icons.zip
 /design-assets/nihongo-icons/preview.png

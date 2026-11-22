@@ -343,6 +343,16 @@ Các quan hệ quan trọng:
 
 Dự án chưa kèm một schema SQL hoàn chỉnh để tạo mới toàn bộ database; khi cài mới, cần chuẩn bị các bảng trên trước khi chạy ứng dụng.
 
+### Migration AI Sensei
+
+Trước khi triển khai bản web có thao tác AI Sensei và nhật ký học, áp dụng các migration còn thiếu trên database đích theo thứ tự sau:
+
+1. [Giai đoạn 4](AI_SENSEI_GIAI_DOAN_4_MIGRATION.sql) tạo bảng `ai_action_proposals`.
+2. [Giai đoạn 5](AI_SENSEI_GIAI_DOAN_5_MIGRATION.sql) thêm cột `payload_json`.
+3. [Bản mở rộng](AI_SENSEI_EXPANSION_MIGRATION.sql) thêm cột `auth_attempts` và tạo bảng `ai_study_events`.
+
+Kiểm tra hai bảng và hai cột bổ sung trước khi deploy. Mỗi lệnh `ADD COLUMN` chỉ cần chạy một lần trên database đích.
+
 ## Tài khoản và phân quyền
 
 Hệ thống có hai vai trò:
@@ -500,7 +510,7 @@ Có thể đặt reverse proxy như Nginx phía trước và truyền biến `PO
 
 ## Tình trạng kiểm thử
 
-`package.json` khai báo `npm test` bằng `node --test test/*.test.js`. Thư mục `test/` hiện chưa có file kiểm thử kèm theo, nên cần bổ sung test trước khi dùng lệnh này trong CI. Sau khi cấu hình môi trường, nên kiểm tra thủ công tối thiểu các luồng:
+`npm test` chạy các file `test/*.test.js` bằng Node.js. Các script smoke test trong `test/` được chạy riêng khi cần kiểm tra API và database thử nghiệm. Sau khi cấu hình môi trường, nên kiểm tra thủ công các luồng sau.
 
 1. Kết nối database và tải trang chính trên desktop và điện thoại.
 2. Đăng ký OTP, đăng nhập thường, Google Login và refresh token.
