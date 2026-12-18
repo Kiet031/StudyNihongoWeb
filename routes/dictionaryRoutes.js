@@ -4,7 +4,7 @@ const dictionaryController = require('../controllers/dictionaryController');
 const authMiddleware = require('../middleware/authMiddleware');
 
 // 1. Tuyến đường Tra cứu chi tiết
-router.get('/search', dictionaryController.searchWord);
+router.get('/search', authMiddleware.optional, dictionaryController.searchWord);
 
 // 2. Tuyến đường Gợi ý siêu tốc
 router.get('/suggest', dictionaryController.suggestWords);

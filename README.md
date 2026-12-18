@@ -32,6 +32,7 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 
 - Tìm từ theo chữ Nhật, cách đọc, mã từ vựng hoặc nội dung gần đúng.
 - Gợi ý từ khóa theo thời gian thực từ kho dữ liệu SQL.
+- Viết từng chữ kanji, hiragana hoặc katakana bằng chuột, bút hoặc cảm ứng. Chọn chữ gợi ý để ghép trong ô tra cứu, rồi bấm **Xong** và tra như bình thường. Bộ nhận diện chạy trong Web Worker và tải mẫu khi mở bảng viết tay. Nét vẽ được xử lý trong trình duyệt.
 - Hiển thị chữ Nhật, cách đọc (furigana), loại từ và nghĩa tiếng Việt.
 - Tự động bổ sung nghĩa tiếng Việt khi bản ghi mới chỉ có nghĩa tiếng Anh.
 - Khi bản ghi thiếu dữ liệu từ điển, Gemini tra trực tiếp từ tiếng Nhật và bổ sung Hán–Việt, JLPT, loại từ, ví dụ, từ đồng nghĩa và từ trái nghĩa theo từng nghĩa.
@@ -40,6 +41,8 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 - Lưu lịch sử và số lần tra cứu đối với người dùng đã đăng nhập; khách vẫn có lịch sử cục bộ trên trình duyệt. Trang lịch sử hỗ trợ xem đầy đủ, xóa từng mục và xóa tất cả.
 - Cho phép bình luận về từ vựng và gửi đề xuất nghĩa mới để quản trị viên xét duyệt.
 - Phát âm tiếng Nhật và tiếng Việt bằng Web Speech API; nút nghe ẩn tự động nếu trình duyệt không có giọng tương ứng.
+
+Bộ đối sánh và mẫu viết tay được chuyển đổi từ [KanjiCanvas](https://github.com/asdfjkl/kanjicanvas/tree/a9214105f156def3b96930e5fcf10b7652b7a1f7) theo [giấy phép MIT](public/handwriting/LICENSE-kanjicanvas.txt). Để tái tạo các tệp đóng gói, giải nén mã nguồn tại commit trên và chạy `node scripts/build-handwriting-assets.mjs <thư-mục-đã-giải-nén>`.
 
 ### AI Sensei và dịch thuật
 
@@ -103,10 +106,10 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 
 - Đăng ký bằng email với OTP có thời hạn 5 phút.
 - Đăng nhập bằng tên người dùng/mật khẩu hoặc Google Identity.
-- Xác thực bằng access token và refresh token; refresh token được xoay vòng khi cấp lại.
+- Access token ở bộ nhớ của tab trong 15 phút. Refresh token ở cookie bảo mật, được xoay vòng trong phiên tối đa 7 ngày.
 - Xem và cập nhật hồ sơ, tên hiển thị, mật khẩu (tài khoản thường) và ảnh đại diện (chọn file hoặc kéo-thả).
 - Email chỉ đọc; hiển thị ngày tham gia.
-- Đăng xuất, gửi báo cáo/góp ý theo phân loại (lỗi hệ thống, góp ý tính năng, khác) và xóa tài khoản cùng dữ liệu liên quan.
+- Đăng xuất, gửi báo cáo/góp ý theo phân loại và xác thực lại trước khi xóa tài khoản. Đổi mật khẩu thu hồi mọi phiên của tài khoản.
 
 ### Trang quản trị
 
@@ -134,7 +137,7 @@ Website đã được triển khai trên Vercel và có thể trải nghiệm t�
 | AI | Google Gemini qua `@google/generative-ai` |
 | Xác thực | JWT, refresh token, `bcrypt`, Google OAuth 2.0 (`google-auth-library`) |
 | Email | Nodemailer và Gmail SMTP |
-| Tin tức | NHK Easier/NHK Easy RSS/JSON, GNews API |
+| Tin tức | RSS của NHK Easier, NHK ONE, Digital Agency Japan và Bộ Giáo dục Nhật Bản (文部科学省). GNews tùy cấu hình |
 | Nhập dữ liệu | SheetJS (CDN) cho Excel/CSV/TXT |
 | Giao diện | Google Fonts (Inter, Noto Sans JP), Font Awesome 6 |
 | Thư viện trình duyệt | SortableJS, html2canvas, marked (Markdown cho AI Sensei) |
@@ -219,7 +222,7 @@ TestStudyWeb/
 
 ### Yêu cầu
 
-- Node.js 18 trở lên (dự án dùng `fetch` tích hợp sẵn của Node.js).
+- Node.js 20.9 trở lên để hỗ trợ Sharp, thư viện xử lý ảnh đại diện.
 - npm.
 - MySQL 8+ hoặc một cụm TiDB tương thích MySQL.
 - Các khóa dịch vụ cần thiết cho những tính năng muốn sử dụng.
@@ -234,7 +237,8 @@ npm install
 # Windows PowerShell
 New-Item .env -ItemType File
 
-# 3. Sau khi cấu hình database và biến môi trường, chạy server
+# 3. Áp dụng migrations/2026-11-22_auth_sessions.sql vào database đã có bảng users.
+# 4. Sau khi cấu hình database và biến môi trường, chạy server
 node server.js
 ```
 
@@ -260,9 +264,6 @@ MYSQL_REQUIRE_SSL=false
 
 # JWT
 TOKEN_SECRET=replace_with_a_long_random_secret
-TOKEN_LIFETIME=1h
-REFRESH_TOKEN_SECRET=replace_with_another_long_random_secret
-REFRESH_TOKEN_LIFETIME=7d
 
 # Google Identity
 GOOGLE_CLIENT_ID=your_google_oauth_client_id
@@ -292,22 +293,48 @@ GEMINIAPIKEY_TRANSLATE_3=optional_translate_key_3
 GEMINIAPIKEY_TRANSLATE_4=optional_translate_key_4
 GEMINIAPIKEY_TRANSLATE_5=optional_translate_key_5
 
-# Tin tức trình độ N3–N1
+# Tìm thêm và đồng bộ tiêu đề qua GNews (tùy chọn)
 GNEWS_API_KEY=your_gnews_api_key
+
+# Xác thực lịch đồng bộ với Vercel Cron (tùy chọn trên máy cục bộ)
+CRON_SECRET=your_random_cron_secret
+
+# Phát âm tiếng Nhật bằng Azure Speech gói F0 (tùy chọn, thiếu thì dùng Web Speech)
+AZURE_SPEECH_KEY=your_azure_speech_key
+AZURE_SPEECH_REGION=japaneast
 ```
 
 | Biến | Bắt buộc | Mục đích |
 | --- | --- | --- |
 | `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `MYSQL_DBNAME` | Có | Kết nối cơ sở dữ liệu |
 | `MYSQL_REQUIRE_SSL` | Có khi dùng cloud | Đặt `true` để bật TLS 1.2 cho TiDB/cloud database |
-| `TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` | Có | Ký và kiểm tra JWT |
-| `TOKEN_LIFETIME`, `REFRESH_TOKEN_LIFETIME` | Không | Thời gian sống; mặc định lần lượt là `1h` và `7d` |
+| `TOKEN_SECRET` | Có | Ký và kiểm tra access token JWT |
+| `AUTH_PUBLIC_ORIGIN` | Khi chạy qua reverse proxy riêng kết thúc TLS | Origin HTTPS công khai chính xác, ví dụ `https://study.example.com`, không có dấu gạch chéo cuối |
 | `GOOGLE_CLIENT_ID` | Khi dùng Google Login | Xác minh Google ID token và cung cấp Client ID cho frontend |
 | `MY_EMAIL`, `MY_EMAIL_PASSWORD` | Khi dùng OTP/báo cáo | Gửi OTP, góp ý và báo cáo lỗi qua Gmail |
 | `GEMINIAPIKEY_AISENSEI_1..5` | Khi dùng AI Sensei | Các key Gemini được luân phiên cho hội thoại AI Sensei |
 | `GEMINIAPIKEY_SEARCH_1..5` | Khi tra cứu từ | Các key Gemini được luân phiên cho tra cứu và bổ sung dữ liệu từ vựng |
 | `GEMINIAPIKEY_TRANSLATE_1..5` | Khi dùng dịch thuật | Các key Gemini được luân phiên cho dịch Nhật/Việt/Anh |
-| `GNEWS_API_KEY` | Khi đọc tin N3–N1 | Lấy tin tiếng Nhật từ GNews |
+| `GNEWS_API_KEY` | Khi dùng GNews | Đồng bộ tiêu đề và tìm thêm bài tiếng Nhật theo từ khóa |
+| `CRON_SECRET` | Khi chạy Vercel Cron | Kiểm tra Bearer token của `/api/rss-news/cron` |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Khi lưu kho đề JLPT trên R2 (bắt buộc trên Vercel) | Tài khoản, khóa Object Read & Write và tên bucket Cloudflare R2 |
+| `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Khi dùng giọng Azure | Key và vùng (ví dụ `japaneast`) của tài nguyên Speech gói F0 cho `/api/tts` |
+
+### Phát âm tiếng Nhật
+
+Chủ bộ thẻ có thể **công khai** một bộ từ menu Thao tác trong danh sách bộ thẻ. Trang [Khám phá bộ thẻ](public/FlashCard/explore.html) liệt kê các bộ công khai (tìm theo tên, sắp theo mới đăng hoặc lượt lưu); ai cũng xem và học thử được, còn người đã đăng nhập có thể lưu một bản sao về thư viện của mình để theo dõi tiến độ và ôn theo lịch. Bản sao là bản chụp lúc lưu, không đổi theo bộ gốc. Áp dụng [migration bộ thẻ công khai](migrations/2026-12-04_public_flashcard_sets.sql) trước khi triển khai; mọi bộ hiện có vẫn ở chế độ riêng tư. Người học có thể **báo cáo** một bộ công khai (mỗi người một lần); quản trị viên xử lý ở tab **Bộ thẻ công khai** trong trang Admin: gỡ công khai (bộ về riêng tư, không xóa dữ liệu, chủ bộ không tự công khai lại được), bỏ qua báo cáo hoặc cho phép công khai lại. Áp dụng thêm [migration báo cáo](migrations/2026-12-05_flashcard_set_reports.sql).
+
+Trang [Ôn tập hôm nay](public/FlashCard/review.html) hẹn lịch ôn lại từng thẻ theo thuật toán SM-2: chọn Quên, Khó, Nhớ hoặc Dễ thì thẻ được hẹn lại sau 10 phút đến vài năm. Thẻ vào lịch ôn từ lần đầu được quẹt trong bộ thẻ, và trang Thẻ ghi nhớ hiện số thẻ đến hạn mỗi ngày. Áp dụng [migration ôn tập](migrations/2026-12-02_flashcard_review.sql) trước khi triển khai; migration này cũng xếp lịch cho các thẻ đã học trước đó.
+
+Phần Nghe hiểu của đề JLPT dùng được **một tệp nghe cho mỗi câu**: ở bước Hoàn tất, chọn các tệp hoặc cả thư mục có tên dạng `Mondai_01_Cau_02.mp3`; tệp được gắn vào đúng câu. Các Mondai không in câu hỏi trên đề (ví dụ N3: Mondai 3 có 3 câu, Mondai 5 có 9 câu) được tự tạo khi quét tới phần Nghe, theo bảng cấu trúc phần Nghe của N1–N5 trong `public/AdminUI/jlpt-compose.js`; nút "Thêm câu chỉ có trong bản nghe" bổ sung cho đề đã lưu. Khi ôn, mỗi câu phát tệp của chính nó; khi thi thử, tệp của câu tự phát một lần rồi sau 12 giây chuyển sang câu tiếp. Đề cũ dùng một tệp nghe chung vẫn chạy như trước. Mỗi câu còn có ô **Giải thích đáp án** do người soạn tự nhập; người học chỉ thấy sau khi câu được chấm. Hai phần này lưu trong dữ liệu đề, không cần migration.
+
+Mọi nút phát âm tiếng Nhật (flashcard, luyện nghe, tra từ, trang Dịch) gọi `GET /api/tts?text=…`, dùng giọng Azure `ja-JP-NanamiNeural`. Áp dụng [migration phát âm](migrations/2026-11-27_tts_cache.sql) trước khi bật key.
+
+- Mỗi đoạn tối đa 500 ký tự chỉ được tổng hợp một lần. Bản MP3 lưu trong bảng `tts_audio` và được trình duyệt/CDN cache lâu dài.
+- Bảng `tts_usage` đếm ký tự theo tháng UTC (kanji tính 2 như cách Azure tính phí). Máy chủ dừng gọi Azure ở 490.000 ký tự để không vượt 0,5 triệu ký tự miễn phí của gói F0.
+- Khi hết hạn mức, chưa cấu hình key, Azure từ chối hoặc mạng lỗi, trang tự phát bằng Web Speech của trình duyệt và thử lại Azure sau một phút. Sang tháng mới, bộ đếm bắt đầu từ 0 nên Azure tự được ưu tiên lại.
+- Văn bản dài hơn 500 ký tự và tiếng Việt luôn dùng Web Speech.
+- Người học chọn tốc độ đọc (0,7× / 0,9× / 1×) trong **Menu tài khoản → Cài đặt**. Lựa chọn lưu trên trình duyệt, áp dụng cho cả giọng Azure và Web Speech, và không tốn thêm ký tự vì vẫn dùng chung bản MP3 đã cache.
 
 Một số biến khác như `SPREADSHEET_ID`, `ACC_ADMIN`, `PASS_ADMIN`, `ACC_GUEST` và `PASS_GUEST` có thể tồn tại trong môi trường phát triển cũ nhưng hiện không được mã nguồn runtime sử dụng.
 
@@ -317,7 +344,9 @@ Một số biến khác như `SPREADSHEET_ID`, `ACC_ADMIN`, `PASS_ADMIN`, `ACC_G
 
 | Bảng | Vai trò |
 | --- | --- |
-| `users` | Tài khoản, vai trò, Google ID, avatar và refresh token |
+| `users` | Tài khoản, vai trò, Google ID và đường dẫn avatar |
+| `auth_sessions` | Phiên theo thiết bị/trình duyệt, bản băm refresh token, hạn phiên và xác thực Google khi xóa |
+| `user_avatars` | Ảnh đại diện đã được mã hóa lại thành WebP |
 | `vocabularies` | Kho từ vựng Nhật–Anh–Việt |
 | `search_history` | Lịch sử và số lần tra cứu theo người dùng |
 | `vocab_comments` | Bình luận tại từng mục từ |
@@ -330,6 +359,11 @@ Một số biến khác như `SPREADSHEET_ID`, `ACC_ADMIN`, `PASS_ADMIN`, `ACC_G
 | `folder_sets` | Quan hệ nhiều-nhiều giữa thư mục và bộ thẻ |
 | `match_scores` | Điểm và thời gian chơi minigame |
 | `system_settings` | Liên kết và cấu hình công khai của website |
+| `jlpt_exams` | Tên đề, trạng thái duyệt, đoạn đọc, bố cục trang và danh sách tệp đính kèm |
+| `jlpt_exam_questions` | Câu hỏi theo thứ tự, phần thi, nhóm, lựa chọn, đáp án và vị trí đối chiếu |
+| `reading_news_articles` | Kho bài đọc, nguồn, ngày đăng, chủ đề và phần văn bản được phép hiển thị |
+| `reading_news_sync` | Trạng thái và thời điểm đồng bộ riêng của từng nguồn |
+| `reading_news_search_cache`, `reading_news_search_limit` | Cache GNews dùng chung và hạn mức gọi API |
 
 Các quan hệ quan trọng:
 
@@ -343,6 +377,18 @@ Các quan hệ quan trọng:
 
 Dự án chưa kèm một schema SQL hoàn chỉnh để tạo mới toàn bộ database; khi cài mới, cần chuẩn bị các bảng trên trước khi chạy ứng dụng.
 
+### Luyện đọc báo
+
+1. Áp dụng [migration Luyện đọc](migrations/2026-11-24_reading_news.sql) vào MySQL/TiDB của môi trường đích và cài gói Node bằng `npm ci`.
+2. Chạy `node server.js` trên máy chủ luôn bật. Tiến trình đồng bộ khi khởi động, rồi kiểm tra nguồn RSS theo chu kỳ 15 phút. Kho bài giữ kết quả lần trước khi nguồn gián đoạn. Đồng bộ tiêu đề GNews chạy tối đa mỗi giờ nếu có API key.
+3. Trên Vercel, đặt `CRON_SECRET` trong môi trường Production trước khi deploy. Lịch trong `vercel.json` gọi `GET /api/rss-news/cron` mỗi ngày. Nếu hạ tầng có lịch chạy thường xuyên hơn, gửi `Authorization: Bearer <CRON_SECRET>` tới cùng endpoint. Nút **Đồng bộ tin** dùng chung giới hạn đồng bộ của máy chủ.
+
+Trong trang Luyện đọc, người học có thể tìm bằng từ khóa tiếng Nhật hoặc tên chủ đề tiếng Việt đã hỗ trợ, lọc theo cấp độ gợi ý, chủ đề, nguồn và ngày đăng. Nút **Theo dõi** lưu bộ lọc trên trình duyệt hiện tại. Nếu có `GNEWS_API_KEY`, nút **Tìm thêm qua GNews** truy vấn thêm tin tiếng Nhật theo bộ lọc phù hợp. Máy chủ lưu kết quả tìm 30 phút và giới hạn 40 truy vấn tìm thêm mỗi ngày theo UTC.
+
+Trang có hai mục N5–N4 và N3–N1 với bộ lọc nguồn riêng. Mọi thẻ mở trang đọc của Nihongo. Bài Digital Agency Japan có thể hiển thị toàn văn và ảnh từ trang chính thức theo PDL 1.0. Bài 文部科学省 (thông cáo báo chí và biên bản họp báo bộ trưởng) được trích toàn văn và ảnh bằng `@mozilla/readability` + `linkedom` khi mở lần đầu, theo điều khoản sử dụng của MEXT (tương thích PDL 1.0 và CC BY 4.0), có ghi nguồn và ghi chú đã chỉnh định dạng. Biên bản họp báo chưa đăng sẽ hiển thị như bài chưa có toàn văn và được thử lại sau một giờ. Bài NHK Easier hiển thị toàn văn từng đoạn kèm furigana (bật/tắt được), ảnh và bản nghe khi có, cùng dòng ghi nguồn NHK News Web Easy (© NHK) qua NHK Easier. Toàn văn lấy từ RSS lúc đồng bộ. Bài đồng bộ trước đó chỉ có một đoạn sẽ được tải trang story của NHK Easier ở lần mở đầu (timeout 4 giây) và lưu vào DB cho các lần sau. Nếu tải lỗi, trang hiển thị đoạn trích và thử lại sau một giờ. NHK ONE và GNews hiển thị nội dung xem trước mà nguồn cung cấp. Nút **Mở báo gốc** trong trang đọc dẫn tới bài đầy đủ của nhà xuất bản. Kết quả tìm thêm qua GNews có liên kết đọc riêng, kể cả sau khi cache truy vấn hết hạn.
+
+Ảnh thay thế được ghi **Ảnh minh họa** trên giao diện. Ba ảnh WebP cục bộ dùng ảnh CC0 từ Wikimedia Commons. [Ảnh ga Tokyo của Procrastinator acc](https://commons.wikimedia.org/wiki/File:Tokyo_station_night.jpg), [Ảnh phố Tokyo của Levi Clancy](https://commons.wikimedia.org/wiki/File:Street_views_in_Tokyo.jpg), [Ảnh đường chân trời Tokyo của ╬ಠ益ಠ)](https://commons.wikimedia.org/wiki/File:2015-01-17_Skyline_in_Tokyo.jpg).
+
 ### Migration AI Sensei
 
 Trước khi triển khai bản web có thao tác AI Sensei và nhật ký học, áp dụng các migration còn thiếu trên database đích theo thứ tự sau:
@@ -352,6 +398,21 @@ Trước khi triển khai bản web có thao tác AI Sensei và nhật ký học
 3. [Bản mở rộng](AI_SENSEI_EXPANSION_MIGRATION.sql) thêm cột `auth_attempts` và tạo bảng `ai_study_events`.
 
 Kiểm tra hai bảng và hai cột bổ sung trước khi deploy. Mỗi lệnh `ADD COLUMN` chỉ cần chạy một lần trên database đích.
+
+### Kho đề JLPT
+
+1. Áp dụng [migration kho đề](migrations/2026-11-23_jlpt_exams.sql) và [migration công khai đề](migrations/2026-11-24_jlpt_publication.sql) vào MySQL của dự án.
+2. Cài các gói Node bằng `npm ci`. Phần xử lý PDF dùng cấu hình Python và PyMuPDF của OCR hiện có. Đặt `JLPT_FFMPEG` thành đường dẫn đến tệp thực thi FFmpeg nếu lệnh `ffmpeg` chưa có trong PATH.
+3. Mở **Quản trị → Kho đề JLPT → Thêm bộ đề**, quét tài liệu và chọn **Lưu bộ đề**. Danh sách kho đề có liên kết đến chi tiết để xem, chỉnh sửa hoặc xóa.
+4. Chọn cấp độ N1–N5, kỳ đề và **Công khai** trong chi tiết, rồi lưu. Các đề hiện có sau migration ở chế độ riêng tư. Trang [Ôn và thi JLPT](public/JLPTUI/jlpt.html) hiển thị đề công khai theo bộ lọc cấp độ, năm và tháng. Chế độ ôn kiểm tra từng câu, còn thi thử chấm khi nộp cả bài. Điểm hiển thị là số câu đúng trên số câu có đáp án.
+
+Mặc định PDF, ảnh và bản nghe lưu trong `data/jlpt/`. Có thể đặt `JLPT_STORAGE_DIR` thành một thư mục trên ổ đĩa lưu lâu dài bên ngoài `public/`. Quản trị viên có quyền tải tài liệu nguồn. Người học truy cập được hình minh họa và bản nghe của đề công khai, và máy chủ trả đáp án khi chấm bài. PDF được tối ưu ảnh bên trong và giữ cấu trúc trang. Ảnh dùng WebP và MP3 được mã hóa lại sang AAC mono trong tệp M4A. Hệ thống giữ bản đầu vào khi bản đã nén lớn hơn, tránh lưu lặp ảnh giống nhau trong một đề và tạo ảnh xem trang khi cần.
+
+Giới hạn tải lên đặt trong `.env`: `JLPT_MAX_SOURCE_MB` cho tài liệu quét (mặc định 50), `JLPT_MAX_AUDIO_MB` cho tệp MP3 (mặc định 300) và `JLPT_MAX_AUDIO_MINUTES` cho thời lượng bản nghe (mặc định 180). Dung lượng lưu của bản nghe theo thời lượng, khoảng 12 MB mỗi giờ, không theo kích thước tệp gốc. Tài liệu nguồn chỉ được gửi lên một lần: máy chủ giữ nó trong `JLPT_STORAGE_DIR/.staging/uploads`, các lượt quét lại, quét vùng và lần lưu đề chỉ gửi mã tệp, còn đề đã lưu được quét vùng thẳng từ kho. Tệp tạm bị xóa sau 24 giờ không dùng, khi lưu đề xong hoặc khi máy chủ khởi động lại (giao diện tự gửi lại tệp khi cần); mỗi admin giữ tối đa 3 tệp và tổng thư mục tạm không vượt `JLPT_UPLOAD_STAGING_MB` (mặc định 2048). Nếu máy chủ chạy sau proxy như nginx, giới hạn kích thước yêu cầu của proxy (`client_max_body_size`) cũng phải lớn hơn các giới hạn này.
+
+Khi sao lưu hoặc chuyển máy, sao lưu cả hai bảng JLPT trong MySQL và thư mục media. Khi không có cấu hình R2, kho đề dùng ổ đĩa của máy chạy Node.
+
+Khi có đủ bốn biến `R2_*`, tệp của đề được đọc và ghi trên Cloudflare R2 thay cho `data/jlpt/`, và kho đề chạy được trên Vercel. Tệp nằm ở `<MYSQL_DBNAME>/<mã đề>/<sha256>`, nên xóa đề ở database này không ảnh hưởng tệp của database khác. Máy chủ kiểm tra quyền rồi chuyển hướng trình duyệt sang liên kết có chữ ký, hết hạn sau 6 giờ; bucket không cần mở công khai. CORS của bucket phải cho phép `GET` từ địa chỉ website để trang Quản trị mở được tệp. Đưa tệp đang có trong `data/jlpt/` lên R2 bằng `node scripts/jlpt/upload-r2.js` (thêm `--db <tên database>` cho database khác). Quét OCR, xử lý PDF và nén MP3 cần Python và FFmpeg nên chạy trên máy cục bộ; Vercel còn giới hạn mỗi yêu cầu gửi lên 4,5 MB.
 
 ## Tài khoản và phân quyền
 
@@ -382,11 +443,13 @@ Authorization: Bearer <access_token>
 | `POST` | `/register` | Không | Đăng ký bằng email và OTP |
 | `POST` | `/login` | Không | Đăng nhập bằng tên người dùng/mật khẩu |
 | `POST` | `/google` | Không | Đăng nhập hoặc liên kết tài khoản Google |
-| `POST` | `/refresh-token` | Không | Xoay vòng và cấp cặp token mới |
-| `POST` | `/logout` | User | Thu hồi refresh token hiện tại |
+| `POST` | `/refresh-token` | Refresh cookie | Xoay refresh cookie và trả access token |
+| `POST` | `/logout` | Phiên hiện tại | Thu hồi phiên, xóa refresh cookie |
 | `GET` | `/me` | User | Lấy hồ sơ tài khoản |
-| `PUT` | `/profile` | User | Cập nhật hồ sơ |
-| `DELETE` | `/account` | User | Xóa tài khoản và dữ liệu liên quan |
+| `PUT` | `/profile` | User | Cập nhật hồ sơ. Đổi mật khẩu thu hồi mọi phiên của tài khoản |
+| `GET` | `/avatars/:id` | Không | Lấy ảnh đại diện WebP |
+| `POST` | `/account/delete-challenge` | User | Tạo mã xác thực Google có thời hạn 5 phút, gắn với phiên và tài khoản sẽ xóa |
+| `DELETE` | `/account` | User và xác thực lại | Xóa tài khoản và dữ liệu liên quan |
 | `POST` | `/report` | User | Gửi báo cáo/góp ý qua email |
 | `GET` | `/settings` | Không | Lấy cấu hình công khai của website |
 
@@ -483,7 +546,9 @@ Quy trình cơ bản:
 1. Đưa mã nguồn lên Git repository và import dự án vào Vercel.
 2. Khai báo toàn bộ biến môi trường cần dùng trong **Project Settings → Environment Variables**.
 3. Bảo đảm database cloud chấp nhận kết nối từ môi trường Vercel và bật `MYSQL_REQUIRE_SSL=true` nếu nhà cung cấp yêu cầu.
-4. Deploy và kiểm tra `/api/config`, đăng nhập, truy vấn database cùng các dịch vụ AI/email/tin tức.
+4. Áp dụng [migration phiên đăng nhập](migrations/2026-11-22_auth_sessions.sql) trước hoặc cùng lần triển khai mã mới. Migration tạo bảng phiên, bảng avatar và xóa giá trị refresh token cũ. Khi chuyển phiên bản, người dùng đang đăng nhập cần đăng nhập lại.
+5. Áp dụng [migration OTP và giới hạn tần suất](migrations/2026-12-17_email_otps_rate_limits.sql) trước khi triển khai. Mã OTP đăng ký được lưu (dạng băm) trong bảng `email_otps`: hết hạn sau 5 phút, khóa sau 5 lần nhập sai, gửi lại sau 60 giây và tối đa 5 lần mỗi giờ. Bảng `rate_limits` giới hạn đăng nhập, gửi OTP, báo cáo, AI Sensei, dịch AI, tra từ bằng Gemini và phát âm; khi bảng chưa có, máy chủ ghi cảnh báo và tạm bỏ qua giới hạn.
+6. Deploy qua HTTPS và kiểm tra đăng nhập, tải lại trang, đổi mật khẩu ở hai thiết bị và xác thực lại trước khi xóa tài khoản thử nghiệm.
 
 ### Máy chủ Node.js thông thường
 
@@ -497,13 +562,13 @@ Có thể đặt reverse proxy như Nginx phía trước và truyền biến `PO
 ## Bảo mật và lưu ý vận hành
 
 - Không commit `.env`, `credentials.json`, API key, mật khẩu database hoặc Gmail App Password. Hai file nhạy cảm trên đã có trong `.gitignore`.
-- Tạo `TOKEN_SECRET` và `REFRESH_TOKEN_SECRET` dài, ngẫu nhiên và khác nhau giữa các môi trường.
+- Tạo `TOKEN_SECRET` dài, ngẫu nhiên và khác nhau giữa các môi trường.
 - Khi dùng Gmail, bật xác minh hai bước và tạo App Password riêng cho ứng dụng.
-- Backend áp dụng middleware làm sạch chuỗi, loại một số mẫu XSS và giới hạn độ dài trường đầu vào; vẫn cần coi dữ liệu HTML của flashcard là nội dung không tin cậy khi mở rộng tính năng.
+- Dữ liệu văn bản trên trang quản trị được render dưới dạng văn bản. HTML giàu định dạng của flashcard được xử lý bằng DOMPurify trước khi render.
 - API giới hạn JSON/form body ở `4.5mb`, phù hợp với báo lỗi kèm ảnh Base64 nhưng cần theo dõi dung lượng thực tế.
-- Avatar nằm trong `public/uploads/avatars/` nên có thể được truy cập công khai nếu biết URL.
+- Avatar PNG, JPEG hoặc WebP tối đa 3 MB được giải mã, thu nhỏ và mã hóa lại thành WebP. Ảnh mới được lưu trong database và phục vụ công khai dưới dạng ảnh.
 - OTP hiện được lưu trong bộ nhớ tiến trình. OTP sẽ mất khi server khởi động lại và không được chia sẻ giữa nhiều instance/serverless invocation; môi trường production nên chuyển sang Redis hoặc database có TTL.
-- Access token và refresh token hiện được frontend lưu trong `localStorage`; cần cân nhắc cookie `HttpOnly`, `Secure`, `SameSite` nếu nâng mức bảo mật production.
+- Các API phiên dùng cookie yêu cầu header `X-Nihongo-Session: 1` và kiểm tra origin của trình duyệt. Refresh cookie chỉ được gửi cho đường dẫn `/api/auth`. Backend lưu SHA-256 của refresh token và kiểm tra phiên DB mỗi khi xác thực access token.
 - `cors()` hiện cho phép mọi origin. Production nên giới hạn danh sách origin tin cậy.
 - Các nguồn NHK, GNews, Google Translate, Gemini, Google Identity và Gmail đều cần kết nối internet và có thể chịu quota hoặc thay đổi từ bên cung cấp.
 - Connection pool database đang giới hạn 5 kết nối và sử dụng múi giờ `+07:00`.

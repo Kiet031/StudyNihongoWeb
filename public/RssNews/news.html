@@ -1,104 +1,121 @@
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <title>📰 Đọc báo RSS Nhật - Nihongo Web</title>
-
+    <script src="../Global/theme.js"></script>
+    <title>Luyện đọc báo tiếng Nhật · Nihongo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
-        rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
     <link rel="stylesheet" href="../Global/gloabal.css">
-    <link rel="stylesheet" href="news.css">
     <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="news.css">
 </head>
-
 <body>
     <div class="app-layout">
-        <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
-
         <div class="main-body">
             <main class="main-content">
-                <div class="news-panel-container">
-                    <div class="news-header">
-                        <h2 class="news-title"><i class="fa-solid fa-newspaper" aria-hidden="true"></i> Luyện Đọc
-                            Báo Tiếng Nhật</h2>
-                        <p class="news-subtitle">Đọc tin tức trực tiếp từ các nguồn báo Nhật uy tín, phân chia theo cấp
-                            độ JLPT phù hợp với trình độ của bạn.</p>
-                    </div>
-
-                    <!-- JLPT Level Navigation Filter -->
-                    <div class="level-filter-container">
-                        <div class="level-filter-bar">
-                            <button class="level-tab active" data-level="N5-N4">N5 - N4 <span>Sơ cấp</span></button>
-                            <button class="level-tab" data-level="N3-N1">N3 - N1 <span>Trung & Cao cấp</span></button>
-                        </div>
-
-                        <!-- Subcategory Filter Bar (Initially Hidden) -->
-                        <div class="subcategory-filter-container" id="subcategory-container"
-                            style="display: none; margin-top: 12px; border-top: 1px dashed #edf2f7; padding-top: 12px;">
-                            <div class="subcategory-filter-bar">
-                                <button class="sub-tab active" data-category="entertainment"><i
-                                        class="fa-solid fa-film"></i> Giải trí</button>
-                                <button class="sub-tab" data-category="business"><i class="fa-solid fa-chart-line"></i>
-                                    Kinh doanh</button>
-                                <button class="sub-tab" data-category="nation"><i class="fa-solid fa-flag"></i> Xã
-                                    hội</button>
-                                <button class="sub-tab" data-category="technology"><i class="fa-solid fa-microchip"></i>
-                                    Công nghệ</button>
+                <div class="reading-page" data-reading-view="catalog">
+                    <header class="reading-hero">
+                        <h1>Luyện đọc báo tiếng Nhật</h1>
+                        <nav class="reading-level-nav" aria-label="Cấp độ luyện đọc">
+                            <a class="reading-level-link" href="?level=N5-N4" data-reading-level="N5-N4" aria-current="page">
+                                <strong>N5–N4</strong><span>Sơ cấp</span>
+                            </a>
+                            <a class="reading-level-link" href="?level=N3-N1" data-reading-level="N3-N1">
+                                <strong>N3–N1</strong><span>Trung và cao cấp</span>
+                            </a>
+                        </nav>
+                        <form id="reading-search" class="reading-search" role="search">
+                            <label for="reading-query" class="ds-label-wide">Tìm theo từ khóa</label>
+                            <div class="reading-search-row">
+                                <input id="reading-query" type="search" name="q" maxlength="100" placeholder="Ví dụ: 天気, AI hoặc giáo dục" autocomplete="off">
+                                <button class="reading-button reading-button-primary" type="submit" aria-label="Tìm bài">
+                                    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> <span class="ds-label-wide">Tìm bài</span>
+                                </button>
+                                <button class="reading-button reading-filter-toggle ds-sheet-toggle" type="button" id="reading-filter-toggle" aria-expanded="false" aria-controls="reading-filter-sheet" aria-label="Lọc bài đọc" title="Lọc bài đọc">
+                                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                                </button>
                             </div>
-                        </div>
-                    </div>
+                            <div class="reading-filter-sheet ds-sheet" id="reading-filter-sheet" role="region" aria-labelledby="reading-filter-title">
+                            <div class="ds-sheet-header">
+                                <h2 id="reading-filter-title">Lọc bài đọc</h2>
+                                <button type="button" class="ds-sheet-close" aria-label="Đóng bộ lọc"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="reading-filters">
+                                <div>
+                                    <label for="reading-topic">Chủ đề</label>
+                                    <select name="topic" id="reading-topic"><option value="">Tất cả</option></select>
+                                </div>
+                                <div>
+                                    <label for="reading-source">Nguồn</label>
+                                    <select name="source" id="reading-source"><option value="">Tất cả</option></select>
+                                </div>
+                                <div>
+                                    <label for="reading-days">Ngày đăng</label>
+                                    <select name="days" id="reading-days">
+                                        <option value="">Mọi thời điểm</option>
+                                        <option value="1">24 giờ qua</option>
+                                        <option value="7">7 ngày qua</option>
+                                        <option value="30">30 ngày qua</option>
+                                        <option value="90">90 ngày qua</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="reading-sort">Sắp xếp</label>
+                                    <select name="sort" id="reading-sort">
+                                        <option value="recent">Mới nhất</option>
+                                        <option value="relevance">Liên quan nhất</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="reading-actions">
+                                <button class="reading-button" type="button" id="reading-save" aria-pressed="false" disabled>
+                                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i> <span>Theo dõi</span>
+                                </button>
+                                <button class="reading-button" type="button" id="reading-reset" hidden>Xóa bộ lọc</button>
+                                <button class="reading-button" type="button" id="reading-discover" hidden>
+                                    Tìm thêm qua GNews <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            </div>
+                        </form>
+                    </header>
 
-                    <!-- News List Section -->
-                    <div class="news-list-section">
-                        <div class="news-feed-info">
-                            <span class="source-badge" id="news-source-name">Nguồn: Đang tải...</span>
-                        </div>
-                        <div id="news-cards-container" class="news-cards-grid">
-                            <!-- Skeleton loader or news card list will be injected here -->
-                        </div>
+                    <section class="reading-followed" id="reading-followed" aria-labelledby="reading-followed-title" hidden>
+                        <h2 id="reading-followed-title">Đang theo dõi</h2>
+                        <div class="reading-actions" id="reading-saved-list"></div>
+                    </section>
 
-                        <!-- Responsive Pagination Bar -->
-                        <div id="news-pagination-container" class="pagination-container"></div>
-                    </div>
+                    <section class="reading-results" aria-labelledby="reading-results-title">
+                        <div class="reading-section-header">
+                            <h2 id="reading-results-title" tabindex="-1">Bài đọc N5–N4</h2>
+                            <button class="reading-button reading-refresh" type="button" id="reading-refresh" aria-label="Đồng bộ tin" title="Đồng bộ tin">
+                                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> <span class="ds-label-wide">Đồng bộ tin</span>
+                            </button>
+                        </div>
+                        <details class="reading-sync" id="reading-sync" hidden>
+                            <summary id="reading-sync-summary">Trạng thái nguồn tin</summary>
+                            <ul id="reading-source-status"></ul>
+                        </details>
+                        <div class="reading-status" id="reading-status" role="status">Đang tải bài đọc…</div>
+                        <div class="reading-card-grid" id="reading-cards" aria-busy="true" data-reveal-stagger></div>
+                        <nav class="reading-actions reading-pagination" id="reading-pagination" aria-label="Phân trang bài đọc" hidden></nav>
+                    </section>
+
+                    <section class="reading-discovery" id="reading-discovery" aria-labelledby="reading-discovery-title" hidden>
+                        <div class="reading-section-header"><h2 id="reading-discovery-title" tabindex="-1">Bài tìm thêm qua GNews</h2></div>
+                        <p class="reading-status" id="reading-discovery-status" role="status"></p>
+                        <div class="reading-card-grid" id="reading-external-cards" data-reveal-stagger></div>
+                    </section>
                 </div>
             </main>
         </div>
     </div>
-
-    <!-- Article Detail Modal -->
-    <dialog id="news-detail-modal" class="news-detail-box" aria-labelledby="news-modal-title">
-        <div class="news-modal-controls">
-            <button type="button" class="close-detail-modal" id="close-news-modal" aria-label="Đóng bài đọc" autofocus>✕</button>
-        </div>
-        <div class="news-modal-img-container" id="news-modal-image">
-            <!-- Cover Image goes here -->
-        </div>
-        <div class="news-modal-content">
-            <div class="news-modal-meta">
-                <span class="modal-source-badge" id="news-modal-source">NHK</span>
-                <span class="modal-date" id="news-modal-date"><i class="fa-regular fa-calendar"></i>
-                    2026-06-02</span>
-            </div>
-            <h2 id="news-modal-title" class="news-modal-title-text">Tiêu đề bài báo chi tiết</h2>
-            <div id="news-modal-body" class="news-modal-body-text">
-                Mô tả bài báo...
-            </div>
-            <div class="news-modal-footer">
-                <a href="#" target="_blank" id="news-modal-origin-link" class="btn-read-origin"><i
-                        class="fa-solid fa-arrow-up-right-from-square"></i> Xem bài viết gốc tiếng Nhật</a>
-            </div>
-        </div>
-    </dialog>
-
     <script src="../Global/global-utils.js"></script>
+    <script src="../Global/motion.js"></script>
     <script src="news.js"></script>
 </body>
-
 </html>

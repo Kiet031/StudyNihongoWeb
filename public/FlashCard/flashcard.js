@@ -1,4 +1,5 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.authSession.ready;
     /* =========================================================
        KHỐI 1: KHAI BÁO BIẾN
     ========================================================= */
@@ -11,6 +12,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let currentIndex = 0;
     let isSwiping = false;
+
+    // Live drag: the card follows the hand; leftwards it washes toward "Đang học" and the stamp inks in.
+    const touchArea = document.querySelector('.fc-scene');
+    let startX = 0, endX = 0, dragX = 0, pressed = false, dragged = false;
+    function setLearnStamp(overlay) {
+        if (!overlay.querySelector('.fc-learn-stamp')) overlay.innerHTML = '<span class="fc-learn-stamp"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Đang học</span>';
+    }
+    function setDrag(dx) {
+        dragX = dx;
+        if (!touchArea) return;
+        const learn = Math.min(1, Math.max(0, -dx / 140));
+        touchArea.style.setProperty('--fc-drag-x', `${dx}px`);
+        touchArea.style.setProperty('--fc-drag-r', `${Math.max(-8, Math.min(8, dx / 25))}deg`);
+        touchArea.style.setProperty('--fc-learn-p', learn.toFixed(3));
+        touchArea.style.setProperty('--fc-known-p', Math.min(1, Math.max(0, dx / 140)).toFixed(3));
+        flashcard.classList.toggle('is-dragging', dx !== 0);
+        const overlay = document.getElementById('fc-swipe-overlay');
+        if (learn > 0) setLearnStamp(overlay);
+        overlay.classList.toggle('is-learning-drag', learn > 0);
+    }
+    function followDrag(x) {
+        if (!pressed || isSwiping || currentRoundCards.length === 0 || !flashcard.isConnected) return;
+        const dx = x - startX;
+        if (!dragX && Math.abs(dx) < 8) return;
+        dragged = true;
+        setDrag(dx);
+    }
 
     const editCardList = document.getElementById('edit-card-list');
 
@@ -25,6 +53,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnPrev = document.getElementById('fc-prev-btn');
     const elCurrentIndex = document.getElementById('fc-current-index');
     const elTotal = document.getElementById('fc-total');
+    const fcProgress = document.getElementById('fc-progress');
+    // Graded share of this round; fc-sakuga.js rides it on a spring, plain scaleX without it.
+    function setRoundProgress(p) {
+        if (window.FcFx) window.FcFx.bar(fcProgress, p);
+        else if (fcProgress) fcProgress.firstElementChild.style.transform = `scaleX(${p})`;
+    }
+    // Delays that line up with the drawn beats run on the Sakuga clock when it is loaded.
+    const wait = (ms, fn) => (window.FcFx ? window.FcFx.wait(ms, fn) : setTimeout(fn, ms));
     let currentSetId = null;
     let currentDeckTitle = "";
 
@@ -64,6 +100,18 @@ document.addEventListener("DOMContentLoaded", () => {
     /* =========================================================
        KHỐI 2: LOGIC XỬ LÝ FLASHCARD & SRS (CỘNG DỒN ĐA VÒNG)
     ========================================================= */
+    function renderCardFace(face, html) {
+        face.innerHTML = window.safeFlashcardHtml(html);
+        // Sensei saves plain text. Render it as a study field like an authored card.
+        if (face.childElementCount === 0 && face.textContent.trim()) {
+            const field = document.createElement('div');
+            field.className = 'fc-dynamic-field fc-plain-field';
+            field.textContent = face.textContent;
+            face.replaceChildren(field);
+        }
+        face.scrollTop = 0;
+    }
+
     function loadCard(index) {
         if (currentRoundCards.length === 0) {
             document.querySelector('.fc-front .fc-content').innerHTML = "Chưa có thẻ nào!";
@@ -86,8 +134,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const backFace = document.querySelector('.fc-back .fc-content');
 
         if (word.isDynamic || word.frontHTML) {
-            frontFace.innerHTML = word.frontHTML || word.front_html;
-            backFace.innerHTML = word.backHTML || word.back_html;
+            renderCardFace(frontFace, word.frontHTML || word.front_html);
+            renderCardFace(backFace, word.backHTML || word.back_html);
         }
 
         // GIẢI PHÁP TỐI ƯU: Lấy ID (thứ tự tạo) để làm vị trí gốc
@@ -100,12 +148,15 @@ document.addEventListener("DOMContentLoaded", () => {
         elTotal.textContent = vocabList.length;
 
         flashcard.classList.remove('is-flipped');
+        setRoundProgress(index / currentRoundCards.length);
         updateStarUI();
     }
 
     function flipCard() {
         if (isSwiping || currentRoundCards.length === 0) return;
         let isFlipped = flashcard.classList.toggle('is-flipped');
+        // "Tự phát âm khi lật thẻ" ở trang Cài đặt: nút loa tự chọn mặt trước hoặc cách đọc ở mặt sau.
+        try { if (localStorage.getItem('nihongo.flashcard.autoSpeak') === 'true') document.querySelector('.fc-speak-btn')?.click(); } catch { /* storage blocked */ }
         if (isFlipped) {
             document.querySelector('.fc-top-left-actions').style.display = 'none';
             document.querySelector('.fc-star-btn').style.display = 'none';
@@ -124,10 +175,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const currentCard = currentRoundCards[currentIndex];
         const oldState = currentCard.sessionState;
+        const shownLearning = elLearningCount.textContent;
+        const shownKnown = elKnownCount.textContent;
 
         const overlay = document.getElementById('fc-swipe-overlay');
         const bubbleLearning = document.getElementById('bubble-learning');
         const bubbleKnown = document.getElementById('bubble-known');
+        window.FcFx?.prime();   // inside the user's gesture, so the stamp sound may play
 
         // CỘNG DỒN BỘ ĐẾM LIÊN TỤC QUA CÁC VÒNG
         if (isTracking) {
@@ -163,11 +217,11 @@ document.addEventListener("DOMContentLoaded", () => {
             elLearningCount.textContent = sessionLearningCount;
 
             // Gửi API lên Database
-            if (currentCard.id && localStorage.getItem('token')) {
+            if (currentCard.id && window.authSession.isSignedIn()) {
                 try {
                     fetchWithAuth('/api/flashcards/update-progress', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ cardId: currentCard.id, isKnown: isKnownVal })
                     });
                 } catch (e) { console.error("Lỗi lưu DB:", e); }
@@ -182,41 +236,95 @@ document.addEventListener("DOMContentLoaded", () => {
                 bubbleKnown.classList.remove('animate-bubble');
                 void bubbleKnown.offsetWidth;
                 bubbleKnown.classList.add('animate-bubble');
+                // Same tally flip as Đang học: the new number shows from the flip's midpoint.
+                if (shownKnown !== String(sessionKnownCount)) {
+                    elKnownCount.classList.remove('is-flipping');
+                    void elKnownCount.offsetWidth;
+                    elKnownCount.classList.add('is-flipping');
+                    elKnownCount.textContent = shownKnown;
+                    wait(300, () => { elKnownCount.textContent = sessionKnownCount; });
+                }
             }
-            overlay.textContent = "Đã biết";
+            overlay.innerHTML = '<span class="fc-known-seal" aria-hidden="true">覚えた</span>Đã biết';
             overlay.className = "fc-swipe-overlay show-green";
-            flashcard.classList.add('swipe-right');
+            flashcard.classList.remove('is-dragging');
+            touchArea?.style.setProperty('--fc-known-p', '1');
+            // Mirror of Đang học: the card is filed into the Đã biết tally (or sent off to the right without tracking).
+            const card = flashcard.getBoundingClientRect();
+            const tally = elKnownCount.getBoundingClientRect();
+            const fly = isTracking
+                ? { x: tally.left + tally.width / 2 - (card.left + card.width / 2 - dragX), y: tally.top + tally.height / 2 - (card.top + card.height / 2) }
+                : { x: card.width * 1.1, y: 0 };
+            // The drawn stamp (fc-sakuga.js); under reduced motion or without the core, the CSS flight below.
+            if (!window.FcFx?.stamp('known', { card: flashcard, overlay, fly })) {
+                flashcard.style.setProperty('--fc-fly-x', `${fly.x}px`);
+                flashcard.style.setProperty('--fc-fly-y', `${fly.y}px`);
+                flashcard.classList.add(isTracking ? 'swipe-known' : 'swipe-right');
+            }
         } else if (status === 'forgot') {
+            setLearnStamp(overlay);
+            overlay.className = "fc-swipe-overlay show-orange";
+            flashcard.classList.remove('is-dragging');
+            touchArea?.style.setProperty('--fc-learn-p', '1');
+            // "Để ôn lại sau": the card is filed into the Đang học tally instead of thrown away (or sent off left without tracking).
+            const card = flashcard.getBoundingClientRect();
+            const tally = elLearningCount.getBoundingClientRect();
+            const fly = isTracking
+                ? { x: tally.left + tally.width / 2 - (card.left + card.width / 2 - dragX), y: tally.top + tally.height / 2 - (card.top + card.height / 2) }
+                : { x: -card.width * 1.1, y: 0 };
             if (isTracking) {
                 bubbleLearning.classList.remove('animate-bubble');
                 void bubbleLearning.offsetWidth;
                 bubbleLearning.classList.add('animate-bubble');
+                // The tally turns over as the card lands; the new number shows from the flip's midpoint.
+                if (shownLearning !== String(sessionLearningCount)) {
+                    elLearningCount.classList.remove('is-flipping');
+                    void elLearningCount.offsetWidth;
+                    elLearningCount.classList.add('is-flipping');
+                    elLearningCount.textContent = shownLearning;
+                    wait(300, () => { elLearningCount.textContent = sessionLearningCount; });
+                }
             }
-            overlay.textContent = "Đang học";
-            overlay.className = "fc-swipe-overlay show-orange";
-            flashcard.classList.add('swipe-left');
+            // The same drawn stamp as Đã biết, lighter (fc-sakuga.js); under reduced motion or without the core, the CSS flight.
+            if (!window.FcFx?.stamp('learn', { card: flashcard, overlay, fly })) {
+                flashcard.style.setProperty('--fc-fly-x', `${fly.x}px`);
+                flashcard.style.setProperty('--fc-fly-y', `${fly.y}px`);
+                flashcard.classList.add(isTracking ? 'swipe-learn' : 'swipe-left');
+            }
         }
 
         // KIỂM TRA CHUYỂN THẺ / CHUYỂN VÒNG / HOÀN THÀNH
-        setTimeout(() => {
-            flashcard.style.transition = 'none';
-            flashcard.classList.remove('swipe-right', 'swipe-left');
+        wait(400, () => {
+            // important: the base .fc-card transition is !important, so a plain inline 'none' never applied.
+            flashcard.style.setProperty('transition', 'none', 'important');
+            window.FcFx?.reset(flashcard, overlay);
+            flashcard.classList.remove('swipe-right', 'swipe-left', 'swipe-learn', 'swipe-known');
             overlay.className = "fc-swipe-overlay";
+            setDrag(0);
 
             currentIndex++;
 
             if (currentIndex < currentRoundCards.length) {
                 // Vẫn đang trong vòng học -> Tải thẻ kế tiếp
                 loadCard(currentIndex);
+                // The next card slides in from the right (CSS .fc-next-anim; skipped under reduced motion).
+                flashcard.classList.remove('fc-next-anim');
+                requestAnimationFrame(() => flashcard.classList.add('fc-next-anim'));
+                flashcard.addEventListener('animationend', () => flashcard.classList.remove('fc-next-anim'), { once: true });
             } else {
-                // Đã quẹt hết số thẻ của vòng này -> Hiện popup báo cáo kết quả
-                showSummaryModal();
+                // Đã quẹt hết số thẻ của vòng này: the bar fills and bursts first, then the summary.
+                // The card stays hidden and grading stays locked until the summary is up.
+                setRoundProgress(1);
+                flashcard.style.visibility = 'hidden';
+                const finish = () => { showSummaryModal(); flashcard.style.visibility = ''; isSwiping = false; };
+                if (window.FcFx) window.FcFx.done(fcProgress, finish);
+                else finish();
             }
 
             void flashcard.offsetWidth;
-            flashcard.style.transition = '';
-            isSwiping = false;
-        }, 400);
+            flashcard.style.removeProperty('transition');
+            if (currentIndex < currentRoundCards.length) isSwiping = false;
+        });
     }
 
     function goBackCard() {
@@ -252,11 +360,11 @@ document.addEventListener("DOMContentLoaded", () => {
         elLearningCount.textContent = sessionLearningCount;
 
         // Cập nhật DB (set status về null để đưa từ vựng về trạng thái trung lập)
-        if (isTracking && currentCard.id && localStorage.getItem('token')) {
+        if (isTracking && currentCard.id && window.authSession.isSignedIn()) {
             try {
                 fetchWithAuth('/api/flashcards/update-progress', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ cardId: currentCard.id, isKnown: null })
                 });
             } catch (e) { console.error("Lỗi lưu DB:", e); }
@@ -265,7 +373,7 @@ document.addEventListener("DOMContentLoaded", () => {
         loadCard(currentIndex);
 
         // Hiệu ứng hoàn tác
-        flashcard.classList.remove('fc-undo-anim');
+        flashcard.classList.remove('fc-undo-anim', 'fc-next-anim');
         void flashcard.offsetWidth;
         flashcard.classList.add('fc-undo-anim');
 
@@ -286,16 +394,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
         overlay.innerHTML = `
             <div class="summary-modal-box">
-                <div style="font-size: 54px; margin-bottom: 10px; animation: victoryBounce 1s infinite alternate;"><i class="fa-solid fa-trophy" style="color: gold;"></i></div>
+                <div style="font-size: 54px; margin-bottom: 10px; animation: victoryBounce 1s infinite alternate;"><i class="fa-solid fa-trophy" style="color: var(--ds-marker);"></i></div>
                 <h3 class="summary-modal-title">Kết Quả Phiên Học!</h3>
-                <p class="summary-modal-desc">Chúc mừng bạn đã hoàn thành bộ thẻ <strong>"${currentDeckTitle}"</strong>!</p>
+                <p class="summary-modal-desc">Chúc mừng bạn đã hoàn thành bộ thẻ <strong>"${window.escapeHtml(currentDeckTitle)}"</strong>!</p>
                 
                 <!-- Donut Chart -->
                 <div class="donut-chart-container" style="position: relative; width: 160px; height: 160px; margin: 20px auto;">
-                    <div class="donut-chart" style="width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(#1dd1a1 0% 0%, #ff9f43 0% 100%);"></div>
-                    <div class="donut-center" style="position: absolute; top: 18px; left: 18px; width: 124px; height: 124px; border-radius: 50%; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: inset 0 2px 6px rgba(0,0,0,0.06);">
-                        <span id="summary-percentage-text" style="font-size: 26px; font-weight: 800; color: #2d3436;">0%</span>
-                        <span style="font-size: 11px; color: #636e72; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Đã thuộc</span>
+                    <div class="donut-chart" style="width: 100%; height: 100%; border-radius:  50%; background: var(--ds-moss);"></div>
+                    <div class="donut-center" style="position: absolute; top: 18px; left: 18px; width: 124px; height: 124px; border-radius:  50%; background: var(--ds-surface); display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: none; border: var(--ds-border-soft);">
+                        <span id="summary-percentage-text" style="font-size: 26px; font-weight: 700; color: var(--ds-ink);">0%</span>
+                        <span style="font-size: 11px; color: var(--ds-ink-soft); font-weight: 700; text-transform: none; letter-spacing: 0.5px;">Đã thuộc</span>
                     </div>
                 </div>
 
@@ -343,7 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const currentPercent = Math.round(easeProgress * knownPercent);
 
             if (donutChartEl) {
-                donutChartEl.style.background = `conic-gradient(#1dd1a1 0% ${currentPercent}%, #ff9f43 ${currentPercent}% 100%)`;
+                donutChartEl.style.background = `conic-gradient(var(--ds-moss) 0% ${currentPercent}%, var(--ds-shu) ${currentPercent}% 100%)`;
             }
             if (percentTextEl) {
                 percentTextEl.textContent = `${currentPercent}%`;
@@ -392,16 +500,14 @@ document.addEventListener("DOMContentLoaded", () => {
                         const resetPromises = currentFolderSets.map(set =>
                             fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
                                 method: 'POST',
-                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                            })
+                                })
                         );
                         const responses = await Promise.all(resetPromises);
                         success = responses.every(res => res.ok);
                     } else {
                         const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
                             method: 'POST',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
+                            });
                         success = response.ok;
                     }
 
@@ -439,13 +545,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateStarUI() {
         const isStarred = vocabList[currentIndex]?.is_starred;
         document.querySelectorAll('.fc-star-btn').forEach(btn => {
-            if (isStarred) {
-                btn.classList.add('starred');
-                btn.innerHTML = '<i class="fa-solid fa-star"></i>';
-            } else {
-                btn.classList.remove('starred');
-                btn.innerHTML = '<i class="fa-regular fa-star"></i>';
-            }
+            // The star SVG stays; CSS fills it when .starred is on.
+            btn.classList.toggle('starred', Boolean(isStarred));
+            btn.setAttribute('aria-pressed', String(Boolean(isStarred)));
         });
     }
 
@@ -463,11 +565,11 @@ document.addEventListener("DOMContentLoaded", () => {
             updateStarUI();
 
             // Gửi API lên Server
-            if (currentCard.id && localStorage.getItem('token')) {
+            if (currentCard.id && window.authSession.isSignedIn()) {
                 try {
                     await fetchWithAuth('/api/flashcards/star', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ cardId: currentCard.id, isStarred: newStarStatus })
                     });
                 } catch (e) { console.error(e); }
@@ -481,32 +583,10 @@ document.addEventListener("DOMContentLoaded", () => {
             e.stopPropagation(); // Ngăn lật thẻ khi bấm loa
             if (vocabList.length === 0) return;
 
-            const isFlipped = flashcard.classList.contains('is-flipped');
-            let textToSpeak = "";
-
-            // Hàm kiểm tra xem văn bản có chứa ký tự tiếng Nhật không
-            const containsJapanese = (text) => /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf]/.test(text);
-
-            if (isFlipped) {
-                // Nếu đang lật mặt sau
-                const readingEl = document.getElementById('fc-reading-back');
-                const backEl = document.querySelector('.fc-back .fc-content');
-                const backText = backEl ? backEl.textContent.trim() : "";
-
-                if (readingEl && readingEl.textContent.trim()) {
-                    textToSpeak = readingEl.textContent.trim();
-                } else if (containsJapanese(backText)) {
-                    textToSpeak = backText;
-                } else {
-                    // Fallback sang chữ Kanji mặt trước
-                    const frontEl = document.querySelector('.fc-front .fc-content');
-                    textToSpeak = frontEl ? frontEl.textContent.trim() : "";
-                }
-            } else {
-                // Nếu đang ở mặt trước, phát âm chữ Kanji/Kana ở mặt trước
-                const frontEl = document.querySelector('.fc-front .fc-content');
-                textToSpeak = frontEl ? frontEl.textContent.trim() : "";
-            }
+            // Cả hai mặt đều đọc từ tiếng Nhật theo cách đọc ghi trên thẻ (開く → あく), không để giọng đọc tự đoán âm kanji.
+            const frontText = document.querySelector('.fc-front .fc-content')?.textContent ?? '';
+            const backText = document.querySelector('.fc-back .fc-content')?.textContent ?? '';
+            const textToSpeak = window.NihongoCardSpeech?.cardSpeech(frontText, backText) ?? frontText.trim();
 
             // Gọi dịch vụ phát âm lõi tiếng Nhật
             window.speakText(textToSpeak, 'ja-JP');
@@ -551,6 +631,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
         if (document.getElementById('auth-modal')?.style.display === 'flex') return;
+        // Smart Learn / Listening unmount the card scene; their own keys must not flip or grade a hidden card.
+        if (!flashcard.isConnected) return;
 
         if (e.code === 'Space') { e.preventDefault(); flipCard(); }
         else if (e.code === 'ArrowRight' || e.key === '>' || e.key === '.') { updateCardProgress('remembered'); }
@@ -558,20 +640,31 @@ document.addEventListener("DOMContentLoaded", () => {
         else if (e.code === 'Backspace' || (e.ctrlKey && e.code === 'KeyZ')) { e.preventDefault(); goBackCard(); }
     });
 
-    let startX = 0, endX = 0;
-    const touchArea = document.querySelector('.fc-scene');
     function handleSwipe() {
         const swipeDistance = endX - startX;
-        if (Math.abs(swipeDistance) > 50) {
-            if (swipeDistance < -50) updateCardProgress('forgot');
-            else if (swipeDistance > 50) updateCardProgress('remembered');
+        pressed = false;
+        if (swipeDistance < -50) updateCardProgress('forgot');
+        else if (swipeDistance > 50) updateCardProgress('remembered');
+        if (dragX && !isSwiping) {
+            // Not far enough (or nothing to grade): the card settles back under the hand.
+            flashcard.classList.add('is-snapping');
+            setDrag(0);
+            setTimeout(() => flashcard.classList.remove('is-snapping'), 240);
         }
     }
     if (touchArea) {
-        touchArea.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; }, { passive: true });
+        touchArea.addEventListener('touchstart', e => { startX = e.changedTouches[0].screenX; pressed = true; }, { passive: true });
+        touchArea.addEventListener('touchmove', e => followDrag(e.changedTouches[0].screenX), { passive: true });
         touchArea.addEventListener('touchend', e => { endX = e.changedTouches[0].screenX; handleSwipe(); }, { passive: true });
-        touchArea.addEventListener('mousedown', e => { startX = e.screenX; });
+        touchArea.addEventListener('touchcancel', () => { endX = startX; handleSwipe(); }, { passive: true });
+        touchArea.addEventListener('mousedown', e => { startX = e.screenX; pressed = true; });
+        touchArea.addEventListener('mousemove', e => followDrag(e.screenX));
         touchArea.addEventListener('mouseup', e => { endX = e.screenX; handleSwipe(); });
+        touchArea.addEventListener('mouseleave', () => { if (pressed) { endX = startX; handleSwipe(); } });
+        // A mouse drag ends in a click on the card; it should not also turn the card over.
+        flashcard.addEventListener('click', e => { if (dragged) { dragged = false; e.stopImmediatePropagation(); } }, true);
+        touchArea.addEventListener('touchstart', () => { dragged = false; }, { passive: true });
+        touchArea.addEventListener('mousedown', () => { dragged = false; });
     }
 
 
@@ -583,7 +676,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let allSets = [];
 
     async function fetchWithAuthMySets() {
-        if (!localStorage.getItem('token')) {
+        if (!window.authSession.isSignedIn()) {
             // [MỚI] KIỂM TRA BẢO VỆ: Nếu đang ở link có deckId mà chưa đăng nhập
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('deckId')) {
@@ -593,11 +686,11 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             // Luồng mặc định nếu đang ở trang danh sách
-            if (setsContainer) setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
+            showSetsMessage('fa-solid fa-right-to-bracket', 'Đăng nhập để xem các bộ thẻ của bạn.');
             return;
         }
         try {
-            const response = await fetchWithAuth('/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+            const response = await fetchWithAuth('/api/flashcards/my-sets');
             const data = await response.json();
             if (response.ok) {
                 allSets = data.sets;
@@ -660,9 +753,12 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (backBar) backBar.style.display = 'none';
                 }
             }
-            else setsContainer.innerHTML = `<p style="color: #ff8b00;">Vui lòng đăng nhập để xem bộ thẻ.</p>`;
-        } catch (err) { setsContainer.innerHTML = `<p style="color: red;">Lỗi kết nối đến máy chủ.</p>`; }
+            else showSetsMessage('fa-solid fa-right-to-bracket', 'Đăng nhập để xem các bộ thẻ của bạn.');
+        } catch (err) { showSetsMessage('fa-solid fa-plug-circle-xmark', 'Không kết nối được máy chủ. Hãy tải lại trang.', { error: true }); }
     }
+
+    const SETS_PER_PAGE = 12;
+    let setsPage = 1;
 
     function applyFilterAndSort() {
         const searchInput = document.getElementById('search-sets-input');
@@ -692,17 +788,69 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
-        renderSets(filtered);
+        const pages = Math.max(1, Math.ceil(filtered.length / SETS_PER_PAGE));
+        setsPage = Math.min(setsPage, pages);   // a search, a sort or a delete can leave fewer pages
+        renderSets(filtered.slice((setsPage - 1) * SETS_PER_PAGE, setsPage * SETS_PER_PAGE));
+        renderSetsPager(pages);
     }
+
+    // Pages of the list: ‹ 1 … 4 5 6 … 9 › (all numbers up to 7 pages).
+    function renderSetsPager(pages) {
+        const pager = document.getElementById('sets-pager');
+        if (!pager) return;
+        pager.hidden = pages < 2;
+        if (pager.hidden) return pager.replaceChildren();
+        const shown = pages <= 7 ? Array.from({ length: pages }, (_, i) => i + 1)
+            : [...new Set([1, setsPage - 1, setsPage, setsPage + 1, pages])].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+        const numbers = shown.map((n, i) => (i && n - shown[i - 1] > 1 ? '<li class="sets-pager-gap" aria-hidden="true">…</li>' : '')
+            + `<li><button class="sets-pager-btn" type="button" data-page="${n}" aria-label="Trang ${n}"${n === setsPage ? ' aria-current="page"' : ''}>${n}</button></li>`).join('');
+        pager.innerHTML = `
+            <button class="sets-pager-btn" type="button" data-page="${setsPage - 1}" aria-label="Trang trước"${setsPage === 1 ? ' disabled' : ''}><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+            <ol class="sets-pager-pages">${numbers}</ol>
+            <span class="sets-pager-status" aria-hidden="true">${setsPage} / ${pages}</span>
+            <button class="sets-pager-btn" type="button" data-page="${setsPage + 1}" aria-label="Trang sau"${setsPage === pages ? ' disabled' : ''}><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>`;
+    }
+
+    document.getElementById('sets-pager')?.addEventListener('click', e => {
+        const button = e.target.closest('.sets-pager-btn');
+        if (!button || button.disabled || Number(button.dataset.page) === setsPage) return;
+        setsPage = Number(button.dataset.page);
+        applyFilterAndSort();
+        // the new page starts at the top of the list; focus its first set so a keyboard or screen reader lands there
+        document.querySelector('.deck-list-heading')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        setsContainer.querySelector('.set-link')?.focus({ preventScroll: true });
+    });
 
     // Gắn sự kiện cho thanh công cụ tìm kiếm và sắp xếp
     const searchSetsInput = document.getElementById('search-sets-input');
     const sortSetsSelect = document.getElementById('sort-sets-select');
     if (searchSetsInput) {
-        searchSetsInput.addEventListener('input', applyFilterAndSort);
+        searchSetsInput.addEventListener('input', () => { setsPage = 1; applyFilterAndSort(); });
     }
     if (sortSetsSelect) {
-        sortSetsSelect.addEventListener('change', applyFilterAndSort);
+        sortSetsSelect.addEventListener('change', () => { setsPage = 1; applyFilterAndSort(); });
+    }
+
+    // Công khai: ai cũng xem, học thử và lưu bản sao bộ thẻ ở trang Khám phá; chuyển về riêng tư thì bộ biến khỏi đó.
+    async function togglePublic(setId) {
+        const set = allSets.find(item => String(item.id) === String(setId));
+        if (!set) return;
+        const makePublic = !set.is_public;
+        if (makePublic && !await window.showConfirm('Công khai bộ thẻ?',
+            `Mọi người sẽ thấy "${set.title}", toàn bộ thẻ trong bộ và tên người dùng của bạn. Họ có thể học thử và lưu một bản sao về thư viện của mình.`,
+            { okLabel: 'Công khai' })) return;
+        try {
+            const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/visibility`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: makePublic })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'Không đổi được chế độ công khai của bộ thẻ.');
+            set.is_public = makePublic ? 1 : 0;
+            applyFilterAndSort();
+            window.showToast(makePublic ? 'Đã công khai. Mọi người có thể tìm bộ này ở trang Khám phá bộ thẻ.' : 'Bộ thẻ đã về chế độ riêng tư.', 'success');
+        } catch (error) {
+            window.showToast(error.message, 'error');
+        }
     }
 
     async function deleteDeckSet(setId, setTitle, rowElement) {
@@ -711,14 +859,14 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 const response = await fetchWithAuth(`/api/flashcards/set/${setId}`, {
                     method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                });
+                    });
 
                 if (response.ok) {
                     if (rowElement) {
                         rowElement.remove();
                     }
                     allSets = allSets.filter(s => s.id.toString() !== setId.toString());
+                    applyFilterAndSort();   // the next set moves up into this page; an emptied last page steps back
                     window.showToast("Đã xóa bộ thẻ thành công.", "success");
                 }
                 else window.showToast("Không thể xóa bộ thẻ.", "error");
@@ -726,51 +874,75 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // One message in place of the list: loading, nothing yet, no match, signed out, no connection.
+    function showSetsMessage(icon, text, { error = false, action = '' } = {}) {
+        if (!setsContainer) return;
+        setsContainer.removeAttribute('role');
+        setsContainer.removeAttribute('aria-label');
+        setsContainer.innerHTML = `<div class="sets-empty${error ? ' is-error' : ''}" role="status"><i class="${icon}" aria-hidden="true"></i><p>${text}</p>${action}</div>`;
+    }
+
+    // A name too long for its row fades out at the end; a name that fits is left whole.
+    function markCutTitles() {
+        setsContainer?.querySelectorAll('.set-row-title').forEach(title => title.classList.toggle('is-cut', title.scrollWidth > title.clientWidth));
+    }
+    if (setsContainer && 'ResizeObserver' in window) new ResizeObserver(markCutTitles).observe(setsContainer);
+    document.fonts?.ready.then(markCutTitles);
+
+    let setsEntered = false;   // the rows slide in on the first render only, not on every search or sort
+
     function renderSets(sets) {
         if (!setsContainer) return;
         if (!sets || sets.length === 0) {
-            setsContainer.innerHTML = '<p style="color: #636e72; text-align: center; padding: 30px 0;">Không tìm thấy bộ thẻ nào.</p>';
+            const query = document.getElementById('search-sets-input')?.value.trim();
+            if (allSets.length && query) showSetsMessage('fa-solid fa-magnifying-glass', `Không có bộ nào khớp “${window.escapeHtml(query)}”.`);
+            else showSetsMessage('fa-regular fa-clone', 'Bạn chưa có bộ thẻ nào.',
+                { action: '<a class="sets-empty-action" href="creator.html"><i class="fa-solid fa-plus" aria-hidden="true"></i>Tạo bộ thẻ đầu tiên</a>' });
             return;
         }
 
-        setsContainer.innerHTML = sets.map(set => `
-            <div class="set-row" data-id="${set.id}" data-title="${set.title}">
-                <div class="set-row-left">
-                    <div class="set-row-icon">
-                        <i class="fa-solid fa-layer-group"></i>
-                    </div>
-                    <div class="set-row-info">
-                        <h4 class="set-row-title">${set.title}</h4>
-                        <div class="set-row-meta">
-                            <span class="meta-item"><i class="fa-regular fa-clone"></i> ${set.total_cards} thuật ngữ</span>
-                            <span class="meta-divider">•</span>
-                            <span class="meta-item"><i class="fa-regular fa-user"></i> ${set.username || 'Tôi'}</span>
-                        </div>
-                    </div>
-                </div>
+        const entering = !setsEntered;
+        setsEntered = true;
+        setsContainer.setAttribute('role', 'list');
+        setsContainer.setAttribute('aria-label', 'Bộ thẻ của tôi');
+        setsContainer.innerHTML = sets.map((set, index) => {
+            const title = window.escapeHtml(set.title);
+            const visibility = set.is_public
+                ? '<i class="fa-solid fa-globe set-vis is-public" role="img" aria-label="Đang công khai" title="Đang công khai"></i>'
+                : '<i class="fa-solid fa-lock set-vis" role="img" aria-label="Riêng tư" title="Riêng tư"></i>';
+            return `
+            <div class="set-row${entering ? ' is-entering' : ''}" role="listitem" style="--i: ${index}" data-id="${set.id}" data-title="${title}">
+                <span class="set-glyph" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                <h4 class="set-row-title" title="${title}"><a class="set-link" href="flashcard.html?deckId=${set.id}">${title}</a></h4>
+                <span class="set-count" title="${set.total_cards} thẻ"><i class="fa-regular fa-clone" aria-hidden="true"></i>${set.total_cards}<span class="ds-visually-hidden"> thẻ</span></span>
+                ${visibility}
                 <div class="set-row-right">
-                    <button class="set-menu-btn" data-id="${set.id}" data-title="${set.title}" title="Thao tác">
-                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                    <button class="set-menu-btn" type="button" data-id="${set.id}" data-title="${title}" aria-haspopup="true" aria-label="Thao tác cho bộ ${title}" title="Thao tác">
+                        <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
                     </button>
                     <div class="set-row-dropdown" id="dropdown-${set.id}">
-                        <button class="dropdown-opt opt-view" data-id="${set.id}" data-title="${set.title}">
-                            <i class="fa-solid fa-eye"></i> Xem bài học
+                        <button class="dropdown-opt opt-view" data-id="${set.id}" data-title="${title}">
+                            <i class="fa-solid fa-eye" aria-hidden="true"></i> Xem bài học
                         </button>
-                        <button class="dropdown-opt opt-edit" data-id="${set.id}" data-title="${set.title}">
-                            <i class="fa-solid fa-pen-to-square"></i> Sửa bộ thẻ
+                        <button class="dropdown-opt opt-edit" data-id="${set.id}" data-title="${title}">
+                            <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa bộ thẻ
                         </button>
-                        <button class="dropdown-opt opt-delete text-danger" data-id="${set.id}" data-title="${set.title}">
-                            <i class="fa-solid fa-trash-can"></i> Xóa bộ thẻ
+                        <button class="dropdown-opt opt-public" data-id="${set.id}">
+                            <i class="fa-solid ${set.is_public ? 'fa-lock' : 'fa-globe'}" aria-hidden="true"></i> ${set.is_public ? 'Chuyển về riêng tư' : 'Công khai bộ thẻ'}
+                        </button>
+                        <button class="dropdown-opt opt-delete text-danger" data-id="${set.id}" data-title="${title}">
+                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa bộ thẻ
                         </button>
                     </div>
                 </div>
-            </div>
-        `).join('');
+            </div>`;
+        }).join('');
+        markCutTitles();
 
         // Đăng ký click dòng để mở học
         document.querySelectorAll('.set-row').forEach(row => {
             row.addEventListener('click', function (e) {
-                if (e.target.closest('.set-menu-btn') || e.target.closest('.set-row-dropdown')) return;
+                if (e.target.closest('.set-menu-btn') || e.target.closest('.set-row-dropdown') || e.target.closest('.set-link')) return;
                 const deckId = this.getAttribute('data-id');
                 window.location.href = `flashcard.html?deckId=${deckId}`;
             });
@@ -829,6 +1001,14 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
+        document.querySelectorAll('.dropdown-opt.opt-public').forEach(btn => {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                this.closest('.set-row-dropdown').classList.remove('show');
+                togglePublic(this.getAttribute('data-id'));
+            });
+        });
+
         // Tự động ẩn menu khi di chuột ra ngoài (mouseleave)
         document.querySelectorAll('.set-row-dropdown').forEach(dd => {
             dd.addEventListener('mouseleave', function () {
@@ -855,6 +1035,8 @@ document.addEventListener("DOMContentLoaded", () => {
         activeSheetDeckId = deckId;
         activeSheetDeckTitle = deckTitle;
         if (sheetDeckTitle) sheetDeckTitle.textContent = deckTitle;
+        const isPublic = allSets.find(item => String(item.id) === String(deckId))?.is_public;
+        if (sheetOptPublic) sheetOptPublic.lastElementChild.textContent = isPublic ? 'Chuyển về riêng tư' : 'Công khai bộ thẻ';
         if (mobileBottomSheet) mobileBottomSheet.classList.add('show');
     }
 
@@ -868,6 +1050,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const sheetOptView = document.querySelector('.sheet-opt-btn.opt-view');
     const sheetOptEdit = document.querySelector('.sheet-opt-btn.opt-edit');
     const sheetOptDelete = document.querySelector('.sheet-opt-btn.opt-delete');
+    const sheetOptPublic = document.querySelector('.sheet-opt-btn.opt-public');
+    if (sheetOptPublic) {
+        sheetOptPublic.addEventListener('click', () => {
+            closeMobileBottomSheet();
+            if (activeSheetDeckId) togglePublic(activeSheetDeckId);
+        });
+    }
 
     if (sheetOptView) {
         sheetOptView.addEventListener('click', () => {
@@ -901,7 +1090,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function loadSetToStudy(setId, title, filter = 'all') {
         // [MỚI] CHỐT CHẶN BẢO VỆ: Tránh API chạy ngầm khi mất token
-        if (!localStorage.getItem('token')) {
+        if (!window.authSession.isSignedIn()) {
             window.location.href = 'flashcard.html?action=login';
             return;
         }
@@ -909,9 +1098,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentDeckTitle = title;
 
         try {
-            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study?filter=${filter}`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study?filter=${filter}`);
             const data = await response.json();
 
             if (response.ok && data.cards.length > 0) {
@@ -936,8 +1123,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (knownCards.length === vocabList.length && vocabList.length > 0) {
                     // TRƯỜNG HỢP A: ĐÃ HỌC XONG 100% -> TỰ ĐỘNG RESET VỀ 0
                     fetchWithAuth(`/api/flashcards/set/${setId}/reset-progress`, {
-                        method: 'POST', headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    });
+                        method: 'POST', });
 
                     vocabList.forEach(c => { c.is_known = null; c.sessionState = 'unswiped'; });
                     localStorage.setItem('flashcard_index_' + setId, 0);
@@ -1042,23 +1228,21 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!folderDetailsSec) return;
 
         folderDetailsSec.style.display = 'block';
-        folderDetailsSec.innerHTML = `<p style="color: #cbd5e1; text-align: center; padding: 40px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải thông tin thư mục...</p>`;
+        folderDetailsSec.innerHTML = `<p style="color: var(--ds-ink); text-align: center; padding: 40px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải thông tin thư mục...</p>`;
 
         try {
-            const response = await fetchWithAuth(`/api/folders/${fId}`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const response = await fetchWithAuth(`/api/folders/${fId}`);
             const data = await response.json();
             if (response.ok) {
                 folderInfo = data.folder;
                 currentFolderSets = data.sets;
                 renderFolderDetails();
             } else {
-                folderDetailsSec.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 40px 0;">Không thể tải thư mục: ${data.error || 'Lỗi không xác định'}</p>`;
+                folderDetailsSec.innerHTML = `<p style="color: var(--ds-shu-deep); text-align: center; padding: 40px 0;">Không thể tải thư mục: ${window.escapeHtml(data.error || 'Lỗi không xác định')}</p>`;
             }
         } catch (err) {
             console.error("Lỗi khi tải chi tiết thư mục:", err);
-            folderDetailsSec.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 40px 0;">Lỗi kết nối máy chủ.</p>`;
+            folderDetailsSec.innerHTML = `<p style="color: var(--ds-shu-deep); text-align: center; padding: 40px 0;">Lỗi kết nối máy chủ.</p>`;
         }
     }
 
@@ -1085,14 +1269,14 @@ document.addEventListener("DOMContentLoaded", () => {
                     </a>
                 </div>
 
-                <div class="folder-header-row" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; margin-bottom: 10px;">
+                <div class="folder-header-row" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--ds-line-soft); padding-bottom: 15px; margin-bottom: 10px;">
                     <div style="display: flex; align-items: center; gap: 15px; min-width: 0; flex: 1;">
-                        <div class="folder-detail-icon" style="width: 50px; height: 50px; border-radius: 12px; background: rgba(108, 92, 231, 0.15); color: #6c5ce7; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
+                        <div class="folder-detail-icon" style="width: 50px; height: 50px; border-radius: var(--ds-radius-sm); background: var(--ds-paper); color: var(--ds-ink); display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0;">
                             <i class="fa-solid fa-folder-open"></i>
                         </div>
                         <div style="min-width: 0; flex: 1;">
-                            <h2 style="margin: 0; color: #2d3436; font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="folder-name-heading">${folderInfo.name}</h2>
-                            <div style="font-size: 13px; color: #64748b; margin-top: 4px;">
+                            <h2 style="margin: 0; color: var(--ds-ink); font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="folder-name-heading">${window.escapeHtml(folderInfo.name)}</h2>
+                            <div style="font-size: 13px; color: var(--ds-ink-soft); margin-top: 4px;">
                                 <i class="fa-regular fa-clone"></i> ${currentFolderSets.length} học phần &nbsp;•&nbsp; 
                                 <i class="fa-regular fa-user"></i> Tôi
                             </div>
@@ -1103,9 +1287,9 @@ document.addEventListener("DOMContentLoaded", () => {
                             <i class="fa-solid fa-ellipsis-vertical"></i>
                         </button>
                         <div id="folder-dropdown-menu" class="set-row-dropdown">
-                            <button class="dropdown-opt" id="btn-edit-folder-name" style="color: #ffffff;"><i class="fa-solid fa-pen"></i> Đổi tên thư mục</button>
-                            <button class="dropdown-opt" id="btn-share-folder" style="color: #ffffff;"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
-                            <button class="dropdown-opt text-danger" id="btn-delete-folder" style="color: #ff4757;"><i class="fa-solid fa-trash-can"></i> Xóa thư mục</button>
+                            <button class="dropdown-opt" id="btn-edit-folder-name" type="button"><i class="fa-solid fa-pen"></i> Đổi tên thư mục</button>
+                            <button class="dropdown-opt" id="btn-share-folder" type="button"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
+                            <button class="dropdown-opt text-danger" id="btn-delete-folder" type="button"><i class="fa-solid fa-trash-can"></i> Xóa thư mục</button>
                         </div>
                     </div>
                 </div>
@@ -1113,30 +1297,30 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div class="folder-toolbar">
                     <div class="search-wrap" style="flex: 1; display: flex; align-items: center; position: relative;">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="folder-search-input" placeholder="Tìm kiếm thư mục này..." value="${folderSearchQuery}">
+                        <input type="text" id="folder-search-input" placeholder="Tìm kiếm thư mục này..." value="${window.escapeHtml(folderSearchQuery)}">
                     </div>
                 </div>
 
                 <div class="folder-sets-list" style="display: flex; flex-direction: column; gap: 12px;">
                     ${filteredSets.length === 0
-                ? `<p style="color: #64748b; text-align: center; padding: 40px 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;">Không có học phần nào trong thư mục.</p>`
+                ? `<p style="color: var(--ds-ink-soft); text-align: center; padding: 40px 0; background: var(--ds-surface); border: 1px solid var(--ds-line-soft); border-radius: var(--ds-radius-sm);">Không có học phần nào trong thư mục.</p>`
                 : filteredSets.map(set => `
-                            <div class="set-row folder-set-row" data-id="${set.id}" data-title="${set.title}">
+                            <div class="set-row folder-set-row" data-id="${set.id}" data-title="${window.escapeHtml(set.title)}">
                                 <div class="set-row-left">
                                     <div class="set-row-icon">
                                         <i class="fa-solid fa-layer-group"></i>
                                     </div>
                                     <div class="set-row-info">
-                                        <h4 class="set-row-title">${set.title}</h4>
+                                        <h4 class="set-row-title">${window.escapeHtml(set.title)}</h4>
                                         <div class="set-row-meta">
                                             <span class="meta-item"><i class="fa-regular fa-clone"></i> ${set.total_cards} thuật ngữ</span>
                                             <span class="meta-divider">•</span>
-                                            <span class="meta-item"><i class="fa-regular fa-user"></i> ${set.username || 'Tôi'}</span>
+                                            <span class="meta-item"><i class="fa-regular fa-user"></i> ${window.escapeHtml(set.username || 'Tôi')}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="set-row-right">
-                                    <button class="btn-remove-set-from-folder text-danger" data-id="${set.id}" style="background: none; border: none; font-size: 18px; color: #ff4757; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s;" title="Xóa khỏi thư mục">
+                                    <button class="btn-remove-set-from-folder text-danger" data-id="${set.id}" style="background: none; border: none; font-size: 18px; color: var(--ds-shu-deep); cursor: var(--ds-cursor-pointer, pointer); width: 36px; height: 36px; border-radius:  50%; display: flex; align-items: center; justify-content: center; transition: 0.2s;" title="Xóa khỏi thư mục">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </div>
@@ -1193,7 +1377,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 try {
                     const response = await fetchWithAuth(`/api/folders/${folderInfo.id}`, {
                         method: 'PUT',
-                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ name: newName })
                     });
                     if (response.ok) {
@@ -1222,8 +1406,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     try {
                         const response = await fetchWithAuth(`/api/folders/${folderInfo.id}`, {
                             method: 'DELETE',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
+                            });
                         if (response.ok) {
                             window.showToast("Đã xóa thư mục thành công!", "success");
                             if (window.loadSidebarFolders) window.loadSidebarFolders();
@@ -1270,8 +1453,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     try {
                         const response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets/${setId}`, {
                             method: 'DELETE',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
+                            });
                         if (response.ok) {
                             window.showToast("Đã xóa học phần khỏi thư mục.", "success");
                             currentFolderSets = currentFolderSets.filter(s => s.id.toString() !== setId.toString());
@@ -1338,14 +1520,14 @@ document.addEventListener("DOMContentLoaded", () => {
     async function openFolderSetsModal() {
         if (!folderSetsModal || !rosterContainer || !folderInfo) return;
 
-        rosterContainer.innerHTML = `<p style="color: #a5a9c0; text-align: center; padding: 20px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách học phần...</p>`;
+        rosterContainer.innerHTML = `<p style="color: var(--ds-ink-faint); text-align: center; padding: 20px 0;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách học phần...</p>`;
         folderSetsModal.style.display = 'flex';
 
         try {
             // Lấy toàn bộ các bộ thẻ của người dùng
             let userSets = [...allSets];
             if (userSets.length === 0) {
-                const response = await fetchWithAuth('/api/flashcards/my-sets', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                const response = await fetchWithAuth('/api/flashcards/my-sets');
                 if (response.ok) {
                     const data = await response.json();
                     userSets = data.sets;
@@ -1354,7 +1536,7 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (userSets.length === 0) {
-                rosterContainer.innerHTML = `<p style="color: #a5a9c0; text-align: center; padding: 20px 0;">Bạn chưa tạo học phần nào.</p>`;
+                rosterContainer.innerHTML = `<p style="color: var(--ds-ink-faint); text-align: center; padding: 20px 0;">Bạn chưa tạo học phần nào.</p>`;
                 return;
             }
 
@@ -1363,12 +1545,12 @@ document.addEventListener("DOMContentLoaded", () => {
             rosterContainer.innerHTML = userSets.map(set => {
                 const isAttached = activeSetIds.has(set.id);
                 const iconClass = isAttached ? 'fa-solid fa-square-check' : 'fa-regular fa-square';
-                const iconColor = isAttached ? '#1dd1a1' : '#a5a9c0';
+                const iconColor = isAttached ? 'var(--ds-moss)' : 'var(--ds-ink-soft)';
                 return `
-                    <div class="roster-set-row" data-id="${set.id}" data-attached="${isAttached}" style="display: flex; justify-content: space-between; align-items: center; background: #1e223a; border: 1.5px solid #3f476a; padding: 12px 15px; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-bottom: 5px;">
+                    <div class="roster-set-row" data-id="${set.id}" data-attached="${isAttached}">
                         <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
-                            <span style="color: #c0bbfd; font-size: 16px;"><i class="fa-solid fa-layer-group"></i></span>
-                            <span style="color: #ffffff; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${set.title}</span>
+                            <span style="color: var(--ds-ink-soft); font-size: 16px;"><i class="fa-solid fa-layer-group"></i></span>
+                            <span style="font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml(set.title)}">${window.escapeHtml(set.title)}</span>
                         </div>
                         <div class="roster-toggle-btn" style="color: ${iconColor}; font-size: 20px; display: flex; align-items: center;">
                             <i class="${iconClass}"></i>
@@ -1390,13 +1572,12 @@ document.addEventListener("DOMContentLoaded", () => {
                             // Detach
                             response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets/${setId}`, {
                                 method: 'DELETE',
-                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                            });
+                                });
                         } else {
                             // Attach
                             response = await fetchWithAuth(`/api/folders/${folderInfo.id}/sets`, {
                                 method: 'POST',
-                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                                headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({ setId })
                             });
                         }
@@ -1405,7 +1586,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             const newAttached = !isAttached;
                             this.setAttribute('data-attached', newAttached.toString());
                             if (toggleBtn) {
-                                toggleBtn.style.color = newAttached ? '#1dd1a1' : '#a5a9c0';
+                                toggleBtn.style.color = newAttached ? 'var(--ds-moss)' : 'var(--ds-ink-soft)';
                                 toggleBtn.innerHTML = `<i class="${newAttached ? 'fa-solid fa-square-check' : 'fa-regular fa-square'}"></i>`;
                             }
                             window.showToast(newAttached ? "Đã thêm học phần vào thư mục." : "Đã xóa học phần khỏi thư mục.", "success");
@@ -1420,7 +1601,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
         } catch (err) {
-            rosterContainer.innerHTML = `<p style="color: #ff7675; text-align: center; padding: 20px 0;">Không thể tải danh sách.</p>`;
+            rosterContainer.innerHTML = `<p style="color: var(--ds-shu-deep); text-align: center; padding: 20px 0;">Không thể tải danh sách.</p>`;
         }
     }
 
@@ -1439,9 +1620,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             const cardsPromises = currentFolderSets.map(async (set) => {
-                const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/study?filter=all`, {
-                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                });
+                const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/study?filter=all`);
                 if (response.ok) {
                     const data = await response.json();
                     return data.cards || [];
@@ -1579,8 +1758,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     try {
                         const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}`, {
                             method: 'DELETE',
-                            headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                        });
+                            });
                         const result = await response.json();
 
                         if (response.ok) {
@@ -1607,16 +1785,14 @@ document.addEventListener("DOMContentLoaded", () => {
                             const resetPromises = currentFolderSets.map(set =>
                                 fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
                                     method: 'POST',
-                                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                                })
+                                    })
                             );
                             const responses = await Promise.all(resetPromises);
                             success = responses.every(res => res.ok);
                         } else {
                             const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
                                 method: 'POST',
-                                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                            });
+                                });
                             success = response.ok;
                         }
 
@@ -1672,16 +1848,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (titleInput) titleInput.value = currentDeckTitle;
 
         if (editCardList) {
-            editCardList.innerHTML = '<p style="text-align:center; color: var(--primary);">Đang tải toàn bộ dữ liệu... Vui lòng chờ giây lát.</p>';
+            editCardList.innerHTML = '<p style="text-align:center; color: var(--ds-ink-soft);">Đang tải toàn bộ dữ liệu... Vui lòng chờ giây lát.</p>';
         } else {
             return; // Dừng hàm nếu không có vùng danh sách thẻ để edit
         }
 
         try {
             // Ép Backend trả về toàn bộ thẻ
-            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/manage`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/manage`);
             const data = await response.json();
 
             editCardList.innerHTML = ''; // Xóa chữ loading
@@ -1711,7 +1885,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (err) {
             console.error(err);
-            editCardList.innerHTML = '<p style="color:red; text-align:center;">Lỗi tải dữ liệu.</p>';
+            editCardList.innerHTML = '<p style="color: var(--ds-shu-deep); text-align:center;">Lỗi tải dữ liệu.</p>';
         }
     }
 
@@ -1723,9 +1897,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Lọc bỏ các thẻ HTML cũ (nếu có) để khi sửa user chỉ thấy chữ thuần
         const stripHTML = (html) => {
-            let tmp = document.createElement("DIV");
-            tmp.innerHTML = html;
-            return tmp.textContent || tmp.innerText || "";
+            return window.textFromHtml(html);
         };
 
         row.innerHTML = `
@@ -1739,11 +1911,11 @@ document.addEventListener("DOMContentLoaded", () => {
             <div class="edit-row-inputs">
                 <div class="input-group">
                     <label>Mặt trước (Thuật ngữ)</label>
-                    <textarea class="edit-textarea front-input" rows="1" lang="ja" placeholder="Nhập mặt trước...">${stripHTML(front)}</textarea>
+                    <textarea class="edit-textarea front-input" rows="1" lang="ja" placeholder="Nhập mặt trước...">${window.escapeHtml(stripHTML(front))}</textarea>
                 </div>
                 <div class="input-group">
                     <label>Mặt sau (Định nghĩa)</label>
-                    <textarea class="edit-textarea back-input" rows="1" lang="ja" placeholder="Nhập mặt sau...">${stripHTML(back)}</textarea>
+                    <textarea class="edit-textarea back-input" rows="1" lang="ja" placeholder="Nhập mặt sau...">${window.escapeHtml(stripHTML(back))}</textarea>
                 </div>
             </div>
         `;
@@ -1833,7 +2005,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
             document.body.classList.remove('mode-study', 'mode-edit');
 
-            if (mySetsSection) mySetsSection.style.display = 'block';
+            if (mySetsSection) mySetsSection.style.display = '';   // back to its CSS grid
             if (importSection) importSection.style.display = 'block';
         }
         window.scrollTo(0, 0);
@@ -1872,7 +2044,7 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/edit`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title: newTitle, cards: cardsToSave })
             });
 

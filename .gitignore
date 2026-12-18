@@ -41,11 +41,19 @@ scratch/
 coverage/
 .nyc_output/
 playwright-report/
+.impeccable/live/
 test-results/
 *.log
 .DS_Store
 Thumbs.db
 Desktop.ini
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.bak
+*.tmp
+*.orig
+*~
 
 # Bản sao, dữ liệu xuất và script SQL dùng một lần
 test_columns.txt
@@ -63,10 +71,7 @@ cloud_schema.sql
 /sua_han_viet_tidb.sql
 /xuat_han_viet.sql
 
-# Giữ các migration từ điển được README hướng dẫn chạy
-/migrations/*
-!/migrations/2026-08-26_dictionary_search_metadata.sql
-!/migrations/2026-08-26_dictionary_relations.sql
+# Mọi file trong migrations/*.sql đều được commit (không ignore)
 
 # Báo cáo và ghi chú cục bộ
 BAO_CAO_LOI_FOLDER_TIDB_VERCEL.md
@@ -79,3 +84,10 @@ News.md
 
 # Tệp do ứng dụng tạo hoặc người dùng tải lên
 /public/uploads/
+/data/jlpt/
+
+# Tài liệu đề thi gốc (PDF/audio, ~1.5 GB, có bản quyền) và ảnh chụp mockup
+/de_thi_test/
+/dethi_n3_cacnam/
+/design-mockups/
+/public/dev/

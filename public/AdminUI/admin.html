@@ -4,80 +4,89 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-    <title>⛩️ Quản trị viên - Nihongo Web</title>
+    <script src="../Global/theme.js"></script>
+    <title>Quản trị · Nihongo</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
-        rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
     <link rel="stylesheet" href="../Global/gloabal.css">
-    <link rel="stylesheet" href="admin.css">
     <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="../Global/disclosure.css">
+    <link rel="stylesheet" href="admin.css">
+    <link rel="stylesheet" href="jlpt-import.css">
 </head>
 
-<body>
+<body class="admin-page">
     <div class="app-layout">
         <!-- Header & Sidebar sẽ được tự động render từ global-utils.js -->
 
         <div class="main-body">
             <main class="main-content">
                 <div class="admin-panel-container">
-                    <h2 class="admin-page-title"><i class="fa-solid fa-user-shield"></i> Trang Quản Trị Hệ Thống</h2>
+                    <nav class="admin-rail" aria-label="Điều hướng quản trị">
+                        <p class="admin-rail-title"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quản trị</p>
+                        <button class="admin-rail-toggle" type="button" aria-expanded="false" aria-controls="admin-menu">
+                            <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Menu quản trị</span>
+                            <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                        </button>
+                        <div class="admin-rail-content" id="admin-menu">
+                            <div class="admin-tabs">
+                                <button class="admin-tab active" type="button" data-tab="tab-overview" aria-controls="tab-overview" aria-pressed="true"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Tổng quan</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-users" aria-controls="tab-users" aria-pressed="false"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Người dùng</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-sets" aria-controls="tab-sets" aria-pressed="false"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Bộ thẻ ghi nhớ</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-public-sets" aria-controls="tab-public-sets" aria-pressed="false"><i class="fa-solid fa-flag" aria-hidden="true"></i><span>Bộ thẻ công khai</span><span class="admin-tab-badge" id="public-sets-badge" aria-label="Số bộ thẻ bị báo cáo" hidden>0</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-suggestions" aria-controls="tab-suggestions" aria-pressed="false"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>Đề xuất nghĩa</span><span id="suggestion-badge" aria-label="Số mục chờ duyệt">0</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-vocabularies" aria-controls="tab-vocabularies" aria-pressed="false"><i class="fa-solid fa-language" aria-hidden="true"></i><span>Từ vựng</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-jlpt" aria-controls="tab-jlpt" aria-pressed="false"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Kho đề JLPT</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-settings" aria-controls="tab-settings" aria-pressed="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Cấu hình hệ thống</span></button>
+                            </div>
+                        </div>
+                    </nav>
 
-                    <!-- Admin Navigation Tabs -->
-                    <div class="admin-tabs">
-                        <button class="admin-tab active" data-tab="tab-overview"><i class="fa-solid fa-chart-line"></i>
-                            Tổng quan</button>
-                        <button class="admin-tab" data-tab="tab-users"><i class="fa-solid fa-users-gear"></i> Người
-                            dùng</button>
-                        <button class="admin-tab" data-tab="tab-sets"><i class="fa-solid fa-book-bookmark"></i> Bộ
-                            thẻ</button>
-                        <button class="admin-tab" data-tab="tab-suggestions"><i class="fa-solid fa-clipboard-check"></i>
-                            Đề xuất nghĩa (<span id="suggestion-badge">0</span>)</button>
-                        <button class="admin-tab" data-tab="tab-vocabularies"><i class="fa-solid fa-language"></i> Từ
-                            vựng</button>
-                        <button class="admin-tab" data-tab="tab-settings"><i class="fa-solid fa-sliders"></i> Cấu hình hệ thống</button>
-                    </div>
-
+                    <div class="admin-workspace">
+                    <header class="admin-workspace-header">
+                        <h1 class="admin-page-title" id="admin-title" tabindex="-1">Tổng quan</h1>
+                        <p id="admin-description">Theo dõi hoạt động học tập và tra cứu trên Nihongo.</p>
+                    </header>
                     <!-- Tab 1: Tổng quan -->
                     <div class="admin-tab-content active" id="tab-overview">
-                        <div class="analytics-grid">
+                        <div class="analytics-grid" id="admin-metrics" aria-busy="true">
                             <div class="analytic-card">
-                                <div class="card-icon" style="color: #6c5ce7; background: #eef2ff;"><i
-                                        class="fa-solid fa-users"></i></div>
+                                <div class="card-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></div>
                                 <div class="card-info">
-                                    <h3 id="stat-users">0</h3>
                                     <p>Tổng số Người dùng</p>
+                                    <strong id="stat-users">—</strong>
                                 </div>
                             </div>
                             <div class="analytic-card">
-                                <div class="card-icon" style="color: #ff4757; background: #ffeef0;"><i
-                                        class="fa-solid fa-swatchbook"></i></div>
+                                <div class="card-icon"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></div>
                                 <div class="card-info">
-                                    <h3 id="stat-sets">0</h3>
                                     <p>Tổng số Bộ thẻ ghi nhớ</p>
+                                    <strong id="stat-sets">—</strong>
                                 </div>
                             </div>
                             <div class="analytic-card">
-                                <div class="card-icon" style="color: #2ed573; background: #e8fbf0;"><i
-                                        class="fa-solid fa-magnifying-glass"></i></div>
+                                <div class="card-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div>
                                 <div class="card-info">
-                                    <h3 id="stat-lookups">0</h3>
                                     <p>Tổng lượt Tra cứu</p>
+                                    <strong id="stat-lookups">—</strong>
                                 </div>
                             </div>
                         </div>
+                        <p class="admin-data-status" id="metrics-status" role="status"></p>
 
                         <div class="overview-details">
                             <div class="hot-keywords-panel">
-                                <h3><i class="fa-solid fa-fire" style="color: #ffa502;"></i> Từ khóa được tìm nhiều nhất
-                                </h3>
-                                <ul class="hot-list" id="hot-keywords-list">
-                                    <li style="color: gray; font-style: italic;">Đang tải dữ liệu...</li>
-                                </ul>
+                                <h2>Từ khóa được tìm nhiều nhất</h2>
+                                <ol class="hot-list" id="hot-keywords-list"></ol>
+                            </div>
+                            <div class="admin-overview-jlpt">
+                                <h2><i class="fa-solid fa-book-open" aria-hidden="true"></i> Kho đề JLPT</h2>
+                                <p>Nhập tài liệu, đối chiếu câu hỏi và công khai đề cho học viên.</p>
+                                <a class="admin-overview-link" href="admin.html#tab-jlpt">Quản lý đề <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                             </div>
                         </div>
                     </div>
@@ -85,7 +94,7 @@
                     <!-- Tab 2: Quản lý người dùng -->
                     <div class="admin-tab-content" id="tab-users">
                         <div class="panel-header">
-                            <h3>Danh sách Người dùng</h3>
+                            <h2>Danh sách tài khoản</h2>
                         </div>
                         <div class="table-container">
                             <table class="admin-table">
@@ -101,8 +110,7 @@
                                 </thead>
                                 <tbody id="users-table-body">
                                     <tr>
-                                        <td colspan="6" style="text-align: center; color: gray;">Đang tải dữ liệu...
-                                        </td>
+                                        <td colspan="6" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -112,7 +120,7 @@
                     <!-- Tab 3: Quản lý bộ thẻ -->
                     <div class="admin-tab-content" id="tab-sets">
                         <div class="panel-header">
-                            <h3>Danh sách Bộ thẻ Ghi nhớ</h3>
+                            <h2>Danh sách bộ thẻ</h2>
                         </div>
                         <div class="table-container">
                             <table class="admin-table">
@@ -127,20 +135,40 @@
                                 </thead>
                                 <tbody id="sets-table-body">
                                     <tr>
-                                        <td colspan="5" style="text-align: center; color: gray;">Đang tải dữ liệu...
-                                        </td>
+                                        <td colspan="5" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
+                    <!-- Tab 3b: Kiểm duyệt bộ thẻ công khai -->
+                    <div class="admin-tab-content" id="tab-public-sets">
+                        <div class="pub-wrap">
+                            <div class="pub-listview" id="public-sets-list-view">
+                                <p class="pub-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Gỡ công khai không xóa dữ liệu; chủ bộ chỉ công khai lại được khi bạn chọn Cho phép lại.</span></p>
+                                <div class="pub-tools">
+                                    <div class="pub-chips" role="group" aria-label="Lọc bộ thẻ">
+                                        <button type="button" class="pub-chip" data-filter="open" aria-pressed="false" title="Cần xử lý"><i class="fa-solid fa-flag ic-open" aria-hidden="true"></i><span class="pub-txt">Cần xử lý</span><span class="pub-chip-n"></span></button>
+                                        <button type="button" class="pub-chip" data-filter="live" aria-pressed="false" title="Đang công khai"><i class="fa-solid fa-globe ic-live" aria-hidden="true"></i><span class="pub-txt">Đang công khai</span><span class="pub-chip-n"></span></button>
+                                        <button type="button" class="pub-chip" data-filter="off" aria-pressed="false" title="Đã gỡ"><i class="fa-solid fa-ban ic-off" aria-hidden="true"></i><span class="pub-txt">Đã gỡ</span><span class="pub-chip-n"></span></button>
+                                        <button type="button" class="pub-chip" data-filter="all" aria-pressed="false" title="Tất cả"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span class="pub-txt">Tất cả</span><span class="pub-chip-n"></span></button>
+                                    </div>
+                                    <label class="pub-search"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="ds-visually-hidden">Tìm theo tên bộ thẻ hoặc người đăng</span><input type="search" id="public-sets-search" placeholder="Tìm bộ thẻ, người đăng" autocomplete="off"></label>
+                                </div>
+                                <p class="ds-visually-hidden" id="public-sets-status" role="status" aria-live="polite"></p>
+                                <ul class="pub-list" id="public-sets-table-body"></ul>
+                            </div>
+                            <div class="pub-detailview" id="public-set-detail" hidden></div>
+                        </div>
+                    </div>
+
                     <!-- Tab 4: Phê duyệt đề xuất -->
                     <div class="admin-tab-content" id="tab-suggestions">
                         <div class="panel-header">
-                            <h3>Phê duyệt đóng góp nghĩa từ học viên</h3>
+                            <h2>Đóng góp từ học viên</h2>
                         </div>
-                        <div class="table-container" style="margin-bottom: 30px;">
+                        <div class="table-container">
                             <table class="admin-table">
                                 <thead>
                                     <tr>
@@ -153,16 +181,15 @@
                                 </thead>
                                 <tbody id="suggestions-table-body">
                                     <tr>
-                                        <td colspan="5" style="text-align: center; color: gray;">Đang tải dữ liệu...
-                                        </td>
+                                        <td colspan="5" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
                         <!-- Từ vựng AI dịch tự động (Chờ duyệt) -->
-                        <div class="panel-header" style="margin-top: 30px;">
-                            <h3>Từ vựng AI dịch tự động (Chờ duyệt)</h3>
+                        <div class="panel-header">
+                            <h2>Bản dịch AI chờ duyệt</h2>
                         </div>
                         <div class="table-container">
                             <table class="admin-table">
@@ -178,7 +205,7 @@
                                 </thead>
                                 <tbody id="ai-pending-table-body">
                                     <tr>
-                                        <td colspan="6" style="text-align: center; color: gray;">Đang tải dữ liệu...</td>
+                                        <td colspan="6" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -187,31 +214,26 @@
 
                     <!-- Tab 5: Quản lý từ vựng -->
                     <div class="admin-tab-content" id="tab-vocabularies">
-                        <div class="panel-header"
-                            style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
-                            <h3>Quản lý kho từ vựng tiếng Nhật</h3>
-                            <button class="btn-read-origin" id="btn-add-vocab"
-                                style="padding: 8px 16px; border-radius: 6px; font-size: 0.9em; min-height: 40px; margin: 0; background: #6c5ce7; border: none; color: white; cursor: pointer; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;"><i
+                        <div class="panel-header">
+                            <h2>Mục từ trong từ điển</h2>
+                            <button class="admin-button admin-button--primary" id="btn-add-vocab"><i
                                     class="fa-solid fa-plus"></i> Thêm từ vựng</button>
                         </div>
 
                         <!-- Thanh tìm kiếm & Thanh công cụ nâng cao -->
-                        <div class="search-box"
-                            style="margin-bottom: 20px; box-shadow: none; border: 1px solid #edf2f7; padding: 12px; border-radius: 8px; background: #f8f9fa;">
-                            <div class="input-container"
-                                style="border: 1px solid #cbd5e1; border-radius: 6px; background: #ffffff; display: flex; align-items: center; padding: 4px 10px;">
-                                <span class="search-icon" style="margin-right: 8px;"><i
-                                        class="fa-solid fa-magnifying-glass" style="color: #747d8c;"></i></span>
-                                <input type="search" id="vocab-search-input" class="search-input"
+                        <div class="admin-search">
+                            <div class="admin-search-field">
+                                <span class="search-icon"><i
+                                        class="fa-solid fa-magnifying-glass"></i></span>
+                                <input type="search" id="vocab-search-input" aria-label="Tìm từ vựng"
                                     placeholder="Tìm theo Chữ Kanji/Kana, Cách đọc, hoặc Nghĩa tiếng Việt..."
-                                    autocomplete="off"
-                                    style="margin-bottom: 0; border: none; width: 100%; outline: none; padding: 8px 0;">
+                                    autocomplete="off">
                             </div>
                         </div>
 
                         <!-- Table Vocabulary -->
                         <div class="table-container">
-                            <table class="admin-table">
+                            <table class="admin-table admin-vocab-table">
                                 <thead>
                                     <tr>
                                         <th>ID</th>
@@ -220,58 +242,523 @@
                                         <th>Nghĩa Anh</th>
                                         <th>Nghĩa Việt</th>
                                         <th>Từ loại</th>
-                                        <th style="text-align: center;">Hành động</th>
+                                        <th>Hành động</th>
                                     </tr>
                                 </thead>
                                 <tbody id="vocabularies-table-body">
                                     <tr>
-                                        <td colspan="7" style="text-align: center; color: gray;"><i
-                                                class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td>
+                                        <td colspan="7" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
                         <!-- Pagination Navigation Bar -->
-                        <div class="pagination-bar"
-                            style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px;">
-                            <button id="btn-vocab-prev" class="btn-action-edit"
-                                style="margin: 0; min-height: 40px; padding: 8px 16px;"><i
+                        <div class="pagination-bar">
+                            <button id="btn-vocab-prev" class="btn-action-edit"><i
                                     class="fa-solid fa-chevron-left"></i> Trang trước</button>
-                            <span id="vocab-page-info" style="font-weight: 500; font-size: 0.9em; color: #475569;">Trang
+                            <span id="vocab-page-info">Trang
                                 1 / 1</span>
-                            <button id="btn-vocab-next" class="btn-action-edit"
-                                style="margin: 0; min-height: 40px; padding: 8px 16px;">Trang sau <i
+                            <button id="btn-vocab-next" class="btn-action-edit">Trang sau <i
                                     class="fa-solid fa-chevron-right"></i></button>
                         </div>
                     </div>
 
                     <!-- Tab 6: Cấu hình hệ thống -->
-                    <div class="admin-tab-content" id="tab-settings">
-                        <div class="panel-header">
-                            <h3>Cấu hình hệ thống & Mạng xã hội</h3>
-                        </div>
-                        <form id="admin-settings-form" style="max-width: 600px; background: white; padding: 30px; border-radius: 16px; border: 1px solid #dfe4ea; box-shadow: 0 10px 30px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 20px; text-align: left; margin: 20px 0;">
-                            <div class="settings-form-grid">
-                                <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
-                                    <label style="font-weight: 600; font-size: 14px; color: #2f3542;">GitHub URL:</label>
-                                    <input type="url" id="setting-github" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://github.com/your-username">
-                                </div>
-                                <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
-                                    <label style="font-weight: 600; font-size: 14px; color: #2f3542;">Facebook URL:</label>
-                                    <input type="url" id="setting-facebook" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://facebook.com/your-profile">
-                                </div>
-                                <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
-                                    <label style="font-weight: 600; font-size: 14px; color: #2f3542;">Website cá nhân URL:</label>
-                                    <input type="url" id="setting-website" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="https://your-website.com">
-                                </div>
-                                <div class="form-group" style="display: flex; flex-direction: column; gap: 8px;">
-                                    <label style="font-weight: 600; font-size: 14px; color: #2f3542;">Gmail liên hệ:</label>
-                                    <input type="email" id="setting-gmail" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box; min-height: 44px; padding: 12px 16px;" placeholder="your-email@gmail.com">
+                    <!-- JLPT importer: start -->
+                    <section class="admin-tab-content jlpt-import" id="tab-jlpt" aria-labelledby="jlpt-title">
+                        <header class="jlpt-heading">
+                            <div>
+                                <h3 id="jlpt-title">Quản lý đề JLPT</h3>
+                            </div>
+                            <p class="jlpt-connection" id="jlpt-connection" role="status" hidden>Đang kết nối OCR</p>
+                        </header>
+
+                        <section class="jlpt-key" id="jlpt-library" aria-labelledby="jlpt-library-title" hidden>
+                            <div class="jlpt-pane-heading">
+                                <h4 id="jlpt-library-title">Danh sách đề</h4>
+                                <div class="jlpt-key-controls">
+                                    <button class="jlpt-button jlpt-button--outline" id="jlpt-library-refresh" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> Tải lại</button>
+                                    <a class="jlpt-button jlpt-button--primary" href="admin.html?jlpt=new#tab-jlpt"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm bộ đề</a>
                                 </div>
                             </div>
-                            <button type="submit" class="btn-fill btn-save-settings" style="align-self: flex-start; min-height: 44px; padding: 12px 24px; font-weight: 600; border-radius: 8px; cursor: pointer; border: none;">Lưu cấu hình</button>
+                            <label class="jlpt-library-filter">Cấp độ
+                                <select id="jlpt-library-level">
+                                    <option value="">Tất cả cấp độ</option>
+                                    <option>N5</option><option>N4</option><option>N3</option><option>N2</option><option>N1</option>
+                                </select>
+                            </label>
+                            <p class="jlpt-message" id="jlpt-library-status" role="status"></p>
+                            <ul class="jlpt-library-list" id="jlpt-library-list"></ul>
+                            <button class="jlpt-button jlpt-button--outline" id="jlpt-library-more" type="button" hidden>Xem thêm đề</button>
+                        </section>
+
+                        <div id="jlpt-detail" hidden>
+                        <nav class="jlpt-detail-nav" id="jlpt-detail-nav" aria-label="Điều hướng kho đề">
+                            <a class="jlpt-button jlpt-button--outline" href="admin.html#tab-jlpt"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Danh sách đề</a>
+                        </nav>
+                        <p class="jlpt-message" id="jlpt-detail-status" role="status"></p>
+                        <nav class="jlpt-steps" id="jlpt-steps" aria-label="Các bước thêm bộ đề">
+                            <ol>
+                                <li><button class="jlpt-step" type="button" data-step="source"><span class="jlpt-step-number" aria-hidden="true">1</span><span class="jlpt-step-name">Nguồn</span><span class="jlpt-step-state" id="jlpt-step-source-state"></span></button></li>
+                                <li><button class="jlpt-step" type="button" data-step="review"><span class="jlpt-step-number" aria-hidden="true">2</span><span class="jlpt-step-name">Duyệt câu</span><span class="jlpt-step-state" id="jlpt-step-review-state"></span></button></li>
+                                <li><button class="jlpt-step" type="button" data-step="finish"><span class="jlpt-step-number" aria-hidden="true">3</span><span class="jlpt-step-name">Hoàn tất</span><span class="jlpt-step-state" id="jlpt-step-finish-state"></span></button></li>
+                            </ol>
+                        </nav>
+                        <form class="jlpt-setup" id="jlpt-scan-form" novalidate>
+                            <details class="nihongo-disclosure jlpt-setup-details" id="jlpt-setup-details" open>
+                            <summary class="jlpt-setup-summary">Tài liệu nguồn và cài đặt quét</summary>
+                            <div class="jlpt-setup-grid">
+                                <section class="jlpt-source" aria-labelledby="jlpt-source-title">
+                                    <div class="jlpt-drop" id="jlpt-drop">
+                                        <span class="jlpt-drop-icon" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></span>
+                                        <h4 id="jlpt-source-title">Tài liệu nguồn</h4>
+                                        <p id="jlpt-formats">Kéo thả PDF, JPG, PNG hoặc WebP vào đây.</p>
+                                        <input id="jlpt-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" aria-label="Tài liệu nguồn" hidden>
+                                        <button class="jlpt-button jlpt-button--outline" id="jlpt-choose" type="button">Chọn tệp</button>
+                                        <span class="jlpt-muted" id="jlpt-size-limit">Tối đa 24 MB mỗi tệp</span>
+                                    </div>
+                                    <div class="jlpt-file-row" id="jlpt-selected-file" hidden>
+                                        <span class="jlpt-file-mark" aria-hidden="true"><i class="fa-regular fa-file-lines"></i></span>
+                                        <div><strong id="jlpt-file-name"></strong><span id="jlpt-file-detail"></span></div>
+                                        <button class="jlpt-button jlpt-button--icon" id="jlpt-remove-file" type="button" aria-label="Bỏ tài liệu đã chọn"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    </div>
+                                    <button class="jlpt-button jlpt-button--quiet" id="jlpt-sample" type="button" hidden><i class="fa-solid fa-book-open" aria-hidden="true"></i> Dùng đề mẫu N3</button>
+                                </section>
+
+                                <section class="jlpt-config" aria-labelledby="jlpt-config-title">
+                                    <h4 id="jlpt-config-title">Cài đặt quét</h4>
+                                    <div class="jlpt-fields">
+                                        <label>Bố cục đề
+                                            <select id="jlpt-profile">
+                                                <option value="auto">Tự nhận diện hoặc đọc chữ</option>
+                                                <option value="workbook">20 Nichi de Goukaku N3</option>
+                                                <option value="2020">N3 tháng 12/2020</option>
+                                                <option value="2021">N3 tháng 12/2021</option>
+                                            </select>
+                                        </label>
+                                        <label id="jlpt-scope-control">Phạm vi quét
+                                            <select id="jlpt-scope">
+                                                <option value="range">Chọn khoảng trang</option>
+                                                <option value="all">Quét toàn bộ PDF</option>
+                                            </select>
+                                        </label>
+                                        <fieldset id="jlpt-page-range">
+                                            <legend>Khoảng trang PDF</legend>
+                                            <div class="jlpt-page-inputs">
+                                                <label>Từ trang <input id="jlpt-from" type="number" min="1" max="10000" value="1" inputmode="numeric"></label>
+                                                <label>Đến trang <input id="jlpt-to" type="number" min="1" max="10000" value="1" inputmode="numeric"></label>
+                                            </div>
+                                            <p id="jlpt-page-hint" class="jlpt-muted">Tối đa 12 trang mỗi lượt. Tính từ trang đầu tiên của tệp.</p>
+                                        </fieldset>
+                                        <p id="jlpt-all-hint" class="jlpt-muted" hidden>Quét từ trang đầu tới trang cuối. Tài liệu nhiều trang có thể mất vài phút.</p>
+                                        <p class="jlpt-sample-note" id="jlpt-sample-note" hidden><i class="fa-solid fa-link" aria-hidden="true"></i> Ghép đáp án từ trang 204 của đề mẫu.</p>
+                                    </div>
+                                </section>
+                            </div>
+                            </details>
+                            <div class="jlpt-scan-actions">
+                                <p class="jlpt-message" id="jlpt-scan-message" role="status" aria-live="polite"></p>
+                                <button class="jlpt-button jlpt-button--primary" id="jlpt-scan" type="submit" disabled><i class="fa-solid fa-expand" aria-hidden="true"></i> Bắt đầu quét</button>
+                            </div>
+                            <sakuga-progress class="jlpt-progress" id="jlpt-progress" label="Tiến độ quét tài liệu" done-label="Xong ✓" hidden></sakuga-progress>
                         </form>
+
+                        <div class="jlpt-workarea" id="jlpt-workarea">
+                            <div class="jlpt-exam-bar" id="jlpt-exam-bar" hidden>
+                                <label class="jlpt-exam-bar-name" id="jlpt-bar-name"><span class="jlpt-exam-bar-label">Tên bộ đề</span> <input id="jlpt-exam-name" form="jlpt-save-form" required maxlength="160" autocomplete="off"></label>
+                                <dl class="jlpt-summary">
+                                    <div><dt>Câu</dt><dd id="jlpt-count">0</dd></div>
+                                    <div data-tone="done"><dt>Đã duyệt</dt><dd id="jlpt-reviewed">0</dd></div>
+                                    <div data-tone="todo"><dt>Thiếu đáp án</dt><dd id="jlpt-missing">0</dd></div>
+                                </dl>
+                                <button class="jlpt-chip jlpt-check-chip" id="jlpt-check-chip" type="button" data-state="ready"></button>
+                                <button class="jlpt-button jlpt-button--primary" id="jlpt-save" type="submit" form="jlpt-save-form">Lưu bộ đề</button>
+                                <p class="jlpt-muted jlpt-exam-bar-status" id="jlpt-save-status" role="status"></p>
+                            </div>
+                        <section class="jlpt-results" id="jlpt-results" aria-labelledby="jlpt-results-title" hidden>
+                            <div class="jlpt-results-head">
+                                <h4 id="jlpt-results-title" tabindex="-1">Kết quả quét</h4>
+                                <p id="jlpt-results-file"></p>
+                            </div>
+                            <div class="jlpt-audio-warning jlpt-number-gaps" id="jlpt-number-gaps" hidden>
+                                <p id="jlpt-number-gaps-text" role="status"></p>
+                                <button class="jlpt-button jlpt-button--outline" id="jlpt-show-gaps" type="button">Xem câu thiếu</button>
+                            </div>
+                            <div class="jlpt-review-tabs" role="group" aria-label="Khu vực duyệt câu">
+                                <button class="jlpt-chip" type="button" data-pane="list" aria-pressed="false" aria-controls="jlpt-list-pane">Danh sách</button>
+                                <button class="jlpt-chip" type="button" data-pane="source" aria-pressed="false" aria-controls="jlpt-source-pane">Trang gốc</button>
+                                <button class="jlpt-chip" type="button" data-pane="edit" aria-pressed="true" aria-controls="jlpt-edit-pane">Soạn</button>
+                            </div>
+                            <div class="jlpt-review-grid" id="jlpt-review-grid" data-pane="edit">
+                                <section class="jlpt-review-pane jlpt-list-pane" id="jlpt-list-pane" aria-labelledby="jlpt-list-title">
+                                    <div class="jlpt-pane-heading">
+                                        <h5 id="jlpt-list-title">Danh sách câu</h5>
+                                        <button class="jlpt-button jlpt-button--quiet" id="jlpt-add" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm câu</button>
+                                        <button class="jlpt-button jlpt-button--quiet" id="jlpt-sort" type="button" disabled title="Xếp lại theo phần, 問題 và số câu"><i class="fa-solid fa-arrow-down-1-9" aria-hidden="true"></i> Sắp xếp lại</button>
+                                    </div>
+                                    <div class="jlpt-list-filter" role="group" aria-label="Lọc danh sách câu">
+                                        <button class="jlpt-chip" type="button" data-filter="all" aria-pressed="true">Tất cả <span id="jlpt-filter-all"></span></button>
+                                        <button class="jlpt-chip" type="button" data-filter="review" aria-pressed="false">Cần đối chiếu <span id="jlpt-filter-review"></span></button>
+                                        <button class="jlpt-chip" type="button" data-filter="missing" aria-pressed="false">Thiếu đáp án <span id="jlpt-filter-missing"></span></button>
+                                        <button class="jlpt-chip" type="button" data-filter="gaps" aria-pressed="false" hidden>Hổng số <span id="jlpt-filter-gaps"></span></button>
+                                        <button class="jlpt-chip" type="button" data-filter="duplicate" aria-pressed="false" hidden>Trùng số <span id="jlpt-filter-duplicate"></span></button>
+                                        <button class="jlpt-chip" type="button" data-filter="audio" aria-pressed="false" hidden>Cần bản nghe <span id="jlpt-filter-audio"></span></button>
+                                    </div>
+                                    <ol class="jlpt-question-list" id="jlpt-question-list" aria-label="Câu hỏi"></ol>
+                                    <p class="jlpt-muted" id="jlpt-list-empty" hidden>Không có câu nào khớp bộ lọc.</p>
+                                    <details class="nihongo-disclosure jlpt-raw jlpt-bulk" id="jlpt-bulk">
+                                        <summary>Chọn nhiều câu để xóa</summary>
+                                        <fieldset class="jlpt-bulk-list" id="jlpt-bulk-list">
+                                            <legend class="jlpt-sr-only">Các câu trong kết quả</legend>
+                                        </fieldset>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-bulk-none" type="button">Bỏ chọn</button>
+                                            <button class="jlpt-button jlpt-button--outline jlpt-delete" id="jlpt-bulk-delete" type="button" disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa các câu đã chọn</button>
+                                        </div>
+                                    </details>
+                                </section>
+                                <section class="jlpt-review-pane jlpt-source-pane" id="jlpt-source-pane" aria-labelledby="jlpt-original-title">
+                                    <div class="jlpt-pane-heading">
+                                        <h5 id="jlpt-original-title">Tài liệu gốc</h5>
+                                        <label class="jlpt-page-select">Trang <select id="jlpt-preview-page"></select></label>
+                                    </div>
+                                    <figure class="jlpt-page-preview">
+                                        <div class="jlpt-canvas-wrap" id="jlpt-canvas-wrap">
+                                            <canvas id="jlpt-preview" role="img" aria-label="Ảnh trang tài liệu gốc"></canvas>
+                                            <div class="jlpt-region-box" id="jlpt-region-box" aria-hidden="true" hidden></div>
+                                            <div class="jlpt-region-menu" id="jlpt-region-menu" role="group" aria-label="Dùng vùng vừa chọn" hidden>
+                                                <button class="jlpt-button jlpt-button--primary" type="button" data-region-action="new">Thành câu mới</button>
+                                                <button class="jlpt-button jlpt-button--outline" type="button" data-region-action="rescan">Quét lại câu này</button>
+                                                <button class="jlpt-button jlpt-button--outline" type="button" data-region-action="source">Đặt làm vùng nguồn</button>
+                                                <button class="jlpt-button jlpt-button--icon" type="button" id="jlpt-region-cancel" title="Bỏ vùng (Esc)" aria-label="Bỏ vùng"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                                <label class="jlpt-region-layout">Cách in lựa chọn
+                                                    <select id="jlpt-region-layout">
+                                                        <option value="">Tự nhận diện</option>
+                                                        <option value="row4">1 hàng: 1 2 3 4</option>
+                                                        <option value="grid-rows">2×2 theo hàng: 1 2 / 3 4</option>
+                                                        <option value="grid-cols">2×2 theo cột: 1 3 / 2 4</option>
+                                                        <option value="col4">4 hàng, mỗi hàng một lựa chọn</option>
+                                                    </select>
+                                                </label>
+                                                <p class="jlpt-region-menu-status" id="jlpt-region-menu-status" role="status"></p>
+                                            </div>
+                                        </div>
+                                        <button class="jlpt-page-nav jlpt-page-nav--prev" id="jlpt-page-prev" type="button" aria-label="Trang trước" aria-controls="jlpt-preview" disabled><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                                        <button class="jlpt-page-nav jlpt-page-nav--next" id="jlpt-page-next" type="button" aria-label="Trang sau" aria-controls="jlpt-preview" disabled><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                                        <p class="jlpt-sr-only" id="jlpt-page-status" role="status" aria-live="polite"></p>
+                                    </figure>
+                                    <div class="jlpt-source-actions">
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-zoom" type="button" aria-pressed="false" disabled>Xem vùng câu</button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-source-other" type="button" hidden></button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-region-toggle" type="button" aria-pressed="false" aria-controls="jlpt-region"><i class="fa-solid fa-crop-simple" aria-hidden="true"></i> Chọn vùng</button>
+                                        </div>
+                                        <span class="jlpt-muted" id="jlpt-preview-method"></span>
+                                    </div>
+                                    <form class="jlpt-region" id="jlpt-region" aria-labelledby="jlpt-region-title" novalidate hidden>
+                                        <h6 id="jlpt-region-title">Quét theo vùng</h6>
+                                        <p class="jlpt-muted" id="jlpt-region-hint">Bấm giữ rồi kéo trên ảnh trang để vẽ khung chữ nhật, rồi chọn việc cần làm ở menu cạnh khung. Kéo cạnh hoặc góc để chỉnh, kéo bên trong khung để di chuyển, bấm Esc để hủy.</p>
+                                        <details class="nihongo-disclosure jlpt-raw" id="jlpt-region-manual">
+                                            <summary>Nhập tọa độ thủ công (bàn phím, trình đọc màn hình)</summary>
+                                            <fieldset class="jlpt-region-coords">
+                                                <legend>Tọa độ vùng · Trang <span id="jlpt-region-page"></span> (<span id="jlpt-region-size"></span>)</legend>
+                                                <label>Trái <input id="jlpt-region-left" type="number" min="0" step="1" inputmode="numeric"></label>
+                                                <label>Trên <input id="jlpt-region-top" type="number" min="0" step="1" inputmode="numeric"></label>
+                                                <label>Phải <input id="jlpt-region-right" type="number" min="0" step="1" inputmode="numeric"></label>
+                                                <label>Dưới <input id="jlpt-region-bottom" type="number" min="0" step="1" inputmode="numeric"></label>
+                                            </fieldset>
+                                            <div class="jlpt-key-controls">
+                                                <button class="jlpt-button jlpt-button--outline" type="button" data-region-action="new">Thành câu mới</button>
+                                                <button class="jlpt-button jlpt-button--outline" type="button" data-region-action="rescan">Quét lại câu này</button>
+                                                <button class="jlpt-button jlpt-button--outline" type="button" data-region-action="source">Đặt làm vùng nguồn</button>
+                                                <button class="jlpt-button jlpt-button--outline" id="jlpt-region-clear" type="button">Xóa vùng</button>
+                                            </div>
+                                        </details>
+                                        <p class="jlpt-message" id="jlpt-region-message" role="status" aria-live="polite"></p>
+                                    </form>
+                                    <details class="nihongo-disclosure jlpt-raw" id="jlpt-raw">
+                                        <summary>Văn bản nhận dạng</summary>
+                                        <pre lang="ja" id="jlpt-raw-text"></pre>
+                                    </details>
+                                </section>
+
+                                <section class="jlpt-review-pane jlpt-edit-pane" id="jlpt-edit-pane" aria-labelledby="jlpt-review-title">
+                                    <div class="jlpt-pane-heading">
+                                        <h5 id="jlpt-review-title">Duyệt câu hỏi</h5>
+                                        <button class="jlpt-button jlpt-button--outline jlpt-narrow-only" id="jlpt-peek-source" type="button" aria-controls="jlpt-source-sheet"><i class="fa-regular fa-file-image" aria-hidden="true"></i> Xem trang gốc</button>
+                                    </div>
+                                    <section class="jlpt-compare" id="jlpt-compare" aria-labelledby="jlpt-compare-title" hidden>
+                                        <h6 id="jlpt-compare-title" tabindex="-1">Kết quả quét lại</h6>
+                                        <p class="jlpt-muted">Chọn bản muốn giữ cho từng phần. Bản đọc kỹ (gộp 3 model) được chọn sẵn ở phần khác bản hiện tại. Nếu không bản nào đúng, gõ lại ở ô "Tự gõ".</p>
+                                        <div class="jlpt-compare-ai">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-compare-ai" type="button" aria-describedby="jlpt-compare-ai-note" hidden><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Đọc thêm bằng AI</button>
+                                            <p class="jlpt-muted" id="jlpt-compare-ai-note" hidden>Ảnh của vùng chọn sẽ được gửi tới Google Gemini để đọc; kết quả thêm thành một bản để chọn.</p>
+                                            <p class="jlpt-message" id="jlpt-compare-status" role="status" aria-live="polite"></p>
+                                        </div>
+                                        <div class="jlpt-compare-list" id="jlpt-compare-list"></div>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--primary" id="jlpt-compare-apply" type="button">Áp dụng lựa chọn</button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-compare-discard" type="button">Giữ bản cũ</button>
+                                        </div>
+                                    </section>
+                                    <p class="jlpt-empty" id="jlpt-no-questions" hidden>Chưa tách được câu tự động. Bạn có thể mở văn bản nhận dạng và thêm câu từ ảnh gốc.</p>
+                                    <form class="jlpt-editor" id="jlpt-edit-form" hidden>
+                                        <div class="jlpt-review-nav">
+                                            <button class="jlpt-button jlpt-button--icon" type="button" id="jlpt-prev" aria-label="Câu trước"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+                                            <label class="jlpt-question-select">Câu hỏi <select id="jlpt-question"></select></label>
+                                            <button class="jlpt-button jlpt-button--icon" type="button" id="jlpt-next" aria-label="Câu tiếp theo"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                                        </div>
+                                        <p class="jlpt-review-note" id="jlpt-review-note"></p>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline jlpt-delete" id="jlpt-delete-record" type="button"><i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa câu</button>
+                                        </div>
+                                        <button class="jlpt-button jlpt-button--outline" id="jlpt-discard-draft" type="button" hidden>Bỏ câu nháp</button>
+                                        <div class="jlpt-page-inputs">
+                                            <label>Nhóm câu <input id="jlpt-edit-group" type="number" min="1" max="100" inputmode="numeric"></label>
+                                            <label>Số câu <input id="jlpt-edit-number" type="number" min="1" max="999" inputmode="numeric"></label>
+                                        </div>
+                                        <details class="nihongo-disclosure jlpt-raw" id="jlpt-passage" hidden>
+                                            <summary>Đoạn đọc kèm theo</summary>
+                                            <div class="jlpt-passage-content" lang="ja" id="jlpt-passage-text"></div>
+                                            <p class="jlpt-muted" id="jlpt-passage-edit-note" hidden></p>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-passage-edit" type="button" aria-pressed="false"><i class="fa-solid fa-pen" aria-hidden="true"></i> <span>Sửa đoạn đọc</span></button>
+                                            <details class="nihongo-disclosure jlpt-raw" id="jlpt-passage-original" hidden>
+                                                <summary>Ảnh đoạn đọc gốc</summary>
+                                                <div class="jlpt-document-media" id="jlpt-passage-figures"></div>
+                                            </details>
+                                        </details>
+                                        <div class="jlpt-document-media" id="jlpt-question-figures" hidden></div>
+                                        <section class="jlpt-clip" id="jlpt-clip" aria-labelledby="jlpt-clip-title" hidden>
+                                            <p class="jlpt-clip-title" id="jlpt-clip-title"><i class="fa-solid fa-file-audio" aria-hidden="true"></i> <span id="jlpt-clip-name">Câu này chưa có tệp nghe riêng</span></p>
+                                            <audio id="jlpt-clip-player" controls preload="none" aria-label="Tệp nghe của câu này" hidden></audio>
+                                            <div class="jlpt-key-controls">
+                                                <button class="jlpt-button jlpt-button--outline" id="jlpt-clip-choose" type="button">Gắn tệp nghe</button>
+                                                <button class="jlpt-button jlpt-button--outline jlpt-delete" id="jlpt-clip-remove" type="button" hidden>Gỡ tệp</button>
+                                            </div>
+                                            <input id="jlpt-clip-file" type="file" accept=".mp3,audio/mpeg" aria-label="Tệp nghe MP3 của câu này" hidden>
+                                        </section>
+                                        <details class="nihongo-disclosure jlpt-raw" id="jlpt-meta-box">
+                                        <summary>Dạng câu và đoạn đọc</summary>
+                                        <fieldset class="jlpt-meta" id="jlpt-meta">
+                                            <legend class="jlpt-sr-only">Dạng câu</legend>
+                                            <label>Phần
+                                                <select id="jlpt-edit-section">
+                                                    <option value="">Chưa rõ</option>
+                                                    <option value="vocabulary">Từ vựng</option>
+                                                    <option value="grammar">Ngữ pháp</option>
+                                                    <option value="reading">Đọc hiểu</option>
+                                                    <option value="listening">Nghe hiểu</option>
+                                                </select>
+                                            </label>
+                                            <label>Đoạn đọc <select id="jlpt-edit-passage"></select></label>
+                                            <label>Số lựa chọn
+                                                <select id="jlpt-edit-choice-count">
+                                                    <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                                                </select>
+                                            </label>
+                                            <label class="jlpt-check"><input type="checkbox" id="jlpt-edit-audio"> Câu cần bản nghe</label>
+                                        </fieldset>
+                                        </details>
+                                        <div class="jlpt-compose" id="jlpt-compose" role="group" aria-label="Công cụ soạn câu" aria-describedby="jlpt-compose-target">
+                                            <p class="jlpt-muted" id="jlpt-compose-target">Áp dụng cho: Nội dung câu hỏi</p>
+                                            <div class="jlpt-compose-buttons">
+                                                <div class="jlpt-compose-star">
+                                                    <button class="jlpt-button jlpt-button--outline jlpt-tool" id="jlpt-insert-star" type="button" title="Chèn 4 ô trống, dấu ★ ở ô đã chọn bên cạnh (Alt+S)" aria-label="Chèn 4 ô trống có dấu sao" aria-keyshortcuts="Alt+S"><span aria-hidden="true">★</span></button>
+                                                    <select id="jlpt-star-position" title="Dấu ★ nằm ở ô thứ mấy trong 4 ô trống" aria-label="Vị trí dấu sao trong 4 ô trống">
+                                                        <option value="1">★ ô 1</option><option value="2">★ ô 2</option><option value="3" selected>★ ô 3</option><option value="4">★ ô 4</option>
+                                                    </select>
+                                                </div>
+                                                <button class="jlpt-button jlpt-button--outline jlpt-tool" id="jlpt-insert-paren" type="button" title="Chèn ô ngoặc （　　） tại con trỏ (Alt+P)" aria-label="Chèn ô ngoặc" aria-keyshortcuts="Alt+P"><span aria-hidden="true" lang="ja">（ ）</span></button>
+                                                <button class="jlpt-button jlpt-button--outline jlpt-tool" id="jlpt-toggle-bold" type="button" title="In đậm hoặc bỏ in đậm chữ đang bôi đen (Alt+B)" aria-label="In đậm" aria-keyshortcuts="Alt+B"><i class="fa-solid fa-bold" aria-hidden="true"></i></button>
+                                                <button class="jlpt-button jlpt-button--outline jlpt-tool" id="jlpt-toggle-underline" type="button" title="Gạch chân hoặc bỏ gạch chân chữ đang bôi đen (Alt+U)" aria-label="Gạch chân" aria-keyshortcuts="Alt+U"><i class="fa-solid fa-underline" aria-hidden="true"></i></button>
+                                                <button class="jlpt-button jlpt-button--outline jlpt-tool" id="jlpt-add-image" type="button" title="Thêm ảnh cho ô đang soạn (Alt+I)" aria-label="Thêm ảnh" aria-keyshortcuts="Alt+I"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
+                                            </div>
+                                            <p class="jlpt-message" id="jlpt-compose-message" role="status" aria-live="polite"></p>
+                                        </div>
+                                        <label>Nội dung câu hỏi <textarea id="jlpt-prompt" rows="3" lang="ja" required></textarea></label>
+                                        <section class="jlpt-formatted" id="jlpt-format-preview" aria-label="Xem trước định dạng đề" hidden></section>
+                                        <fieldset class="jlpt-options">
+                                            <legend>Lựa chọn <span class="jlpt-legend-hint">· chọn nút tròn ở đáp án đúng</span></legend>
+                                            <label class="jlpt-option"><input type="radio" name="jlpt-answer-choice" value="1" aria-label="Lựa chọn 1 là đáp án đúng"><span>1</span><input type="text" id="jlpt-option-1" aria-label="Lựa chọn 1" lang="ja" required></label>
+                                            <label class="jlpt-option"><input type="radio" name="jlpt-answer-choice" value="2" aria-label="Lựa chọn 2 là đáp án đúng"><span>2</span><input type="text" id="jlpt-option-2" aria-label="Lựa chọn 2" lang="ja" required></label>
+                                            <label class="jlpt-option"><input type="radio" name="jlpt-answer-choice" value="3" aria-label="Lựa chọn 3 là đáp án đúng"><span>3</span><input type="text" id="jlpt-option-3" aria-label="Lựa chọn 3" lang="ja" required></label>
+                                            <label class="jlpt-option"><input type="radio" name="jlpt-answer-choice" value="4" aria-label="Lựa chọn 4 là đáp án đúng"><span>4</span><input type="text" id="jlpt-option-4" aria-label="Lựa chọn 4" lang="ja" required></label>
+                                        </fieldset>
+                                        <details class="nihongo-disclosure jlpt-raw" id="jlpt-images-box">
+                                        <summary>Ảnh minh họa <span id="jlpt-image-count"></span></summary>
+                                        <fieldset class="jlpt-images" id="jlpt-images">
+                                            <legend class="jlpt-sr-only">Ảnh minh họa</legend>
+                                            <div class="jlpt-image-add">
+                                                <label>Gắn vào <select id="jlpt-image-target"></select></label>
+                                                <label>Mô tả ảnh (alt) <input id="jlpt-image-alt" maxlength="200" autocomplete="off" placeholder="Ví dụ: Bản đồ đường đến nhà ga"></label>
+                                                <button class="jlpt-button jlpt-button--outline" id="jlpt-image-choose" type="button" aria-describedby="jlpt-image-types"><i class="fa-regular fa-image" aria-hidden="true"></i> Chọn ảnh</button>
+                                            </div>
+                                            <input id="jlpt-image-file" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" aria-label="Tệp ảnh minh họa" hidden>
+                                            <p class="jlpt-muted" id="jlpt-image-types">PNG, JPG hoặc WebP · tối đa 2 MB mỗi ảnh.</p>
+                                            <ul class="jlpt-image-list" id="jlpt-image-list"></ul>
+                                            <p class="jlpt-message" id="jlpt-image-message" role="status" aria-live="polite"></p>
+                                        </fieldset>
+                                        </details>
+                                        <label class="jlpt-answer-select" hidden>Đáp án đúng
+                                            <select id="jlpt-answer">
+                                                <option value="">Chưa có đáp án</option>
+                                                <option value="1">Lựa chọn 1</option>
+                                                <option value="2">Lựa chọn 2</option>
+                                                <option value="3">Lựa chọn 3</option>
+                                                <option value="4">Lựa chọn 4</option>
+                                            </select>
+                                        </label>
+                                        <p class="jlpt-muted" id="jlpt-answer-source" hidden></p>
+                                        <label class="jlpt-explanation">Giải thích đáp án <span class="jlpt-muted">· người học thấy sau khi trả lời</span>
+                                            <textarea id="jlpt-explanation" rows="4" maxlength="5000"></textarea>
+                                        </label>
+                                        <button type="submit" class="jlpt-button jlpt-button--primary" id="jlpt-approve"><i class="fa-solid fa-check" aria-hidden="true"></i> Đánh dấu đã duyệt</button>
+                                        <p class="jlpt-message" id="jlpt-review-message" role="status" aria-live="polite"></p>
+                                    </form>
+                                </section>
+                            </div>
+                        </section>
+                        <section class="jlpt-finish" id="jlpt-finish" aria-labelledby="jlpt-finish-title" hidden>
+                            <h4 id="jlpt-finish-title" tabindex="-1">Hoàn tất bộ đề</h4>
+                            <p class="jlpt-muted" id="jlpt-finish-empty">Quét tài liệu ở bước 1 để điền thông tin đề và ghép đáp án. Tệp nghe có thể gắn ngay bây giờ.</p>
+                            <section class="jlpt-checks" id="jlpt-checks-box" aria-labelledby="jlpt-checks-title" hidden>
+                                <h5 id="jlpt-checks-title">Kiểm tra trước khi công bố</h5>
+                                <ul class="jlpt-check-list" id="jlpt-checks"></ul>
+                                <p class="jlpt-check-ready" id="jlpt-checks-ready" hidden><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Sẵn sàng công bố cho người học.</p>
+                                <p class="jlpt-muted">Mục <strong>chặn</strong> giữ đề ở chế độ Riêng tư; mục cảnh báo chỉ cần bạn xác nhận khi công bố. Bản nháp Riêng tư lưu được bất cứ lúc nào.</p>
+                            </section>
+                                <div class="jlpt-settings">
+                                    <form class="jlpt-settings-part" id="jlpt-save-form" aria-labelledby="jlpt-save-title" hidden>
+                                        <h5 id="jlpt-save-title">Thông tin bộ đề</h5>
+                                        <div class="jlpt-metadata">
+                                            <label>Cấp độ
+                                                <select id="jlpt-exam-level">
+                                                    <option value="N5">N5</option><option value="N4">N4</option>
+                                                    <option value="N3" selected>N3</option><option value="N2">N2</option><option value="N1">N1</option>
+                                                </select>
+                                            </label>
+                                            <label>Kỳ đề (tháng/năm) <input id="jlpt-exam-session" type="month" min="1900-01" max="2199-12"></label>
+                                            <label>Hiển thị cho người học
+                                                <select id="jlpt-exam-visibility" aria-describedby="jlpt-visibility-note">
+                                                    <option value="private">Riêng tư</option><option value="public">Công khai</option>
+                                                </select>
+                                            </label>
+                                            <p class="jlpt-muted jlpt-visibility-note" id="jlpt-visibility-note"></p>
+                                        </div>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-export" type="button"><i class="fa-solid fa-download" aria-hidden="true"></i> Tải JSON</button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-download-source" type="button" hidden>Tải tài liệu nguồn</button>
+                                            <button class="jlpt-button jlpt-button--outline jlpt-delete" id="jlpt-delete" type="button" hidden>Xóa bộ đề</button>
+                                        </div>
+                                        <p class="jlpt-audio-warning" id="jlpt-save-audio-warning" role="status" hidden></p>
+                                    </form>
+                                    <section class="jlpt-settings-part" id="jlpt-key-part" aria-labelledby="jlpt-key-title" hidden>
+                                        <h5 id="jlpt-key-title">Đáp án</h5>
+                                        <p class="jlpt-key-status" id="jlpt-key-status" role="status"></p>
+                                        <p class="jlpt-muted" id="jlpt-key-message" role="status"></p>
+                                        <div class="jlpt-key-controls">
+                                            <label>Phần áp dụng nếu tệp không ghi rõ
+                                                <select id="jlpt-key-scope">
+                                                    <option value="">Tự nhận diện</option>
+                                                    <option value="vocabulary">Từ vựng</option>
+                                                    <option value="grammar">Ngữ pháp</option>
+                                                    <option value="reading">Đọc hiểu</option>
+                                                    <option value="listening">Nghe hiểu</option>
+                                                </select>
+                                            </label>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-key-choose" type="button" aria-describedby="jlpt-key-types">Tải tệp đáp án</button>
+                                            <input id="jlpt-key-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" hidden>
+                                        </div>
+                                        <p class="jlpt-muted" id="jlpt-key-types">PDF, JPG, PNG, WebP hoặc Word (.doc, .docx)</p>
+                                    </section>
+                                <section class="jlpt-settings-part jlpt-listening" id="jlpt-listening" aria-labelledby="jlpt-listening-title">
+                                    <h5 id="jlpt-listening-title">Tệp nghe (MP3)</h5>
+                                    <div class="jlpt-drop jlpt-audio-drop" id="jlpt-audio-drop">
+                                        <span class="jlpt-drop-icon" aria-hidden="true"><i class="fa-solid fa-file-audio"></i></span>
+                                        <p>Kéo thả bản ghi âm phần Nghe hiểu vào đây.</p>
+                                        <button class="jlpt-button jlpt-button--outline" id="jlpt-audio-choose" type="button" aria-describedby="jlpt-audio-types">Chọn tệp MP3</button>
+                                        <span class="jlpt-muted" id="jlpt-audio-types">MP3 (audio/mpeg) · Tối đa 32 MB</span>
+                                    </div>
+                                    <input id="jlpt-audio-file" type="file" accept=".mp3,audio/mpeg" aria-label="Tệp nghe MP3" hidden>
+                                    <div class="jlpt-audio-attached" id="jlpt-audio-attached" hidden>
+                                        <div class="jlpt-file-row">
+                                            <span class="jlpt-file-mark" aria-hidden="true"><i class="fa-solid fa-file-audio"></i></span>
+                                            <div><strong id="jlpt-audio-name"></strong><span id="jlpt-audio-detail"></span></div>
+                                        </div>
+                                        <audio id="jlpt-audio" controls preload="metadata" aria-label="Nghe thử bản ghi âm"></audio>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-audio-change" type="button">Đổi tệp</button>
+                                            <button class="jlpt-button jlpt-button--outline jlpt-delete" id="jlpt-audio-remove" type="button">Gỡ tệp</button>
+                                        </div>
+                                    </div>
+                                    <p class="jlpt-message" id="jlpt-audio-status" role="status"></p>
+                                    <p class="jlpt-audio-warning" id="jlpt-audio-warning" role="status" hidden></p>
+                                    <p class="jlpt-muted" id="jlpt-audio-groups" hidden></p>
+                                    <div class="jlpt-clips" id="jlpt-clips">
+                                        <h6>Tệp nghe theo từng câu</h6>
+                                        <p class="jlpt-muted" id="jlpt-readout-help">Các Mondai không in câu hỏi (như N3 Mondai 3 có 3 câu, Mondai 5 có 9 câu) được tạo tự động khi quét theo cấu trúc đề của cấp độ đã chọn. Nút này bổ sung các câu còn thiếu cho đề đã quét hoặc đã lưu.</p>
+                                        <p class="jlpt-muted" id="jlpt-clips-help">Tên tệp dạng Mondai_01_Cau_02.mp3 được gắn vào đúng câu. Câu thuộc Mondai chỉ có trong bản nghe sẽ được tạo mới. Khi có tệp riêng, câu đó dùng tệp riêng thay cho tệp nghe chung.</p>
+                                        <div class="jlpt-key-controls">
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-readout-add" type="button" aria-describedby="jlpt-readout-help">Thêm câu chỉ có trong bản nghe</button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-clips-choose" type="button" aria-describedby="jlpt-clips-help">Chọn các tệp</button>
+                                            <button class="jlpt-button jlpt-button--outline" id="jlpt-clips-folder" type="button" aria-describedby="jlpt-clips-help">Chọn thư mục</button>
+                                        </div>
+                                        <input id="jlpt-clips-files" type="file" accept=".mp3,audio/mpeg" multiple aria-label="Các tệp nghe theo câu" hidden>
+                                        <input id="jlpt-clips-folder-input" type="file" webkitdirectory multiple aria-label="Thư mục tệp nghe theo câu" hidden>
+                                        <p class="jlpt-message" id="jlpt-clips-status" role="status"></p>
+                                        <div class="jlpt-clips-table" id="jlpt-clips-table-wrap" role="region" aria-label="Kết quả ghép tệp nghe" tabindex="0" hidden>
+                                            <table>
+                                                <thead><tr><th scope="col">Tệp</th><th scope="col">Mondai</th><th scope="col">Câu</th><th scope="col">Kết quả</th></tr></thead>
+                                                <tbody id="jlpt-clips-table"></tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </section>
+                                </div>
+                        </section>
+                        </div>
+                        <dialog class="jlpt-source-sheet" id="jlpt-source-sheet" aria-label="Trang gốc">
+                            <div class="jlpt-sheet-head">
+                                <strong>Trang gốc</strong>
+                                <button class="jlpt-button jlpt-button--icon" id="jlpt-sheet-close" type="button" aria-label="Đóng trang gốc"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="jlpt-sheet-body" id="jlpt-sheet-body"></div>
+                        </dialog>
+                        <div class="jlpt-undo" id="jlpt-undo" hidden>
+                            <p id="jlpt-undo-text" role="status"></p>
+                            <button class="jlpt-button jlpt-button--outline" id="jlpt-undo-button" type="button">Hoàn tác</button>
+                        </div>
+                        </div>
+                    </section>
+                    <!-- JLPT importer: end -->
+
+                    <div class="admin-tab-content" id="tab-settings">
+                        <form id="admin-settings-form" class="admin-settings-form" aria-labelledby="settings-links-title">
+                            <h2 id="settings-links-title">Liên kết và thông tin liên hệ</h2>
+                            <div class="settings-form-grid">
+                                <div class="form-group">
+                                    <label for="setting-github">GitHub</label>
+                                    <input type="url" id="setting-github" class="auth-input" placeholder="https://github.com/your-username">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setting-facebook">Facebook</label>
+                                    <input type="url" id="setting-facebook" class="auth-input" placeholder="https://facebook.com/your-profile">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setting-website">Website cá nhân</label>
+                                    <input type="url" id="setting-website" class="auth-input" placeholder="https://your-website.com">
+                                </div>
+                                <div class="form-group">
+                                    <label for="setting-gmail">Gmail liên hệ</label>
+                                    <input type="email" id="setting-gmail" class="auth-input" placeholder="your-email@gmail.com">
+                                </div>
+                            </div>
+                            <div class="settings-form-actions">
+                                <button type="submit" class="admin-button admin-button--primary btn-save-settings">Lưu cấu hình</button>
+                            </div>
+                        </form>
+                    </div>
                     </div>
                 </div>
             </main>
@@ -279,159 +766,148 @@
     </div>
 
     <!-- Modal sửa người dùng -->
-    <div id="edit-user-modal" class="confirm-modal-overlay">
-        <div class="confirm-box" style="width: 400px; text-align: left;">
-            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;"><i
-                    class="fa-solid fa-user-pen" style="color: #6c5ce7;"></i> Sửa thông tin tài khoản</h3>
+    <dialog id="edit-user-modal" class="admin-dialog" aria-labelledby="edit-user-modal-title">
+        <div class="admin-dialog-content">
+            <h2 id="edit-user-modal-title"><i
+                    class="fa-solid fa-user-pen"></i> Sửa thông tin tài khoản</h2>
             <form id="edit-user-form">
                 <input type="hidden" id="edit-user-id">
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Tên đăng
+                <div class="form-group">
+                    <label for="edit-user-username">Tên đăng
                         nhập:</label>
-                    <input type="text" id="edit-user-username" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                    <input type="text" id="edit-user-username" class="auth-input" required>
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label
-                        style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Email:</label>
-                    <input type="email" id="edit-user-email" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                <div class="form-group">
+                    <label for="edit-user-email">Email:</label>
+                    <input type="email" id="edit-user-email" class="auth-input" required>
                 </div>
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Vai
+                <div class="form-group">
+                    <label for="edit-user-role">Vai
                         trò:</label>
-                    <select id="edit-user-role" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box; padding: 10px;" required>
+                    <select id="edit-user-role" class="auth-input" required>
                         <option value="user">Học viên (user)</option>
                         <option value="admin">Quản trị viên (admin)</option>
                     </select>
                 </div>
-                <div class="confirm-buttons" style="justify-content: flex-end;">
-                    <button type="button" id="edit-user-cancel" class="btn-cancel">Hủy</button>
-                    <button type="submit" class="btn-ok" style="background: #6c5ce7;">Lưu thay đổi</button>
+                <div class="admin-dialog-actions">
+                    <button type="button" id="edit-user-cancel" class="admin-button">Hủy</button>
+                    <button type="submit" class="admin-button admin-button--primary">Lưu thay đổi</button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Modal Thêm/Sửa từ vựng -->
-    <div id="vocab-modal" class="confirm-modal-overlay">
-        <div class="confirm-box" style="width: 500px; text-align: left; max-width: 95%;">
-            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;" id="vocab-modal-title"><i
-                    class="fa-solid fa-language" style="color: #6c5ce7;"></i> Thêm từ vựng mới</h3>
+    <dialog id="vocab-modal" class="admin-dialog" aria-labelledby="vocab-modal-title">
+        <div class="admin-dialog-content">
+            <h2 id="vocab-modal-title"><i
+                    class="fa-solid fa-language"></i> Thêm từ vựng mới</h2>
             <form id="vocab-form">
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">ID từ vựng
+                <div class="form-group">
+                    <label for="vocab-id">ID từ vựng
                         (Nhập hoặc để trống để tự băm MD5):</label>
-                    <input type="text" id="vocab-id" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" placeholder="Ví dụ: n5_taberu">
+                    <input type="text" id="vocab-id" class="auth-input" placeholder="Ví dụ: n5_taberu">
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Chữ
-                        Kanji/Kana (Từ vựng) <span style="color: red;">*</span>:</label>
-                    <input type="text" id="vocab-word" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required
+                <div class="form-group">
+                    <label for="vocab-word">Chữ
+                        Kanji/Kana (Từ vựng) <span>*</span>:</label>
+                    <input type="text" id="vocab-word" class="auth-input" required
                         placeholder="Ví dụ: 食べる">
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Cách đọc
-                        (Reading) <span style="color: red;">*</span>:</label>
-                    <input type="text" id="vocab-reading" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required
+                <div class="form-group">
+                    <label for="vocab-reading">Cách đọc
+                        (Reading) <span>*</span>:</label>
+                    <input type="text" id="vocab-reading" class="auth-input" required
                         placeholder="Ví dụ: たべる">
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng
+                <div class="form-group">
+                    <label for="vocab-meaning-en">Nghĩa tiếng
                         Anh:</label>
-                    <input type="text" id="vocab-meaning-en" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;" placeholder="Ví dụ: to eat">
+                    <input type="text" id="vocab-meaning-en" class="auth-input" placeholder="Ví dụ: to eat">
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng
+                <div class="form-group">
+                    <label for="vocab-meaning-vi">Nghĩa tiếng
                         Việt:</label>
                     <input type="text" id="vocab-meaning-vi" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;"
                         placeholder="Ví dụ: ăn (Tùy chọn)">
                 </div>
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ loại
+                <div class="form-group">
+                    <label for="vocab-roles">Từ loại
                         (Roles/Type):</label>
                     <input type="text" id="vocab-roles" class="auth-input"
-                        style="margin-bottom: 0; width: 100%; box-sizing: border-box;"
                         placeholder="Ví dụ: Động từ nhóm 2">
                 </div>
-                <div class="confirm-buttons" style="justify-content: flex-end;">
-                    <button type="button" id="vocab-cancel" class="btn-cancel">Hủy</button>
-                    <button type="submit" class="btn-ok" style="background: #6c5ce7;" id="btn-vocab-submit">Lưu dữ
+                <div class="admin-dialog-actions">
+                    <button type="button" id="vocab-cancel" class="admin-button">Hủy</button>
+                    <button type="submit" class="admin-button admin-button--primary" id="btn-vocab-submit">Lưu dữ
                         liệu</button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Modal Sửa từ vựng AI dịch chờ duyệt -->
-    <div id="edit-ai-vocab-modal" class="confirm-modal-overlay">
-        <div class="confirm-box" style="width: 500px; text-align: left; max-width: 95%;">
-            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px;"><i
-                    class="fa-solid fa-robot" style="color: #6c5ce7;"></i> Sửa từ vựng AI dịch</h3>
+    <dialog id="edit-ai-vocab-modal" class="admin-dialog" aria-labelledby="edit-ai-vocab-modal-title">
+        <div class="admin-dialog-content">
+            <h2 id="edit-ai-vocab-modal-title"><i
+                    class="fa-solid fa-robot"></i> Sửa từ vựng AI dịch</h2>
             <form id="edit-ai-vocab-form">
                 <input type="hidden" id="edit-ai-vocab-id">
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ vựng (Kanji/Kana) <span style="color: red;">*</span>:</label>
-                    <input type="text" id="edit-ai-vocab-word" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                <div class="form-group">
+                    <label for="edit-ai-vocab-word">Từ vựng (Kanji/Kana) <span>*</span>:</label>
+                    <input type="text" id="edit-ai-vocab-word" class="auth-input" required>
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Cách đọc (Reading) <span style="color: red;">*</span>:</label>
-                    <input type="text" id="edit-ai-vocab-reading" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;" required>
+                <div class="form-group">
+                    <label for="edit-ai-vocab-reading">Cách đọc (Reading) <span>*</span>:</label>
+                    <input type="text" id="edit-ai-vocab-reading" class="auth-input" required>
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng Việt:</label>
-                    <input type="text" id="edit-ai-vocab-meaning-vi" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                <div class="form-group">
+                    <label for="edit-ai-vocab-meaning-vi">Nghĩa tiếng Việt:</label>
+                    <input type="text" id="edit-ai-vocab-meaning-vi" class="auth-input">
                 </div>
-                <div class="form-group" style="margin-bottom: 12px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Nghĩa tiếng Anh:</label>
-                    <input type="text" id="edit-ai-vocab-meaning-en" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                <div class="form-group">
+                    <label for="edit-ai-vocab-meaning-en">Nghĩa tiếng Anh:</label>
+                    <input type="text" id="edit-ai-vocab-meaning-en" class="auth-input">
                 </div>
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="font-weight: 500; font-size: 0.9em; display: block; margin-bottom: 4px;">Từ loại (Roles/Type):</label>
-                    <input type="text" id="edit-ai-vocab-roles" class="auth-input" style="margin-bottom: 0; width: 100%; box-sizing: border-box;">
+                <div class="form-group">
+                    <label for="edit-ai-vocab-roles">Từ loại (Roles/Type):</label>
+                    <input type="text" id="edit-ai-vocab-roles" class="auth-input">
                 </div>
-                <div class="confirm-buttons" style="justify-content: flex-end;">
-                    <button type="button" id="edit-ai-vocab-cancel" class="btn-cancel">Hủy</button>
-                    <button type="submit" class="btn-ok" style="background: #6c5ce7;">Lưu & Duyệt</button>
+                <div class="admin-dialog-actions">
+                    <button type="button" id="edit-ai-vocab-cancel" class="admin-button">Hủy</button>
+                    <button type="submit" class="admin-button admin-button--primary">Lưu & Duyệt</button>
                 </div>
             </form>
         </div>
-    </div>
+    </dialog>
 
     <!-- Modal Xem Chi Tiết từ vựng -->
-    <div id="vocab-detail-modal" class="confirm-modal-overlay">
-        <div class="confirm-box" style="width: 450px; text-align: left; max-width: 95%;">
-            <h3 style="margin-top: 0; border-bottom: 1px solid #edf2f7; padding-bottom: 10px; color: #6c5ce7;"><i
-                    class="fa-solid fa-circle-info"></i> Chi tiết từ vựng</h3>
-            <div style="font-size: 0.95em; line-height: 1.6; color: #2f3542; margin-top: 15px;">
-                <p style="margin-bottom: 8px;"><strong>Mã ID:</strong> <span id="detail-vocab-id"
-                        style="font-family: monospace; background: #f1f2f6; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; word-break: break-all;"></span>
+    <dialog id="vocab-detail-modal" class="admin-dialog" aria-labelledby="vocab-detail-modal-title">
+        <div class="admin-dialog-content">
+            <h2 id="vocab-detail-modal-title"><i
+                    class="fa-solid fa-circle-info"></i> Chi tiết từ vựng</h2>
+            <div class="admin-detail-fields">
+                <p><strong>Mã ID:</strong> <span id="detail-vocab-id"></span>
                 </p>
-                <p style="margin-bottom: 8px;"><strong>Từ vựng (Kanji):</strong> <span id="detail-vocab-word"
-                        style="font-size: 1.2em; font-weight: 600; color: #6c5ce7;"></span></p>
-                <p style="margin-bottom: 8px;"><strong>Cách đọc (Reading):</strong> <span id="detail-vocab-reading"
-                        style="font-weight: 500;"></span></p>
-                <p style="margin-bottom: 8px;"><strong>Nghĩa tiếng Anh:</strong> <span
+                <p><strong>Từ vựng (Kanji):</strong> <span id="detail-vocab-word"></span></p>
+                <p><strong>Cách đọc (Reading):</strong> <span id="detail-vocab-reading"></span></p>
+                <p><strong>Nghĩa tiếng Anh:</strong> <span
                         id="detail-vocab-meaning-en"></span></p>
-                <p style="margin-bottom: 8px;"><strong>Nghĩa tiếng Việt:</strong> <span id="detail-vocab-meaning-vi"
-                        style="font-weight: bold; color: #10b981;"></span></p>
-                <p style="margin-bottom: 8px;"><strong>Từ loại:</strong> <span id="detail-vocab-roles"
+                <p><strong>Nghĩa tiếng Việt:</strong> <span id="detail-vocab-meaning-vi"></span></p>
+                <p><strong>Từ loại:</strong> <span id="detail-vocab-roles"
                         class="tag-badge user"></span></p>
             </div>
-            <div class="confirm-buttons" style="justify-content: flex-end; margin-top: 20px;">
-                <button type="button" id="vocab-detail-close" class="btn-ok"
-                    style="background: #6c5ce7; margin: 0; min-height: 40px; padding: 0 20px;">Đóng</button>
+            <div class="admin-dialog-actions">
+                <button type="button" id="vocab-detail-close" class="admin-button admin-button--primary">Đóng</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <script src="../Global/global-utils.js"></script>
+    <script src="jlpt-answer-key.js"></script>
+    <script src="jlpt-compose.js"></script>
+    <script src="../vendor/sakuga-vfx/progress.js"></script>
+    <script src="jlpt-import.js"></script>
     <script src="admin.js"></script>
 </body>
 

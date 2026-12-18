@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <title>Cài đặt · Nihongo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="settings.css">
+</head>
+<body class="settings-page">
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="settings">
+                    <header class="settings-heading">
+                        <h1>Cài đặt</h1>
+                        <p>Các lựa chọn được lưu trên trình duyệt này và áp dụng ngay. Mục ghi <span class="dev-tag">Đang phát triển</span> chưa dùng được.</p>
+                    </header>
+
+                    <nav class="settings-index" aria-label="Danh mục cài đặt">
+                        <ul role="list">
+                            <li><a href="#sound"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> Âm thanh &amp; phát âm</a></li>
+                            <li><a href="#appearance"><i class="fa-solid fa-palette" aria-hidden="true"></i> Giao diện</a></li>
+                            <li><a href="#japanese"><i class="fa-solid fa-language" aria-hidden="true"></i> Hiển thị tiếng Nhật</a></li>
+                            <li><a href="#study"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Học tập</a></li>
+                            <li><a href="#reading"><i class="fa-regular fa-newspaper" aria-hidden="true"></i> Đọc báo</a></li>
+                            <li><a href="#sensei"><i class="fa-solid fa-robot" aria-hidden="true"></i> AI Sensei</a></li>
+                            <li><a href="#notify"><i class="fa-regular fa-bell" aria-hidden="true"></i> Thông báo</a></li>
+                            <li><a href="#data"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Dữ liệu &amp; quyền riêng tư</a></li>
+                            <li><a href="#account"><i class="fa-regular fa-user" aria-hidden="true"></i> Tài khoản</a></li>
+                        </ul>
+                    </nav>
+
+                    <div class="settings-groups">
+                        <section class="settings-group" id="sound" aria-labelledby="sound-title">
+                            <h2 id="sound-title">Âm thanh &amp; phát âm</h2>
+                            <fieldset class="setting" data-setting="nihongo.speechRate" data-default="0.9" aria-describedby="rate-desc">
+                                <legend class="setting-name">Tốc độ đọc tiếng Nhật</legend>
+                                <p class="setting-desc" id="rate-desc">Áp dụng cho mọi nút phát âm tiếng Nhật: tra cứu, thẻ ghi nhớ, bài đọc.</p>
+                                <div class="setting-control">
+                                    <div class="choice-row" data-rates></div>
+                                    <button type="button" class="settings-button" id="rate-preview"><i class="fa-solid fa-play" aria-hidden="true"></i> Nghe thử</button>
+                                </div>
+                            </fieldset>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="auto-speak">Tự phát âm khi lật thẻ</label>
+                                    <p class="setting-desc" id="auto-speak-desc">Ở Thẻ ghi nhớ, đọc từ mỗi lần lật thẻ, như khi bấm nút loa.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="auto-speak" aria-describedby="auto-speak-desc" data-setting="nihongo.flashcard.autoSpeak" data-default="false"></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="voice">Giọng đọc <span class="dev-tag" id="voice-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="voice-desc">Hiện máy chủ tự chọn giọng chuẩn; trình duyệt chỉ dùng giọng của mình khi máy chủ không phát được.</p>
+                                </div>
+                                <div class="setting-control"><select id="voice" disabled aria-disabled="true" aria-describedby="voice-dev voice-desc"><option>Tự động</option></select></div>
+                            </div>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="effects-volume">Âm lượng hiệu ứng</label>
+                                    <p class="setting-desc" id="effects-desc">Tiếng "cộp" khi đóng dấu Đã biết ở Thẻ ghi nhớ. Kéo về 0 để tắt. Tự tắt khi máy bật giảm chuyển động.</p>
+                                </div>
+                                <div class="setting-control"><input type="range" id="effects-volume" min="0" max="100" step="10" aria-describedby="effects-desc" data-setting="nihongo.effectsVolume" data-default="60"><output class="range-value" for="effects-volume" id="effects-volume-value">60%</output></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="appearance" aria-labelledby="appearance-title">
+                            <h2 id="appearance-title">Giao diện</h2>
+                            <fieldset class="setting" data-setting="nihongo.theme" data-default="system" aria-describedby="theme-desc">
+                                <legend class="setting-name">Chế độ màu</legend>
+                                <p class="setting-desc" id="theme-desc">Theo hệ thống sẽ tự đổi theo cài đặt sáng/tối của máy. Cũng đổi nhanh được trong menu tài khoản.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="theme" value="light"> <i class="fa-regular fa-sun" aria-hidden="true"></i> Sáng</label>
+                                    <label class="choice"><input type="radio" name="theme" value="dark"> <i class="fa-regular fa-moon" aria-hidden="true"></i> Tối</label>
+                                    <label class="choice"><input type="radio" name="theme" value="system"> <i class="fa-solid fa-desktop" aria-hidden="true"></i> Theo hệ thống</label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="setting is-dev" disabled aria-disabled="true" aria-describedby="size-dev size-desc">
+                                <legend class="setting-name">Cỡ chữ <span class="dev-tag" id="size-dev">Đang phát triển</span></legend>
+                                <p class="setting-desc" id="size-desc">Trong lúc chờ, bạn có thể phóng to bằng Ctrl và dấu + của trình duyệt.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="text-size"> Nhỏ</label>
+                                    <label class="choice"><input type="radio" name="text-size" checked> Vừa</label>
+                                    <label class="choice"><input type="radio" name="text-size"> Lớn</label>
+                                </div>
+                            </fieldset>
+                            <fieldset class="setting is-dev" disabled aria-disabled="true" aria-describedby="motion-dev motion-desc">
+                                <legend class="setting-name">Giảm chuyển động <span class="dev-tag" id="motion-dev">Đang phát triển</span></legend>
+                                <p class="setting-desc" id="motion-desc">Hiện site đã theo cài đặt "giảm chuyển động" của hệ điều hành; chưa chỉnh riêng được ở đây.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="motion" checked> Theo hệ thống</label>
+                                    <label class="choice"><input type="radio" name="motion"> Luôn giảm</label>
+                                </div>
+                            </fieldset>
+                        </section>
+
+                        <section class="settings-group" id="japanese" aria-labelledby="japanese-title">
+                            <h2 id="japanese-title">Hiển thị tiếng Nhật</h2>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="furigana">Hiện furigana khi mở bài đọc</label>
+                                    <p class="setting-desc" id="furigana-desc">Trong bài, nút Furigana vẫn bật tắt được cho riêng bài đó.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="furigana" aria-describedby="furigana-desc" data-setting="nihongo.reading.furigana" data-default="true"></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="romaji">Hiện romaji <span class="dev-tag" id="romaji-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="romaji-desc">Thêm phiên âm Latinh dưới chữ Nhật.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="romaji" disabled aria-disabled="true" aria-describedby="romaji-dev romaji-desc"></div>
+                            </div>
+                            <fieldset class="setting" data-setting="nihongo.kanjiFont" data-default="default" aria-describedby="script-desc">
+                                <legend class="setting-name">Kiểu chữ kanji</legend>
+                                <p class="setting-desc" id="script-desc">Mặc định: kanji lớn dùng nét Mincho, chữ trong câu dùng nét Gothic. Chọn Mincho hoặc Gothic để dùng một kiểu cho mọi chữ Nhật.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="kanji-style" value="default"> Mặc định</label>
+                                    <label class="choice"><input type="radio" name="kanji-style" value="mincho"> <span lang="ja" class="sample-mincho">明朝</span> Mincho</label>
+                                    <label class="choice"><input type="radio" name="kanji-style" value="gothic"> <span lang="ja" class="sample-gothic">ゴシック</span> Gothic</label>
+                                </div>
+                                <figure class="font-preview" id="font-preview" hidden>
+                                    <figcaption class="font-preview-title" id="font-preview-title" aria-live="polite"></figcaption>
+                                    <table class="font-preview-table" aria-labelledby="font-preview-title">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col"><span class="ds-visually-hidden">Mẫu chữ</span></th>
+                                                <th scope="col">Trước</th>
+                                                <th scope="col">Sau</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <th scope="row">Kanji lớn</th>
+                                                <td data-font-cell="before"><span class="ds-kanji font-preview-kanji" lang="ja">漢字</span></td>
+                                                <td data-font-cell="after"><span class="ds-kanji font-preview-kanji" lang="ja">漢字</span></td>
+                                            </tr>
+                                            <tr>
+                                                <th scope="row">Trong câu</th>
+                                                <td data-font-cell="before"><span lang="ja">毎日少しずつ日本語を勉強しています。</span></td>
+                                                <td data-font-cell="after"><span lang="ja">毎日少しずつ日本語を勉強しています。</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </figure>
+                            </fieldset>
+                        </section>
+
+                        <section class="settings-group" id="study" aria-labelledby="study-title">
+                            <h2 id="study-title">Học tập</h2>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="tracking">Theo dõi tiến độ thẻ ghi nhớ</label>
+                                    <p class="setting-desc" id="tracking-desc">Chấm "Đã biết" và "Đang học" sẽ được lưu. Cùng công tắc "Theo dõi tiến độ" ở trang Thẻ ghi nhớ.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="tracking" aria-describedby="tracking-desc" data-setting="progress_tracking_enabled" data-default="true"></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="daily-goal">Mục tiêu thẻ mỗi ngày <span class="dev-tag" id="goal-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="goal-desc">Số thẻ muốn ôn mỗi ngày.</p>
+                                </div>
+                                <div class="setting-control"><input type="number" id="daily-goal" inputmode="numeric" placeholder="Chưa đặt" disabled aria-disabled="true" aria-describedby="goal-dev goal-desc"></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="shuffle">Trộn thẻ khi bắt đầu <span class="dev-tag" id="shuffle-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="shuffle-desc">Hiện thẻ luôn theo thứ tự của bộ.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="shuffle" disabled aria-disabled="true" aria-describedby="shuffle-dev shuffle-desc"></div>
+                            </div>
+                            <fieldset class="setting is-dev" disabled aria-disabled="true" aria-describedby="face-dev face-desc">
+                                <legend class="setting-name">Mặt thẻ hiện trước <span class="dev-tag" id="face-dev">Đang phát triển</span></legend>
+                                <p class="setting-desc" id="face-desc">Hiện luôn bắt đầu bằng mặt từ tiếng Nhật.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="first-face" checked> Từ tiếng Nhật</label>
+                                    <label class="choice"><input type="radio" name="first-face"> Nghĩa tiếng Việt</label>
+                                </div>
+                            </fieldset>
+                            <div class="setting setting-info">
+                                <div class="setting-text">
+                                    <h3 class="setting-name" id="keys-title">Phím tắt ở Thẻ ghi nhớ</h3>
+                                    <p class="setting-desc">Dùng được ngay, chưa đổi được phím.</p>
+                                </div>
+                                <dl class="key-list" aria-labelledby="keys-title">
+                                    <div><dt><kbd>Phím cách</kbd></dt><dd>Lật thẻ</dd></div>
+                                    <div><dt><kbd>→</kbd></dt><dd>Đã biết</dd></div>
+                                    <div><dt><kbd>←</kbd></dt><dd>Đang học</dd></div>
+                                    <div><dt><kbd>Backspace</kbd> hoặc <kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Quay lại thẻ trước</dd></div>
+                                </dl>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="reading" aria-labelledby="reading-title">
+                            <h2 id="reading-title">Đọc báo</h2>
+                            <fieldset class="setting" data-setting="nihongo.reading.level" data-default="N5-N4" aria-describedby="level-desc">
+                                <legend class="setting-name">Cấp độ mở mặc định</legend>
+                                <p class="setting-desc" id="level-desc">Trang Luyện đọc mở sẵn cấp độ này. Bạn vẫn chuyển cấp độ được ngay trên trang.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="reading-level" value="N5-N4"> N5–N4</label>
+                                    <label class="choice"><input type="radio" name="reading-level" value="N3-N1"> N3–N1</label>
+                                </div>
+                            </fieldset>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="source">Nguồn ưu tiên <span class="dev-tag" id="source-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="source-desc">Trong lúc chờ, hãy lọc theo nguồn ở trang Luyện đọc rồi bấm Theo dõi để lưu bộ lọc.</p>
+                                </div>
+                                <div class="setting-control"><select id="source" disabled aria-disabled="true" aria-describedby="source-dev source-desc"><option>Tất cả nguồn</option></select></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="sensei" aria-labelledby="sensei-title">
+                            <h2 id="sensei-title">AI Sensei</h2>
+                            <fieldset class="setting is-dev" disabled aria-disabled="true" aria-describedby="length-dev length-desc">
+                                <legend class="setting-name">Độ dài câu trả lời <span class="dev-tag" id="length-dev">Đang phát triển</span></legend>
+                                <p class="setting-desc" id="length-desc">Trong lúc chờ, bạn có thể dặn Sensei "trả lời ngắn" ngay trong câu hỏi.</p>
+                                <div class="setting-control choice-row">
+                                    <label class="choice"><input type="radio" name="answer-length"> Ngắn gọn</label>
+                                    <label class="choice"><input type="radio" name="answer-length" checked> Vừa</label>
+                                    <label class="choice"><input type="radio" name="answer-length"> Chi tiết</label>
+                                </div>
+                            </fieldset>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="explain-lang">Ngôn ngữ giải thích <span class="dev-tag" id="lang-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="lang-desc">Sensei hiện giải thích bằng tiếng Việt.</p>
+                                </div>
+                                <div class="setting-control"><select id="explain-lang" disabled aria-disabled="true" aria-describedby="lang-dev lang-desc"><option>Tiếng Việt</option></select></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="notify" aria-labelledby="notify-title">
+                            <h2 id="notify-title">Thông báo</h2>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="reminder">Nhắc học hằng ngày <span class="dev-tag" id="reminder-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="reminder-desc">Gửi lời nhắc khi bạn chưa ôn bài trong ngày.</p>
+                                </div>
+                                <div class="setting-control"><input class="switch-input" type="checkbox" role="switch" id="reminder" disabled aria-disabled="true" aria-describedby="reminder-dev reminder-desc"></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <label class="setting-name" for="reminder-time">Giờ nhắc <span class="dev-tag" id="time-dev">Đang phát triển</span></label>
+                                    <p class="setting-desc" id="time-desc">Chọn giờ nhận lời nhắc.</p>
+                                </div>
+                                <div class="setting-control"><input type="time" id="reminder-time" disabled aria-disabled="true" aria-describedby="time-dev time-desc"></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="data" aria-labelledby="data-title">
+                            <h2 id="data-title">Dữ liệu &amp; quyền riêng tư</h2>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <h3 class="setting-name">Xóa lịch sử tra cứu trên trình duyệt này</h3>
+                                    <p class="setting-desc" id="history-desc">Xóa danh sách từ đã tìm được lưu trên máy này. Không xóa được hoàn tác.</p>
+                                </div>
+                                <div class="setting-control"><button type="button" class="settings-button is-danger" id="clear-history" aria-describedby="history-desc">Xóa lịch sử</button></div>
+                            </div>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <h3 class="setting-name">Đặt lại cài đặt trên trình duyệt này</h3>
+                                    <p class="setting-desc" id="reset-desc">Đưa mọi lựa chọn trên trang này về mặc định. Bộ thẻ, tiến độ và tài khoản không bị ảnh hưởng.</p>
+                                </div>
+                                <div class="setting-control"><button type="button" class="settings-button" id="reset-settings" aria-describedby="reset-desc">Đặt lại</button></div>
+                            </div>
+                            <div class="setting is-dev">
+                                <div class="setting-text">
+                                    <h3 class="setting-name">Xuất dữ liệu học <span class="dev-tag" id="export-dev">Đang phát triển</span></h3>
+                                    <p class="setting-desc" id="export-desc">Tải về bộ thẻ và tiến độ của bạn dưới dạng tệp.</p>
+                                </div>
+                                <div class="setting-control"><button type="button" class="settings-button" disabled aria-disabled="true" aria-describedby="export-dev export-desc">Xuất dữ liệu</button></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="account" aria-labelledby="account-title">
+                            <h2 id="account-title">Tài khoản</h2>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <h3 class="setting-name">Hồ sơ, mật khẩu và xóa tài khoản</h3>
+                                    <p class="setting-desc">Quản lý ở trang Thông tin tài khoản.</p>
+                                </div>
+                                <div class="setting-control"><a class="settings-button" href="../ProfileUI/profile.html">Mở trang tài khoản</a></div>
+                            </div>
+                        </section>
+                    </div>
+                    <p class="ds-visually-hidden" role="status" id="settings-status"></p>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js" defer></script>
+    <script src="settings.js" defer></script>
+</body>
+</html>

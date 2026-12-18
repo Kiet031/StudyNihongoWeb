@@ -2,10 +2,11 @@
    REPORT.JS - LOGIC XỬ LÝ PHÂN HỆ GỬI BÁO CÁO / GÓP Ý
 ========================================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
     // 1. Kiểm tra trạng thái đăng nhập
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const signedIn = window.authSession.isSignedIn();
+    if (!signedIn) {
         if (typeof window.showAuthRedirectModal === 'function') {
             window.showAuthRedirectModal("Vui lòng đăng nhập để gửi báo cáo hoặc góp ý!");
         } else {

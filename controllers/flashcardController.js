@@ -4,7 +4,7 @@ const { createFlashcardService } = require('../services/flashcardService');
 const flashcards = createFlashcardService({ db });
 
 function sendFlashcardError(res, error, fallback) {
-    if (error.status === 400 || error.status === 403) {
+    if ([400, 403, 404, 409].includes(error.status)) {
         return res.status(error.status).json({ error: error.message });
     }
     console.error(fallback, error);
@@ -31,6 +31,86 @@ exports.updateProgress = async (req, res) => {
     }
 };
 
+// Bộ thẻ công khai: chủ bộ bật/tắt; ai cũng xem và học thử được; người đã đăng nhập lưu một bản sao về thư viện.
+exports.setVisibility = async (req, res) => {
+    try {
+        await flashcards.setVisibility({ setId: req.params.id, userId: req.user.id, isPublic: req.body?.isPublic });
+        return res.json({ success: true, isPublic: req.body.isPublic });
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể đổi chế độ công khai của bộ thẻ");
+    }
+};
+
+exports.listPublicSets = async (req, res) => {
+    try {
+        return res.json(await flashcards.listPublic({ q: req.query.q, sort: req.query.sort || 'recent', page: req.query.page || 1 }));
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể tải danh sách bộ thẻ công khai");
+    }
+};
+
+exports.getPublicSet = async (req, res) => {
+    try {
+        return res.json(await flashcards.getPublicSet({ setId: req.params.id }));
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể mở bộ thẻ công khai");
+    }
+};
+
+exports.reportPublicSet = async (req, res) => {
+    try {
+        await flashcards.reportPublicSet({ setId: req.params.id, userId: req.user.id, reason: req.body?.reason, note: req.body?.note });
+        return res.json({ success: true });
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể gửi báo cáo");
+    }
+};
+
+const COPY_LIMIT = 5;
+const COPY_WINDOW = 60 * 1000;
+const recentCopies = new Map();
+exports.copyPublicSet = async (req, res) => {
+    const now = Date.now();
+    const recent = (recentCopies.get(req.user.id) || []).filter(time => now - time < COPY_WINDOW);
+    if (recent.length >= COPY_LIMIT) {
+        return res.status(429).json({ error: `Tối đa ${COPY_LIMIT} lần lưu bộ thẻ mỗi phút. Hãy thử lại sau ít giây.` });
+    }
+    try {
+        const setId = await flashcards.copyPublicSet({ setId: req.params.id, userId: req.user.id });
+        recentCopies.set(req.user.id, [...recent, now]);
+        return res.json({ success: true, setId });
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể lưu bộ thẻ về thư viện");
+    }
+};
+
+// Ôn tập ngắt quãng: các thẻ đến hạn ôn (limit=0 chỉ lấy số lượng) và lưu mức nhớ của một thẻ.
+exports.getReviewQueue = async (req, res) => {
+    try {
+        res.set('Cache-Control', 'private, no-store');
+        return res.json(await flashcards.reviewQueue({ userId: req.user.id, limit: req.query.limit ?? 50 }));
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể tải danh sách thẻ cần ôn");
+    }
+};
+
+exports.reviewCard = async (req, res) => {
+    try {
+        return res.json(await flashcards.reviewCard({ cardId: req.body?.cardId, grade: req.body?.grade, userId: req.user.id }));
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể lưu kết quả ôn tập");
+    }
+};
+
+// Chấm lại một thẻ đã ôn trong hôm nay (từ trang Ôn tập, khi lật lại thẻ trước).
+exports.regradeCard = async (req, res) => {
+    try {
+        return res.json(await flashcards.regradeCard({ cardId: req.body?.cardId, grade: req.body?.grade, userId: req.user.id }));
+    } catch (error) {
+        return sendFlashcardError(res, error, "Không thể chấm lại thẻ này");
+    }
+};
+
 // [MỚI] API 2.5: BẬT/TẮT ĐÁNH DẤU SAO (is_starred)
 exports.toggleStar = async (req, res) => {
     try {
@@ -48,11 +128,11 @@ exports.getMySets = async (req, res) => {
         // Query lấy danh sách bộ thẻ kèm theo số lượng thẻ bên trong nó
         // TiDB yêu cầu mọi cột SELECT/ORDER BY không tổng hợp phải có trong GROUP BY.
         const [sets] = await db.query(`
-            SELECT s.id, s.title, COUNT(f.id) as total_cards
+            SELECT s.id, s.title, s.is_public, COUNT(f.id) as total_cards
             FROM flashcard_sets s
             LEFT JOIN flashcards f ON s.id = f.set_id
             WHERE s.user_id = ?
-            GROUP BY s.id, s.title, s.created_at
+            GROUP BY s.id, s.title, s.is_public, s.created_at
             ORDER BY s.created_at DESC
         `, [userId]);
         
@@ -135,9 +215,12 @@ exports.resetProgress = async (req, res) => {
 // ==========================================
 exports.reportBug = async (req, res) => {
     const { description, screenshot } = req.body;
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
     const username = req.user ? req.user.username : 'Học viên ẩn danh';
 
-    if (!description) {
+    if (typeof description !== 'string' || !description) {
         return res.status(400).json({ error: "Vui lòng nhập mô tả lỗi!" });
     }
 
@@ -155,13 +238,13 @@ exports.reportBug = async (req, res) => {
         const mailOptions = {
             from: `"Nihongo Web Bug Report" <${process.env.MY_EMAIL}>`,
             to: process.env.MY_EMAIL,
-            subject: `[Bug Report] Báo cáo lỗi từ học viên: ${username}`,
+            subject: `[Bug Report] Báo cáo lỗi từ học viên: ${username}`.replace(/[\r\n]+/g, ' '),
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #edf2f7; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
                     <h2 style="color: #ff4757; border-bottom: 2px solid #ff4757; padding-bottom: 10px; margin-top: 0;">Báo Cáo Lỗi Từ Nihongo Web</h2>
-                    <p><strong>Người báo cáo:</strong> <span style="color: #6c5ce7; font-weight: bold;">${username}</span></p>
+                    <p><strong>Người báo cáo:</strong> <span style="color: #6c5ce7; font-weight: bold;">${escapeHtml(username)}</span></p>
                     <p><strong>Mô tả chi tiết:</strong></p>
-                    <div style="background-color: #f1f2f6; border-left: 4px solid #ff4757; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5;">${description}</div>
+                    <div style="background-color: #f1f2f6; border-left: 4px solid #ff4757; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5;">${escapeHtml(description)}</div>
                     <p style="margin-top: 20px;">Ảnh chụp không gian làm việc của học viên lúc gặp lỗi được đính kèm bên dưới và đính kèm trong thư.</p>
                     <div style="text-align: center; margin-top: 15px;">
                         <img src="cid:bugScreenshot" alt="Ảnh chụp màn hình lỗi" style="max-width: 100%; border: 2px solid #dfe6e9; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);" />
@@ -172,7 +255,7 @@ exports.reportBug = async (req, res) => {
         };
 
         // Nếu có ảnh screenshot Base64 gửi lên
-        if (screenshot && screenshot.includes("base64,")) {
+        if (typeof screenshot === 'string' && screenshot.includes("base64,")) {
             const base64Data = screenshot.split("base64,")[1];
             mailOptions.attachments.push({
                 filename: 'bug-screenshot.png',

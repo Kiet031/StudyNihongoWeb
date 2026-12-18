@@ -3,6 +3,30 @@
    Fully modular implementation for StudyNihongoWeb
 ========================================================= */
 
+// Keeps the view that innerHTML just replaced on screen for one short exit slide (no ids, inert, not clickable).
+function slideOutReplacedView(card, records) {
+    // A graded view replaces its own question in place: no slide.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || card.classList.contains('is-graded')) return;
+    const removed = records.flatMap(record => [...record.removedNodes]).filter(node => node.nodeType === 1);
+    if (!removed.length || !card.isConnected || !card.childElementCount || !card.offsetWidth) return;
+    card.parentElement.querySelectorAll(':scope > .learn-card-ghost').forEach(old => old.remove());
+    const ghost = card.cloneNode(false);
+    ghost.removeAttribute('id');
+    ghost.removeAttribute('data-exit-motion');
+    ghost.classList.remove('correct-feedback', 'wrong-feedback', 'is-graded');
+    ghost.classList.add('learn-card-ghost');
+    ghost.inert = true;
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.append(...removed);
+    ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    Object.assign(ghost.style, {
+        top: `${card.offsetTop}px`, left: `${card.offsetLeft}px`,
+        width: `${card.offsetWidth}px`, height: `${card.offsetHeight}px`
+    });
+    card.after(ghost);
+    setTimeout(() => ghost.remove(), 160);
+}
+
 class LearnMode {
     constructor(vocabList, setId, deckTitle) {
         this.originalCards = vocabList || [];
@@ -21,7 +45,6 @@ class LearnMode {
 
         this.batchSize = 7;           // Size of the small study session
         this.streak = 0;              // Current correct streak count
-        this.previousStreak = 0;      // Cache previous streak for override restore
 
         this.sessionQueue = [];       // Active cards in current batch
         this.wrongList = [];          // Cards answered incorrectly in this batch
@@ -47,6 +70,14 @@ class LearnMode {
         this.arrangementMotionClones = new Set();
         this.questionAlignmentObserver = null;
 
+        // Display only (summary screens): never read by the queue or level logic.
+        this.longestStreak = 0;
+        this.errorCounts = new Map();     // card id -> times wrong this visit
+        this.roundMissed = new Map();     // card id -> card, wrong in the current round
+        this.roundFirstTry = new Set();   // card ids right on the first try this round
+        this.roundNumber = 0;
+        this.choiceGraded = false;        // the tiles were already graded on click
+
         this.initializeUIElements();
         this.bindEvents();
 
@@ -60,10 +91,7 @@ class LearnMode {
     // Strip HTML to extract clean text for cards
     stripHTML(html) {
         if (!html) return "";
-        let tmp = document.createElement("DIV");
-        tmp.innerHTML = html;
-        // Strip out common spacing symbols often present in raw input
-        return (tmp.textContent || tmp.innerText || "").trim();
+        return window.textFromHtml(html);
     }
 
     // Convert deck vocab list to clean structure with ảo levels (0: New, 1: Familiar, 2: Mastered)
@@ -131,19 +159,131 @@ class LearnMode {
         window.showToast(message, toastType);
 
         // Update UI dynamically on DOM without reloading the full view
-        const toggleBtns = document.querySelectorAll('#learn-mode-toggle-btn');
-        toggleBtns.forEach(btn => {
-            btn.setAttribute('title', this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự');
-            const icon = btn.querySelector('i');
-            if (icon) {
-                icon.className = this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9';
-            }
+        document.querySelectorAll('#learn-mode-toggle-btn').forEach(btn => { btn.outerHTML = this.studyToggleMarkup(); });
+        const toggleBtn = document.getElementById('learn-mode-toggle-btn');
+        if (toggleBtn) { toggleBtn.onclick = () => this.toggleStudyMode(); toggleBtn.focus(); }
+    }
+
+    // --- SHARED VIEW PIECES ---
+    icon(name) {
+        return `<svg class="learn-ic" aria-hidden="true" focusable="false"><use href="#lm-i-${name}"/></svg>`;
+    }
+
+    studyToggleMarkup() {
+        const shuffled = this.studyMode === 'shuffle';
+        const label = shuffled ? 'Thứ tự: xáo trộn. Bấm để học tuần tự' : 'Thứ tự: tuần tự. Bấm để xáo trộn';
+        return `<button type="button" class="learn-tool" id="learn-mode-toggle-btn" aria-label="${label}" title="${label}">${this.icon(shuffled ? 'shuffle' : 'order')}<span>${shuffled ? 'Xáo trộn' : 'Tuần tự'}</span></button>`;
+    }
+
+    directionMarkup() {
+        const review = this.isReviewQuestion ? '<span class="learn-dir-review">Ôn lại</span>' : '';
+        return `<p class="learn-dir">${review}Nghĩa ${this.icon('arrow')} Từ tiếng Nhật</p>`;
+    }
+
+    promptMarkup() {
+        return `<h2 class="learn-question-text"><span>${window.escapeHtml(this.currentCard.definition)}</span></h2>`;
+    }
+
+    sayButtonMarkup(term) {
+        const safe = window.escapeHtml(term);
+        return `<button type="button" class="learn-say" data-say="${safe}" aria-label="Nghe ${safe}" title="Nghe phát âm">${this.icon('speak')}</button>`;
+    }
+
+    // Tools row: labelled on wide screens, icons with aria-labels on phones; "Không biết" always keeps its words.
+    toolsMarkup({ hint = false } = {}) {
+        return `
+            <div class="learn-footer">
+                <button type="button" class="learn-tool" id="learn-report-btn" aria-label="Báo lỗi câu hỏi" title="Báo lỗi câu hỏi">${this.icon('flag')}<span>Báo lỗi</span></button>
+                ${this.studyToggleMarkup()}
+                ${hint ? `<button type="button" class="learn-tool" id="learn-show-hint-btn" aria-label="Gợi ý chữ đầu" title="Gợi ý chữ đầu">${this.icon('bulb')}<span>Gợi ý</span></button>` : ''}
+                <button type="button" class="learn-tool learn-tool--dk" id="learn-dont-know-btn">${this.icon('dk')}<span>Không biết</span></button>
+            </div>`;
+    }
+
+    sealMarkup() {
+        return '<span class="learn-seal" lang="ja" aria-hidden="true">正</span>';
+    }
+
+    loopMarkup() {
+        return '<svg class="learn-loop" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path pathLength="1" vector-effect="non-scaling-stroke" d="M8 21C6 9 30 3 52 3s42 5 43 16c1 12-24 17-48 17S3 32 4 18C5 10 18 6 30 5"/></svg>';
+    }
+
+    // Every card view goes through here. A graded view stays in place (no slide) and, when settled, replays nothing.
+    setCardView(html, { graded = false, settled = false } = {}) {
+        this.cardContainer.classList.toggle('is-graded', graded);
+        this.cardContainer.classList.toggle('is-settled', settled);
+        this.cardContainer.innerHTML = html;
+        this.cardContainer.querySelectorAll('.learn-say').forEach(btn => {
+            btn.onclick = (e) => { e.stopPropagation(); this.speak(btn.dataset.say, btn); };
         });
+        this.fitToScreen();
+    }
+
+    // Display only: while the view runs past the screen, lower --fit (room and type; tap targets keep 2.75rem,
+    // see learn.css) until it fits. reset=false only shrinks, so slips never grow under the finger mid-word.
+    fitToScreen({ reset = true } = {}) {
+        const wrap = this.wrapper;
+        if (!wrap || !wrap.isConnected || wrap.style.display === 'none') return;
+        const main = wrap.closest('.main-content');
+        const box = main && /auto|scroll|hidden/.test(getComputedStyle(main).overflowY) ? main : null;   // desktop scrolls .main-content, phones the page
+        // The wrapper stretches with the page, so measure what it holds: the card plus the wrapper's bottom padding.
+        const overflow = () => {
+            const bottom = this.cardContainer.getBoundingClientRect().bottom + parseFloat(getComputedStyle(wrap).paddingBottom);
+            return box
+                ? bottom - box.getBoundingClientRect().top + box.scrollTop - box.clientHeight
+                : bottom + window.scrollY - window.innerHeight;
+        };
+        // Sizes must land at once to be measured: any transition (even the 0.01ms reduced-motion one) would report the old size.
+        wrap.classList.add('is-fitting');
+        let fit = reset ? 1 : Number(wrap.style.getPropertyValue('--fit')) || 1;
+        wrap.style.setProperty('--fit', String(fit));
+        while (overflow() > 0.5 && fit > 0.5) {
+            fit = Math.round((fit - 0.05) * 100) / 100;
+            wrap.style.setProperty('--fit', String(fit));
+        }
+        wrap.getBoundingClientRect();   // settle before transitions come back, so nothing animates to the new size
+        wrap.classList.remove('is-fitting');
+    }
+
+    speak(text, btn) {
+        if (!text || typeof window.speakText !== 'function') return;
+        btn?.classList.add('is-playing');
+        const stop = () => btn?.classList.remove('is-playing');
+        if (!window.speakText(text, 'ja-JP', { onend: stop, onerror: stop })) stop();
+    }
+
+    announce(message) {
+        const live = document.getElementById('learn-live');
+        if (!live) return;
+        live.textContent = '';
+        setTimeout(() => { live.textContent = message; }, 120);   // after the re-render, so it is read once
+    }
+
+    // The 正 stamp's "cộp" (the same sound as Đã biết in Thẻ ghi nhớ) and a few sakuga ticks round the seal.
+    celebrate(seal) {
+        const fcfx = window.FcFx, fx = window.SakugaFX;
+        fcfx?.prime();
+        if (!seal || !fx || fx.calm) return;
+        fcfx?.theme();
+        setTimeout(() => {
+            if (!seal.isConnected) return;
+            fcfx?.tone({ from: 190, to: 58, length: 0.15, gain: 1, click: 0.45 });
+            const c = fx.at(seal);
+            fx.ticks(c.x, c.y, { n: 3, r: c.w * 0.75, len: 11, dir: -2.3, fan: 0.4, life: 0.34 });
+            fx.ticks(c.x, c.y, { n: 2, r: c.w * 0.75, len: 10, dir: -0.5, fan: 0.4, life: 0.32 });
+            fx.kira(c.x + c.w * 0.7, c.y - c.h * 0.55, { r: 8, life: 0.5 });
+        }, 200);   // the seal's stamp lands about here
     }
 
     initializeUIElements() {
         this.wrapper = document.getElementById('learn-wrapper');
         this.cardContainer = document.getElementById('learn-card');
+        // Display only: each replaced view slides out as a ghost while the new one slides in. One observer per element.
+        if (this.cardContainer && !this.cardContainer.dataset.exitMotion) {
+            this.cardContainer.dataset.exitMotion = 'on';
+            const card = this.cardContainer;
+            new MutationObserver(records => slideOutReplacedView(card, records)).observe(card, { childList: true });
+        }
         this.progressLeft = document.getElementById('learn-progress-left');
         this.progressRight = document.getElementById('learn-progress-right');
         this.progressSegments = document.getElementById('learn-progress-segments');
@@ -277,6 +417,23 @@ class LearnMode {
         // Clear existing and bind
         document.removeEventListener('keydown', this.keyboardHandler);
         document.addEventListener('keydown', this.keyboardHandler);
+
+        // Re-fit after rotation, window resizes and the phone toolbar showing or hiding (one pass per frame).
+        this.resizeHandler = () => {
+            if (this.resizeFrame) return;
+            this.resizeFrame = requestAnimationFrame(() => { this.resizeFrame = null; this.fitToScreen(); });
+        };
+        window.addEventListener('resize', this.resizeHandler);
+        // The card can still grow after a render (a web font arriving, a line re-wrapping): shrink again, never grow.
+        if (typeof ResizeObserver === 'function' && this.cardContainer) {
+            this.fitObserver = new ResizeObserver(() => {
+                if (this.fitFrame) return;
+                this.fitFrame = requestAnimationFrame(() => { this.fitFrame = null; this.fitToScreen({ reset: false }); });
+            });
+            this.fitObserver.observe(this.cardContainer);
+            const top = document.getElementById('learn-top');
+            if (top) this.fitObserver.observe(top);
+        }
     }
 
     // Start or resume a session of cards
@@ -289,6 +446,10 @@ class LearnMode {
             this.updateProgressBar();
             return;
         }
+
+        this.roundMissed = new Map();
+        this.roundFirstTry = new Set();
+        this.roundNumber += 1;
 
         if (!this.isMixedQuestionMode()) {
             // Single-mode study is a linear pass: show every remaining card once,
@@ -318,6 +479,7 @@ class LearnMode {
         this.isLocked = false;
         this.hintUsed = false;
         this.isInFeedbackState = false;
+        this.choiceGraded = false;
 
         if (this.sessionQueue.length === 0) {
             // End of batch
@@ -366,37 +528,23 @@ class LearnMode {
 
         // Generate options (1 correct, 3 distractors)
         const options = this.generateMultipleChoiceOptions(correctTerm);
+        this.currentOptions = options;
+        this.selectedOption = null;
 
-        this.cardContainer.innerHTML = `
-            <div class="learn-question-header">
-                <div class="learn-label">Định nghĩa</div>
-                <h2 class="learn-question-text">${question}</h2>
-            </div>
-            
-            <div class="learn-options-area">
-                <div class="learn-label">Chọn đáp án đúng</div>
-                <div class="learn-options-grid">
-                    ${options.map((opt, i) => `
-                        <button class="learn-option-btn" data-option="${opt}">
-                            <span class="learn-option-number">${i + 1}</span>
-                            <span class="learn-option-text">${opt}</span>
-                        </button>
-                    `).join('')}
-                </div>
-            </div>
-
-            <div class="learn-footer">
-                <div class="learn-footer-left">
-                    <button class="learn-flag-btn" id="learn-report-btn" title="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
-                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}">
-                        <i class="${this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9'}"></i>
+        this.setCardView(`
+            ${this.directionMarkup()}
+            ${this.promptMarkup()}
+            <div class="learn-options-grid" role="group" aria-label="Chọn từ đúng">
+                ${options.map((opt, i) => `
+                    <button type="button" class="learn-option-btn" data-option="${window.escapeHtml(opt)}">
+                        <span class="learn-option-number" aria-hidden="true">${i + 1}</span>
+                        <span class="learn-option-text" lang="ja">${window.escapeHtml(opt)}</span>
                     </button>
-                </div>
-                <div class="learn-footer-right">
-                    <button class="learn-action-link" id="learn-dont-know-btn"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
-                </div>
+                `).join('')}
             </div>
-        `;
+            <p class="learn-keys"><kbd>1</kbd>–<kbd>4</kbd> chọn đáp án</p>
+            ${this.toolsMarkup()}
+        `);
 
         // Bind option clicks
         const optionBtns = this.cardContainer.querySelectorAll('.learn-option-btn');
@@ -453,22 +601,31 @@ class LearnMode {
         const correctTerm = this.currentCard.term;
         const isCorrect = selectedOption === correctTerm;
 
+        this.selectedOption = selectedOption;
+        this.choiceGraded = true;
+        const grid = this.cardContainer.querySelector('.learn-options-grid');
+        grid?.classList.add('is-graded');
         const optionBtns = this.cardContainer.querySelectorAll('.learn-option-btn');
         optionBtns.forEach(btn => {
             const optVal = btn.getAttribute('data-option');
+            btn.setAttribute('aria-disabled', 'true');
             if (optVal === correctTerm) {
                 btn.classList.add('correct');
+                if (isCorrect) btn.insertAdjacentHTML('beforeend', this.sealMarkup());
+                else btn.querySelector('.learn-option-text')?.insertAdjacentHTML('beforeend', this.loopMarkup());
             } else if (btn === clickedBtn && !isCorrect) {
                 btn.classList.add('wrong');
+            } else {
+                btn.classList.add('is-dim');
             }
         });
+        if (isCorrect) this.celebrate(this.cardContainer.querySelector('.learn-option-btn.correct .learn-seal'));
 
         if (isCorrect) {
             // Play Correct Audio-Visual Feedbacks
             this.playAudioFeedback('correct');
             this.cardContainer.classList.add('correct-feedback');
 
-            this.previousStreak = this.streak;
             this.streak++;
             this.currentCard.level = this.isMixedQuestionMode() ? 1 : 2;
             this.currentCard.consecutiveErrors = 0; // Reset errors
@@ -483,7 +640,6 @@ class LearnMode {
             this.playAudioFeedback('incorrect');
             this.cardContainer.classList.add('wrong-feedback');
 
-            this.previousStreak = this.streak;
             this.streak = 0;
 
             // Track consecutive errors
@@ -509,46 +665,35 @@ class LearnMode {
 
         this.arrangementState = new ArrangementState(this.currentCard.term, {
             idPrefix: `card-${this.currentCard.id}-${Date.now()}`,
-            isInstructionVisible: !this.arrangementInstructionsSeen,
+            // The how-to sits in the empty answer line and, for screen readers, in a hidden description;
+            // a block that shows then collapses would push the card past the screen and jump the layout.
+            isInstructionVisible: false,
             distractorValues: this.generateArrangementDistractorValues(this.currentCard)
         });
 
-        this.cardContainer.innerHTML = `
-            <div class="learn-question-header">
-                <div class="learn-label">Định nghĩa</div>
-                <h2 class="learn-question-text">${question}</h2>
-            </div>
-
+        this.setCardView(`
+            ${this.directionMarkup()}
+            ${this.promptMarkup()}
             <div class="learn-write-area learn-arrangement" id="learn-arrangement">
                 <section class="learn-arrangement-section" aria-labelledby="learn-arrangement-answer-label">
                     <div class="learn-arrangement-heading">
-                        <div class="learn-label" id="learn-arrangement-answer-label">Đáp án của bạn</div>
-                        <p class="learn-arrangement-instruction" id="learn-arrangement-instruction" role="status" aria-live="polite"></p>
+                        <h3 class="learn-arrangement-title" id="learn-arrangement-answer-label">Đáp án của bạn</h3>
+                        <p class="ds-visually-hidden" id="learn-arrangement-instruction">Chạm ký tự để xếp đáp án. Kéo ký tự trong đáp án để đổi vị trí; dùng Alt + mũi tên trái/phải khi dùng bàn phím.</p>
                     </div>
                     <div class="learn-arrangement-answer" id="learn-arrangement-answer" role="list" aria-describedby="learn-arrangement-instruction"></div>
                 </section>
 
                 <section class="learn-arrangement-section" aria-labelledby="learn-arrangement-bank-label">
-                    <div class="learn-label" id="learn-arrangement-bank-label">Ngân hàng ký tự</div>
+                    <h3 class="learn-arrangement-title" id="learn-arrangement-bank-label">Mảnh chữ</h3>
                     <div class="learn-arrangement-bank" id="learn-arrangement-bank" role="list"></div>
                 </section>
                 <p class="learn-arrangement-live" id="learn-arrangement-live" aria-live="polite" aria-atomic="true"></p>
             </div>
-
-            <div class="learn-footer">
-                <div class="learn-footer-left">
-                    <button class="learn-flag-btn" id="learn-report-btn" type="button" title="Báo cáo lỗi câu hỏi" aria-label="Báo cáo lỗi câu hỏi"><i class="fa-regular fa-flag"></i></button>
-                    <button class="learn-toggle-mode-btn" id="learn-mode-toggle-btn" type="button" title="${this.studyMode === 'shuffle' ? 'Đang xáo trộn' : 'Đang học tuần tự'}" aria-label="Đổi thứ tự học">
-                        <i class="${this.studyMode === 'shuffle' ? 'fa-solid fa-shuffle' : 'fa-solid fa-arrow-down-1-9'}"></i>
-                    </button>
-                    <button class="learn-action-link" id="learn-show-hint-btn" type="button"><i class="fa-regular fa-lightbulb"></i> <span class="hide-mobile-text">Hiển thị gợi ý</span></button>
-                </div>
-                <div class="learn-footer-right">
-                    <button class="learn-action-link" id="learn-dont-know-btn" type="button"><i class="fa-regular fa-circle-question"></i> <span class="hide-mobile-text">Bạn không biết?</span></button>
-                    <button class="learn-submit-btn" id="learn-submit-btn" type="button" disabled>Kiểm tra</button>
-                </div>
+            ${this.toolsMarkup({ hint: true })}
+            <div class="learn-actions">
+                <button class="learn-btn learn-submit-btn" id="learn-submit-btn" type="button" disabled>Kiểm tra <kbd>Enter</kbd></button>
             </div>
-        `;
+        `);
 
         this.renderArrangementTokens();
 
@@ -757,26 +902,6 @@ class LearnMode {
         }
     }
 
-    setArrangementInstructionVisibility(instruction, isVisible) {
-        const text = 'Chạm ký tự để xếp đáp án. Kéo ký tự trong đáp án để đổi vị trí; dùng Alt + mũi tên trái/phải khi dùng bàn phím.';
-        if (this.arrangementInstructionCollapseTimer) {
-            clearTimeout(this.arrangementInstructionCollapseTimer);
-            this.arrangementInstructionCollapseTimer = null;
-        }
-        if (isVisible) {
-            instruction.textContent = text;
-            requestAnimationFrame(() => instruction.classList.add('is-visible'));
-            return;
-        }
-        instruction.classList.remove('is-visible');
-        if (instruction.textContent) {
-            this.arrangementInstructionCollapseTimer = setTimeout(() => {
-                if (!instruction.classList.contains('is-visible')) instruction.textContent = '';
-                this.arrangementInstructionCollapseTimer = null;
-            }, 240);
-        }
-    }
-
     clearQuestionAlignmentObserver() {
         if (this.questionAlignmentObserver) {
             this.questionAlignmentObserver.disconnect();
@@ -811,6 +936,11 @@ class LearnMode {
             this.autoAdvanceTimeout = null;
         }
         if (this.keyboardHandler) document.removeEventListener('keydown', this.keyboardHandler);
+        if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler);
+        if (this.resizeFrame) cancelAnimationFrame(this.resizeFrame);
+        if (this.fitFrame) cancelAnimationFrame(this.fitFrame);
+        this.fitObserver?.disconnect();
+        this.wrapper?.style.removeProperty('--fit');
     }
 
     renderArrangementTokens() {
@@ -819,11 +949,9 @@ class LearnMode {
 
         const answer = this.cardContainer.querySelector('#learn-arrangement-answer');
         const bank = this.cardContainer.querySelector('#learn-arrangement-bank');
-        const instruction = this.cardContainer.querySelector('#learn-arrangement-instruction');
         const submitBtn = this.cardContainer.querySelector('#learn-submit-btn');
-        if (!answer || !bank || !instruction || !submitBtn) return;
+        if (!answer || !bank || !submitBtn) return;
 
-        this.setArrangementInstructionVisibility(instruction, state.isInstructionVisible);
         answer.setAttribute('aria-label', state.selectedTokens.length
             ? `Đáp án hiện tại: ${state.answer}`
             : 'Đáp án hiện tại đang trống');
@@ -841,11 +969,14 @@ class LearnMode {
                 this.arrangementInstructionTimer = null;
             }
         }
+        this.fitToScreen({ reset: false });   // a slip moving between rows can change the height
     }
 
     createArrangementAnswerMarkup(state) {
         return state.selectedTokens.map(token => this.createArrangementTokenMarkup(token, 'answer')).join('')
-            || '<p class="learn-arrangement-empty">Chọn các ký tự theo đúng thứ tự.</p>';
+            || `<p class="learn-arrangement-empty">${window.matchMedia('(pointer: coarse)').matches
+                ? 'Chạm ký tự theo đúng thứ tự, kéo để đổi chỗ.'
+                : 'Bấm ký tự theo đúng thứ tự; kéo hoặc Alt + ←/→ để đổi chỗ.'}</p>`;
     }
 
     createArrangementTokenMarkup(token, location) {
@@ -858,7 +989,7 @@ class LearnMode {
             <span class="learn-arrangement-token-item" role="listitem">
                 <button class="learn-arrangement-token learn-arrangement-token--${location}" type="button"
                     data-token-id="${token.id}" aria-label="${this.escapeHTML(label)}" draggable="false">
-                    <span aria-hidden="true">${value}</span>
+                    <span aria-hidden="true" lang="ja">${value}</span>
                 </button>
             </span>`;
     }
@@ -1097,9 +1228,9 @@ class LearnMode {
             .filter(button => button.dataset.tokenId !== draggedTokenId);
         for (let index = 0; index < buttons.length; index += 1) {
             const rect = buttons[index].getBoundingClientRect();
-            const isAboveMiddle = clientY < rect.top + (rect.height / 2);
-            const isBeforeOnSameRow = clientY <= rect.bottom && clientX < rect.left + (rect.width / 2);
-            if (isAboveMiddle || isBeforeOnSameRow) return index;
+            // Within a slip's row only x decides; a hand that wobbles above the slip's middle is still on that row.
+            const isOnRow = clientY >= rect.top && clientY <= rect.bottom;
+            if (isOnRow ? clientX < rect.left + (rect.width / 2) : clientY < rect.top) return index;
         }
         return buttons.length;
     }
@@ -1145,7 +1276,6 @@ class LearnMode {
             this.playAudioFeedback('correct');
             this.cardContainer.classList.add('correct-feedback');
 
-            this.previousStreak = this.streak;
             this.streak++;
             this.currentCard.level = 2; // Mastered!
             this.currentCard.consecutiveErrors = 0; // Reset errors
@@ -1156,12 +1286,9 @@ class LearnMode {
 
             // Keep the existing transient success state without rebuilding the question.
             if (submitBtn) {
-                submitBtn.style.backgroundColor = 'var(--learn-success)';
-                submitBtn.style.color = '#0b0a26';
+                submitBtn.classList.add('is-right');
                 submitBtn.textContent = "Chính xác!";
             }
-
-            window.showToast("Tuyệt vời! Bạn đã viết đúng.", "success");
 
             // Sync mastered progress to DB
             this.syncProgressToDatabase(this.currentCard.id, 1);
@@ -1176,7 +1303,6 @@ class LearnMode {
             this.playAudioFeedback('incorrect');
             this.cardContainer.classList.add('wrong-feedback');
 
-            this.previousStreak = this.streak;
             this.streak = 0;
 
             // Track consecutive errors
@@ -1197,7 +1323,6 @@ class LearnMode {
             this.playAudioFeedback('incorrect');
             this.cardContainer.classList.add('wrong-feedback');
 
-            this.previousStreak = this.streak;
             this.streak = 0;
 
             this.currentCard.consecutiveErrors = (this.currentCard.consecutiveErrors || 0) + 1;
@@ -1214,6 +1339,8 @@ class LearnMode {
     // Separation of state demotion and correction rendering
     executeIncorrectFlow(userEnteredText) {
         this.isLocked = true;
+        this.roundMissed.set(this.currentCard.id, this.currentCard);
+        this.errorCounts.set(this.currentCard.id, (this.errorCounts.get(this.currentCard.id) || 0) + 1);
         this.currentCard.level = 0; // Demote level to 0
         this.updateProgressBar();
 
@@ -1234,40 +1361,58 @@ class LearnMode {
 
     // --- HIGH-FIDELITY FEEDBACK VIEWS (MÀN HÌNH PHẢN HỒI ĐÚNG / SAI) ---
 
+    // The answer area of a feedback view: the question's own tiles (or slip lines), graded where they stand.
+    gradedAnswerMarkup(isRight, userEnteredText = '') {
+        const term = this.currentCard.term;
+        const say = this.sayButtonMarkup(term);
+        if (this.currentMode === 'choice' && this.currentOptions) {
+            const tiles = this.currentOptions.map((opt, i) => {
+                const text = window.escapeHtml(opt);
+                const num = `<span class="learn-option-number" aria-hidden="true">${i + 1}</span>`;
+                if (opt === term) {
+                    return isRight
+                        ? `<div class="learn-option-btn correct">${num}<span class="learn-option-text" lang="ja">${text}</span>${this.sealMarkup()}${say}</div>`
+                        : `<div class="learn-option-btn correct">${num}<span class="learn-option-text" lang="ja">${text}${this.loopMarkup()}</span>${say}</div>`;
+                }
+                if (!isRight && opt === this.selectedOption) {
+                    return `<div class="learn-option-btn wrong">${num}<span class="learn-option-text" lang="ja">${text}</span><span class="learn-flag">Bạn chọn</span></div>`;
+                }
+                return `<div class="learn-option-btn is-dim">${num}<span class="learn-option-text" lang="ja">${text}</span></div>`;
+            }).join('');
+            return `<div class="learn-options-grid is-graded">${tiles}</div>`;
+        }
+        const state = this.arrangementState;
+        const slips = values => values.map(value => `<span class="learn-slip" lang="ja">${window.escapeHtml(value)}</span>`).join('');
+        const right = state?.originalTokens?.length ? state.originalTokens.map(token => token.value) : Array.from(term);
+        const mine = state?.selectedTokens?.length ? state.selectedTokens.map(token => token.value) : Array.from(userEnteredText);
+        const mineLine = !isRight && mine.length
+            ? `<section class="learn-arrangement-section"><h3 class="learn-arrangement-title">Bạn xếp</h3><div class="learn-slot-line is-wrong">${slips(mine)}</div></section>`
+            : '';
+        return `<div class="learn-arrangement is-graded">${mineLine}
+            <section class="learn-arrangement-section"><h3 class="learn-arrangement-title">Đáp án đúng</h3><div class="learn-slot-line is-right">${slips(right)}${isRight ? this.sealMarkup() : ''}${say}</div></section>
+        </div>`;
+    }
+
     renderCorrectFeedbackView() {
         this.isInFeedbackState = true;
         this.clearQuestionAlignmentObserver();
-        const question = this.currentCard.definition;
-        const correctTerm = this.currentCard.term;
+        // Choice tiles were already graded and stamped on click; the view only adds the actions.
+        const settled = this.currentMode === 'choice' && this.choiceGraded;
+        this.longestStreak = Math.max(this.longestStreak, this.streak);
+        if (!this.roundMissed.has(this.currentCard.id)) this.roundFirstTry.add(this.currentCard.id);
 
-        this.cardContainer.innerHTML = `
-            <div class="learn-question-header">
-                <div class="learn-label">Định nghĩa</div>
-                <h2 class="learn-question-text">${question}</h2>
+        this.setCardView(`
+            <p class="learn-verdict is-right">${this.icon('check')} Chính xác!</p>
+            ${this.promptMarkup()}
+            ${this.gradedAnswerMarkup(true)}
+            <p class="learn-keys">Bấm phím bất kỳ để sang câu ngay</p>
+            <div class="learn-footer learn-footer--act">
+                <button type="button" class="learn-btn" id="feedback-continue-btn">Câu tiếp theo ${this.icon('arrow')} <kbd>Enter</kbd><span class="learn-auto-advance-bar" aria-hidden="true"></span></button>
             </div>
-            
-            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px;">
-                <div class="feedback-correct-title">
-                    🎉 ${this.streak} lần đúng liên tiếp!
-                </div>
+        `, { graded: true, settled });
 
-                <!-- Nét liền màu xanh lá bo góc kèm icon Checkmark -->
-                <div class="feedback-box-correct">
-                    <div class="feedback-icon-circle correct">✓</div>
-                    <span class="feedback-word-value">${correctTerm}</span>
-                </div>
-            </div>
-
-            <div class="feedback-footer-nav" style="justify-content: center;">
-                <span class="feedback-instruction-text" style="text-align: center;">
-                    Đang chuyển sang câu tiếp theo... Nhấp vào thẻ hoặc nhấn phím bất kỳ để tiếp tục ngay
-                </span>
-            </div>
-
-            <!-- Thanh tiến trình tự động đếm ngược -->
-            <div class="learn-auto-advance-bar"></div>
-        `;
-
+        if (!settled) this.celebrate(this.cardContainer.querySelector('.learn-seal'));
+        this.announce(`Chính xác: ${this.currentCard.term}.`);
         this.syncQuestionAlignment();
         this.setupFeedbackNavigation();
     }
@@ -1275,61 +1420,23 @@ class LearnMode {
     renderIncorrectFeedbackView(userEnteredText) {
         this.isInFeedbackState = true;
         this.clearQuestionAlignmentObserver();
-        const question = this.currentCard.definition;
-        const correctTerm = this.currentCard.term;
-        const displayWrong = userEnteredText || "Bạn đã bấm 'Bạn không biết?'";
+        const term = window.escapeHtml(this.currentCard.term);
+        const dontKnow = !userEnteredText;
+        const isChoice = this.currentMode === 'choice';
+        const settled = isChoice && this.choiceGraded;
+        const verdict = dontKnow ? `Đáp án là <span lang="ja">${term}</span>`
+            : isChoice ? `Chưa đúng, đáp án là <span lang="ja">${term}</span>` : 'Chưa đúng';
 
-        this.cardContainer.innerHTML = `
-            <div class="learn-question-header">
-                <div class="learn-label">Định nghĩa</div>
-                <h2 class="learn-question-text">${question}</h2>
+        this.setCardView(`
+            <p class="learn-verdict is-wrong">${this.icon('x')} ${verdict}</p>
+            ${this.promptMarkup()}
+            ${this.gradedAnswerMarkup(false, userEnteredText)}
+            <div class="learn-footer learn-footer--act">
+                <button type="button" class="learn-btn" id="feedback-continue-btn">Tiếp tục <kbd>Enter</kbd></button>
+                ${this.currentCard.consecutiveErrors >= 3 ? '<button type="button" class="learn-btn learn-btn--skip" id="feedback-skip-btn">Sai 3 lần liền: bỏ qua từ này, học lại sau</button>' : ''}
             </div>
-            
-            <div style="flex-grow: 1; display: flex; flex-direction: column; justify-content: center; gap: 15px;">
-                <div class="feedback-wrong-title">
-                    <span style="color: #ff9f43;">Đừng lo, bạn vẫn đang học mà!</span>
-                </div>
-
-                <!-- Ô nhập cũ viền đỏ cam, có icon chữ X -->
-                <div class="feedback-box-wrong">
-                    <div class="feedback-icon-circle wrong">✕</div>
-                    <span class="feedback-word-value">${displayWrong}</span>
-                </div>
-
-                <!-- Phân vùng "Đáp án đúng" nét đứt xanh lá và checkmark -->
-                <div class="feedback-section-title-correct">
-                    <span>Đáp án đúng</span>
-                </div>
-                <div class="feedback-box-dashed-correct">
-                    <div class="feedback-icon-circle correct">✓</div>
-                    <span class="feedback-word-value">${correctTerm}</span>
-                </div>
-
-                <!-- Nút Bỏ qua chống ức chế (Anti-Frustration Skip) -->
-                ${this.currentCard.consecutiveErrors >= 3 ? `
-                    <button class="feedback-skip-btn" id="feedback-skip-btn">
-                        <i class="fa-solid fa-eye-slash"></i> Bỏ qua từ này và học lại sau
-                    </button>
-                ` : ''}
-            </div>
-
-            <div class="feedback-footer-nav">
-                <span class="feedback-instruction-text">
-                    Nhấp vào câu trả lời đúng hoặc nhấn phím bất kỳ để tiếp tục
-                </span>
-                <button class="feedback-continue-btn" id="feedback-continue-btn">Tiếp tục</button>
-            </div>
-        `;
-
-        // Bind Ghi đè (Override) click
-        const overrideBtn = document.getElementById('feedback-override-link');
-        if (overrideBtn) {
-            overrideBtn.onclick = (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                this.handleOverride();
-            };
-        }
+        `, { graded: true, settled });
+        this.announce(`${dontKnow ? 'Đáp án là' : 'Chưa đúng. Đáp án là'} ${this.currentCard.term}.`);
 
         // Bind Bỏ qua (Anti-Frustration Skip) click
         const skipBtn = document.getElementById('feedback-skip-btn');
@@ -1370,6 +1477,8 @@ class LearnMode {
 
         const keypressHandler = (e) => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+            if (e.target.closest?.('button') && (e.key === 'Enter' || e.key === ' ')) return;   // the button's own click runs
             handleContinue();
         };
 
@@ -1392,7 +1501,7 @@ class LearnMode {
         // Bind clicking anywhere inside the learn card box
         this.cardContainer.onclick = (e) => {
             // Prevent triggers when clicking buttons
-            if (e.target.id === 'feedback-override-link' || e.target.id === 'feedback-skip-btn' || e.target.closest('#feedback-skip-btn')) {
+            if (e.target.closest('#feedback-skip-btn, .learn-say')) {
                 return;
             }
             handleContinue();
@@ -1402,7 +1511,7 @@ class LearnMode {
         document.removeEventListener('keydown', keypressHandler);
         document.addEventListener('keydown', keypressHandler);
 
-        // Keep a cleanup handler reference if override breaks the screen
+        // Keep a cleanup handler so skipping or a new render can tear this screen down
         this.feedbackCleanup = () => {
             if (this.autoAdvanceTimeout) {
                 clearTimeout(this.autoAdvanceTimeout);
@@ -1414,47 +1523,7 @@ class LearnMode {
         };
     }
 
-    // --- TÍNH NĂNG GHI ĐÈ & BỎ QUA ---
-
-    handleOverride() {
-        if (this.feedbackCleanup) {
-            this.feedbackCleanup();
-        }
-
-        // Restore the streak. Progress is derived from each card's final state.
-        this.streak = this.previousStreak + 1;
-
-        // Overwrite Level
-        const prevLevel = this.currentCard.level;
-        this.currentCard.level = this.isMixedQuestionMode()
-            ? Math.min(2, prevLevel + 1)
-            : 2;
-        this.updateProgressBar();
-
-        // Reset errors
-        this.currentCard.consecutiveErrors = 0;
-
-        // If promoted to level 2, sync database
-        if (this.currentCard.level === 2) {
-            this.syncProgressToDatabase(this.currentCard.id, 1);
-        }
-
-        // Remove from missed card lists
-        this.missedCards = this.missedCards.filter(c => c.id !== this.currentCard.id);
-        this.wrongList = this.wrongList.filter(c => c.id !== this.currentCard.id);
-
-        // Play Correct Audio-Visual Feedbacks again
-        this.playAudioFeedback('correct');
-        this.cardContainer.classList.add('correct-feedback');
-
-        setTimeout(() => {
-            this.cardContainer.classList.remove('correct-feedback');
-        }, 1000);
-
-        // Transition immediately to the Correct screen
-        this.renderCorrectFeedbackView();
-        window.showToast("Đã ghi đè đáp án thành công!", "success");
-    }
+    // --- TÍNH NĂNG BỎ QUA ---
 
     handleAntiFrustrationSkip() {
         if (this.feedbackCleanup) {
@@ -1482,46 +1551,97 @@ class LearnMode {
     }
 
     // --- VICTORY & COMPLETED VIEWS ---
+    // A list of words with a listen button each (summary screens).
+    wordListMarkup(title, cards, tag = () => '') {
+        if (!cards.length) return '';
+        return `
+            <div class="learn-missed">
+                <h3>${title}</h3>
+                <ul>${cards.map(card => `
+                    <li><p class="learn-word"><b lang="ja">${window.escapeHtml(card.term)}</b><span>${window.escapeHtml(card.definition)}</span>${tag(card)}</p>${this.sayButtonMarkup(card.term)}</li>`).join('')}
+                </ul>
+            </div>`;
+    }
+
+    figureMarkup(value, label, { of = null, tone = '' } = {}) {
+        return `<div class="learn-figure${tone ? ` is-${tone}` : ''}"><strong><span data-count-to="${value}">${value}</span>${of === null ? '' : `<small> / ${of}</small>`}</strong><small>${label}</small></div>`;
+    }
+
     showBatchCompletedScreen() {
         this.isLocked = true;
-        this.cardContainer.innerHTML = `
-            <div class="learn-correction-panel" style="text-align: center; align-items: center; justify-content: center; min-height: 350px;">
-                <div style="font-size: 64px; margin-bottom: 20px;"><i class="fa-solid fa-trophy" style="color: gold;"></i></div>
-                <h2 style="font-size: 28px; font-weight: 700; margin: 0 0 10px 0; color: var(--learn-text-primary);">Hoàn thành chặng học!</h2>
-                <p style="color: var(--learn-text-secondary); font-size: 16px; margin: 0 0 30px 0; max-width: 450px;">
-                    Bạn đã học xong và thành thạo nhóm từ này. Tiếp tục duy trì phong độ để chinh phục các từ tiếp theo nhé!
-                </p>
-                <button class="learn-continue-btn" id="learn-batch-continue-btn" style="padding: 18px 40px; min-width: 200px;">
-                    <span>Học chặng tiếp theo</span> <i class="fa-solid fa-graduation-cap"></i>
-                </button>
+        this.syncProgressCounter();
+        const left = this.cards.filter(card => card.level < 2).length;
+        const missed = [...this.roundMissed.values()];
+        this.setCardView(`
+            <div class="learn-summary">
+                <div class="learn-bigseal is-pass" lang="ja" aria-hidden="true">合格</div>
+                <h2 class="learn-summary-title">Xong lượt ${this.roundNumber}</h2>
+                <p class="learn-summary-text">Lượt tới còn ${left} từ chưa thuộc, gồm cả các từ bạn vừa sai.</p>
+                <div class="learn-big">
+                    ${this.figureMarkup(this.progressCounter, 'Đã thuộc', { of: this.cards.length })}
+                    ${this.figureMarkup(this.roundFirstTry.size, 'Đúng ngay lần đầu', { tone: 'moss' })}
+                    ${this.figureMarkup(missed.length, 'Phải làm lại', { tone: 'shu' })}
+                </div>
+                ${this.wordListMarkup('Từ bạn đã sai trong lượt này', missed)}
+                <div class="learn-actions">
+                    <button type="button" class="learn-btn" id="learn-batch-continue-btn">Học lượt tiếp theo ${this.icon('arrow')} <kbd>Enter</kbd></button>
+                </div>
             </div>
-        `;
+        `);
+        this.announce(`Xong lượt ${this.roundNumber}. Đã thuộc ${this.progressCounter} trên ${this.cards.length} từ.`);
 
-        document.getElementById('learn-batch-continue-btn').onclick = () => {
+        const next = document.getElementById('learn-batch-continue-btn');
+        next.onclick = () => {
             this.startNewSession();
         };
+        next.focus({ preventScroll: true });
+        this.celebrateSummary();
+    }
+
+    // Count the figures up from 0, stamp the seal with its "cộp" and a few ticks. Display only; skipped under reduced motion.
+    celebrateSummary() {
+        const panel = this.cardContainer.querySelector('.learn-summary');
+        if (!panel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        panel.querySelectorAll('[data-count-to]').forEach(el => {
+            const target = Number(el.dataset.countTo) || 0;
+            const start = performance.now();
+            const step = (now) => {
+                if (!el.isConnected) return;
+                const t = Math.min(1, (now - start) / 800);
+                el.textContent = Math.round(target * (1 - Math.pow(1 - t, 3)));
+                if (t < 1) requestAnimationFrame(step);
+            };
+            el.textContent = '0';
+            requestAnimationFrame(step);
+        });
+        this.celebrate(panel.querySelector('.learn-bigseal'));
     }
 
     showOverallVictoryScreen() {
         this.isLocked = true;
         this.updateProgressBar();
-        this.cardContainer.innerHTML = `
-            <div class="learn-correction-panel" style="text-align: center; align-items: center; justify-content: center; min-height: 400px;">
-                <div style="font-size: 80px; margin-bottom: 20px; animation: victoryBounce 1s infinite alternate;">🎉</div>
-                <h2 style="font-size: 32px; font-weight: 800; margin: 0 0 10px 0; color: var(--learn-success);">Chúc mừng!</h2>
-                <p style="color: var(--learn-text-secondary); font-size: 18px; margin: 0 0 30px 0; max-width: 500px;">
-                    Bạn đã học thuộc và hoàn thành 100% tất cả các từ trong bộ thẻ <strong>"${this.deckTitle}"</strong> này!
-                </p>
-                <div class="learn-victory-actions">
-                    <button class="learn-continue-btn learn-victory-action learn-victory-action--secondary" id="learn-reset-study-btn" type="button">
-                        <i class="fa-solid fa-rotate-right"></i> Học lại từ đầu
-                    </button>
-                    <button class="learn-continue-btn learn-victory-action" id="learn-back-sets-btn" type="button">
-                        <i class="fa-solid fa-book"></i> Danh sách bộ thẻ
-                    </button>
+        const hardest = [...this.errorCounts.entries()]
+            .sort((a, b) => b[1] - a[1]).slice(0, 5)
+            .map(([id]) => this.cards.find(card => card.id === id)).filter(Boolean);
+        const title = this.deckTitle ? ` “${window.escapeHtml(this.deckTitle)}”` : '';
+        this.setCardView(`
+            <div class="learn-summary learn-summary--victory">
+                <div class="learn-bigseal" lang="ja" aria-hidden="true">完</div>
+                <h2 class="learn-summary-title">Bạn đã thuộc cả bộ${title}</h2>
+                <p class="learn-summary-text">${this.cards.length} từ. Sau vài ngày hãy ôn lại để nhớ lâu.</p>
+                <div class="learn-big">
+                    ${this.figureMarkup(this.cards.length, 'Đã thuộc', { of: this.cards.length, tone: 'moss' })}
+                    ${this.figureMarkup(this.longestStreak, 'Chuỗi đúng dài nhất')}
+                </div>
+                ${this.wordListMarkup('Từ khó nhất (sai nhiều lần)', hardest, card => ` <span class="learn-word-tag">sai ${this.errorCounts.get(card.id)}</span>`)}
+                <div class="learn-actions" style="--cols: 2">
+                    <button type="button" class="learn-btn learn-btn--2" id="learn-reset-study-btn">${this.icon('redo')} Học lại từ đầu</button>
+                    <button type="button" class="learn-btn" id="learn-back-sets-btn">${this.icon('deck')} Về danh sách bộ thẻ</button>
                 </div>
             </div>
-        `;
+        `);
+        this.announce(`Bạn đã thuộc cả bộ, ${this.cards.length} từ.`);
+        this.celebrateSummary();
 
         // Handle study again
         document.getElementById('learn-reset-study-btn').onclick = async () => {
@@ -1530,8 +1650,7 @@ class LearnMode {
                 try {
                     const response = await fetchWithAuth(`/api/flashcards/set/${this.setId}/reset-progress`, {
                         method: 'POST',
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-                    });
+                        });
 
                     if (response.ok) {
                         window.showToast("Đã đặt lại tiến độ! Bắt đầu học lại...", "success");
@@ -1561,53 +1680,82 @@ class LearnMode {
     }
 
     // --- PROGRESS BAR RENDER SYSTEM ---
+    // One segment per lượt (batch of 7), each as wide as its number of words, filled in order.
     updateProgressBar() {
         const total = this.cards.length;
         this.syncProgressCounter();
+        const known = this.progressCounter;
+        const progressPercent = total > 0 ? (known / total) * 100 : 0;
 
-        // Render segment bar capsules based on the real-time progressCounter
-        const numSegments = 6;
-        const progressPercent = total > 0 ? (this.progressCounter / total) * 100 : 0;
-
-        this.progressLeft.textContent = this.progressCounter;
+        this.progressLeft.textContent = known;
         this.progressRight.textContent = total;
 
-        let segmentsHTML = "";
+        const sizes = [];
+        for (let left = total; left > 0; left -= this.batchSize) sizes.push(Math.min(this.batchSize, left));
+        if (this.progressSegments.children.length !== sizes.length) {
+            this.progressSegments.innerHTML = sizes.map(n => `<span class="learn-progress-segment" style="--n: ${n}"></span>`).join('');
+        }
 
-        // Each segment covers (100 / numSegments)%
-        const segmentShare = 100 / numSegments;
-
-        for (let i = 0; i < numSegments; i++) {
-            const minBound = i * segmentShare;
-            const maxBound = (i + 1) * segmentShare;
-
-            let fillWidth = 0;
-            if (progressPercent >= maxBound) {
-                fillWidth = 100;
-            } else if (progressPercent <= minBound) {
-                fillWidth = 0;
-            } else {
-                fillWidth = ((progressPercent - minBound) / segmentShare) * 100;
+        let rest = known;
+        let now = -1;
+        sizes.forEach((n, i) => {
+            const segment = this.progressSegments.children[i];
+            const filled = Math.max(0, Math.min(n, rest));
+            rest -= filled;
+            const wasComplete = segment.classList.contains('is-complete');
+            segment.style.setProperty('--fill', filled / n);
+            segment.classList.toggle('is-complete', filled === n);
+            if (filled < n && now < 0) now = i;
+            segment.classList.toggle('is-now', i === now);
+            if (filled === n && !wasComplete) {
+                // One-shot flash when this segment fills up; restarted cleanly on repeat.
+                segment.classList.remove('just-completed');
+                void segment.offsetWidth;
+                segment.classList.add('just-completed');
             }
+        });
 
-            segmentsHTML += `
-                <div class="learn-progress-segment">
-                    <div class="learn-progress-fill-bar" style="width: ${fillWidth}%"></div>
-                </div>
-            `;
+        const round = document.getElementById('learn-round');
+        if (round) round.textContent = this.isMixedQuestionMode() && sizes.length > 1 ? `· lượt ${now < 0 ? sizes.length : now + 1}/${sizes.length}` : '';
+        this.progressSegments.setAttribute('aria-label', `Đã thuộc ${known} trên ${total} từ`);
+
+        // Sakuga (fc-sakuga.js): a puff at the leading edge when progress grows, a burst when the bar is full.
+        const previousPercent = this.shownProgressPercent ?? progressPercent;
+        this.shownProgressPercent = progressPercent;
+        if (progressPercent > previousPercent) {
+            window.FcFx?.edge(this.progressSegments, progressPercent / 100);
+            if (progressPercent >= 100) window.FcFx?.done(this.progressSegments, () => {});
         }
 
-        // Add the Floating flame badge if streak > 0
-        if (this.streak > 0) {
-            // Position the flame smoothly at the exact overall progress location
-            segmentsHTML += `
-                <div class="learn-streak-flame" style="left: ${progressPercent}%" title="Chuỗi trả lời đúng liên tục!">
-                    <span class="learn-streak-flame-count">${this.streak}</span>
-                </div>
-            `;
-        }
+        this.renderStreak();
+    }
 
-        this.progressSegments.innerHTML = segmentsHTML;
+    // Display only: mirrors this.streak into the 連 badge. Shown from 2 in a row; 5 and every 10 get a small burst.
+    renderStreak() {
+        const box = document.getElementById('learn-streak');
+        if (!box) return;
+        const previous = Number(box.dataset.count) || 0;
+        const next = this.streak;
+        if (previous === next) return;
+
+        box.dataset.count = String(next);
+        box.hidden = next < 2;
+        box.querySelector('.learn-streak-count').textContent = next;
+        box.querySelector('[data-streak-sr]').textContent = `${next} câu đúng liên tiếp`;
+        if (next < 2) return;
+
+        const milestone = next > previous && (next === 5 || next % 10 === 0);
+        box.classList.remove('is-up', 'is-milestone');
+        void box.offsetWidth; // restart the one-shot animation
+        box.classList.add(milestone ? 'is-milestone' : 'is-up');
+
+        const fx = window.SakugaFX;
+        if (milestone && fx && !fx.calm) {
+            window.FcFx?.theme();
+            const c = fx.at(box);
+            fx.ticks(c.x, c.y, { n: 5, r: c.w * 0.6, len: 12, dir: -Math.PI / 2, fan: 0.55, life: 0.4 });
+            fx.kira(c.x + c.w * 0.45, c.y - c.h * 0.5, { r: 9, life: 0.55 });
+        }
     }
 
     // --- AUDIO FEEDBACK (ACTUAL MP3 & WEB AUDIO API AS BACKUP) ---
@@ -1697,7 +1845,7 @@ class LearnMode {
 
         try {
             const canvas = await html2canvas(targetElement, {
-                backgroundColor: '#2e3856',
+                backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--ds-surface').trim(),
                 logging: false,
                 useCORS: true
             });
@@ -1719,12 +1867,12 @@ class LearnMode {
         overlay.id = 'bug-report-modal';
 
         overlay.innerHTML = `
-            <div class="report-modal-box">
-                <h3 class="report-modal-title">
-                    <i class="fa-solid fa-bug" style="color: var(--primary);"></i> Báo Cáo Lỗi & Góp Ý
+            <div class="report-modal-box" role="dialog" aria-modal="true" aria-labelledby="report-modal-title">
+                <h3 class="report-modal-title" id="report-modal-title">
+                    <svg class="learn-ic" aria-hidden="true" focusable="false"><use href="#lm-i-flag"/></svg> Báo lỗi câu hỏi
                 </h3>
-                
-                <p style="margin: 0; color: var(--learn-text-secondary); font-size: 13px;">
+
+                <p class="report-modal-note">
                     Ảnh chụp khung bài học hiện tại đã được nạp tự động bên dưới:
                 </p>
 
@@ -1734,8 +1882,8 @@ class LearnMode {
                 </div>
 
                 <!-- Text Description -->
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                    <label style="font-size: 12px; font-weight: bold; color: var(--learn-text-secondary); text-transform: uppercase; letter-spacing: 0.5px;">
+                <div class="report-field">
+                    <label for="report-description">
                         Mô tả chi tiết lỗi gặp phải
                     </label>
                     <textarea class="report-textarea" id="report-description" placeholder="Mô tả cụ thể lỗi để admin hỗ trợ bạn (ví dụ: đáp án bị dịch sai, ký tự pad bị thiếu...)"></textarea>
@@ -1743,8 +1891,8 @@ class LearnMode {
 
                 <!-- Buttons -->
                 <div class="report-modal-buttons">
-                    <button class="report-btn-cancel" id="report-cancel-btn">Hủy bỏ</button>
-                    <button class="report-btn-send" id="report-send-btn">Gửi báo cáo</button>
+                    <button type="button" class="learn-btn learn-btn--2" id="report-cancel-btn">Hủy bỏ</button>
+                    <button type="button" class="learn-btn" id="report-send-btn">Gửi báo cáo</button>
                 </div>
             </div>
         `;
@@ -1778,8 +1926,7 @@ class LearnMode {
                 const response = await fetchWithAuth('/api/flashcards/report-bug', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
                         description: description,
@@ -1807,15 +1954,14 @@ class LearnMode {
 
     // --- SYNC PROGRESS TO THE DATABASE ---
     async syncProgressToDatabase(cardId, isKnownVal) {
-        if (!cardId || !localStorage.getItem('token')) return;
+        if (!cardId || !window.authSession.isSignedIn()) return;
 
         try {
             // Call express server endpoint
             fetchWithAuth('/api/flashcards/update-progress', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ cardId: cardId, isKnown: isKnownVal })
             });
@@ -1845,7 +1991,8 @@ class LearnMode {
 /* =========================================================
    INTEGRATION MANAGER & TAB EVENT HANDLERS
 ========================================================= */
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.authSession.ready;
     const tabFlashcard = document.getElementById('tab-flashcard');
     const tabLearn = document.getElementById('tab-learn');
     const tabListening = document.getElementById('tab-listening');
@@ -1874,6 +2021,27 @@ document.addEventListener("DOMContentLoaded", () => {
             learnInstance.destroy();
         }
         learnInstance = null;
+    }
+
+    // Fewer than 4 cards: a multiple-choice question needs 1 right answer and 3 distractors from the deck.
+    function showTooFewCards(cards) {
+        const learnCard = document.getElementById('learn-card');
+        if (!learnCard) return;
+        const cells = [0, 1, 2, 3].map(i => cards[i]
+            ? `<span>${window.escapeHtml([...window.textFromHtml(cards[i].frontHTML || cards[i].front_html || '').trim()][0] || '?')}</span>`
+            : '<span class="is-empty">+</span>').join('');
+        const title = window.currentDeckTitle ? `Bộ “${window.escapeHtml(window.currentDeckTitle)}”` : 'Bộ này';
+        learnCard.className = 'learn-card';
+        learnCard.innerHTML = `
+            <div class="learn-summary">
+                <div class="learn-cells" lang="ja" aria-hidden="true">${cells}</div>
+                <h2 class="learn-summary-title">Cần ít nhất 4 thẻ để học thông minh</h2>
+                <p class="learn-summary-text">${title} mới có ${cards.length} thẻ. Mỗi câu trắc nghiệm cần 1 đáp án đúng và 3 đáp án nhiễu lấy từ chính bộ thẻ.</p>
+                <div class="learn-actions">
+                    <button type="button" class="learn-btn" id="learn-too-few-back-btn"><svg class="learn-ic" aria-hidden="true" focusable="false"><use href="#lm-i-deck"/></svg> Về thẻ ghi nhớ</button>
+                </div>
+            </div>`;
+        document.getElementById('learn-too-few-back-btn').onclick = () => switchTab('flashcard');
     }
 
     function setActiveTab(activeTab) {
@@ -1940,11 +2108,6 @@ document.addEventListener("DOMContentLoaded", () => {
             destroyListening();
             destroyLearning();
             const cardsLength = window.currentVocabList ? window.currentVocabList.length : 0;
-            if (cardsLength < 4) {
-                window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
-                setActiveTab(tabFlashcard);
-                return;
-            }
 
             setActiveTab(tabLearn);
 
@@ -1969,7 +2132,11 @@ document.addEventListener("DOMContentLoaded", () => {
             document.documentElement.classList.remove('listening-active-page');
 
             // Launch LearnMode instance
-            if (window.currentVocabList && window.currentVocabList.length > 0) {
+            const learnTop = document.getElementById('learn-top');
+            if (learnTop) learnTop.hidden = cardsLength > 0 && cardsLength < 4;
+            if (cardsLength > 0 && cardsLength < 4) {
+                showTooFewCards(window.currentVocabList);
+            } else if (window.currentVocabList && window.currentVocabList.length > 0) {
                 learnInstance = new LearnMode(
                     window.currentVocabList,
                     window.currentSetId,
@@ -1978,7 +2145,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 const learnCard = document.getElementById('learn-card');
                 if (learnCard) {
-                    learnCard.innerHTML = `<p style="color: var(--learn-text-secondary); text-align: center;">Chưa tải được dữ liệu bộ thẻ. Vui lòng bấm vào danh sách bộ thẻ bên dưới để tải lại.</p>`;
+                    learnCard.innerHTML = `<p class="learn-summary-text">Chưa tải được dữ liệu bộ thẻ. Vui lòng bấm vào danh sách bộ thẻ bên dưới để tải lại.</p>`;
                 }
             }
         } else if (mode === 'listening') {
@@ -2012,8 +2179,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // If the user is currently on the learn tab, auto-reload the learn session
         if (tabLearn && tabLearn.classList.contains('active')) {
             if (vocabList && vocabList.length < 4) {
-                window.showToast("Chế độ Học thông minh yêu cầu bộ thẻ phải có tối thiểu từ 4 từ trở lên để tạo các đáp án trắc nghiệm. Vui lòng bổ sung thêm thẻ hoặc chọn chế độ học khác!", "warning");
-                switchTab('flashcard');
+                switchTab('learn');
             } else {
                 destroyLearning();
                 learnInstance = new LearnMode(vocabList, setId, deckTitle);

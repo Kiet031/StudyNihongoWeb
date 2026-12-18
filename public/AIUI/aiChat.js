@@ -1,4 +1,5 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.authSession.ready;
     const chatBox = document.getElementById('chat-box');
     const chatInput = document.getElementById('chat-input');
     const sendBtn = document.getElementById('send-btn');
@@ -7,19 +8,21 @@ document.addEventListener("DOMContentLoaded", () => {
     let conversationHistory = [];
     const introNode = chatBox?.firstElementChild?.cloneNode(true);
     const renderedActionIds = new Set();
-    let lastAuthToken = null;
+    let lastAuthRevision = null;
+    let wasSignedIn = false;
 
     function syncAuthState() {
-        const token = localStorage.getItem('token');
-        const signedIn = Boolean(token);
-        if (token !== lastAuthToken) {
-            if (lastAuthToken) {
+        const signedIn = window.authSession.isSignedIn();
+        const revision = window.authSession.revision();
+        if (revision !== lastAuthRevision) {
+            if (wasSignedIn) {
                 chatBox.replaceChildren(...(introNode ? [introNode.cloneNode(true)] : []));
                 conversationHistory = [];
                 renderedActionIds.clear();
             }
-            lastAuthToken = token;
-            if (token) void restorePendingActions(token);
+            lastAuthRevision = revision;
+            wasSignedIn = signedIn;
+            if (signedIn) void restorePendingActions(revision);
         }
         if (chatInput) {
             chatInput.disabled = !signedIn;
@@ -35,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const aiPanel = document.querySelector('.ai-panel');
     if (aiPanel) {
         aiPanel.addEventListener('click', (e) => {
-            if (localStorage.getItem('token')) return;
+            if (window.authSession.isSignedIn()) return;
             e.stopPropagation();
             window.showAuthRedirectModal('Bạn đăng nhập để trò chuyện với Sensei nhé.');
         }, true);
@@ -105,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
         choose.className = 'sensei-action__confirm';
         choose.textContent = 'Chuẩn bị danh sách từ';
         choose.addEventListener('click', () => {
-            if (!localStorage.getItem('token') || chatInput.disabled) return;
+            if (!window.authSession.isSignedIn() || chatInput.disabled) return;
             choose.disabled = true;
             chatInput.value = `Tạo bộ thẻ chủ đề ${choice.topic} ${select.value} từ`;
             void handleSend();
@@ -115,12 +118,12 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.appendChild(card);
     }
 
-    async function restorePendingActions(token) {
+    async function restorePendingActions(revision) {
         try {
             const response = await window.fetchWithAuth('/api/ai/actions/pending');
             if (!response.ok) return;
             const data = await response.json();
-            if (localStorage.getItem('token') !== token || !Array.isArray(data.pendingActions)) return;
+            if (window.authSession.revision() !== revision || !Array.isArray(data.pendingActions)) return;
             for (const action of data.pendingActions) {
                 if (typeof action?.id !== 'string' || renderedActionIds.has(action.id)) continue;
                 appendMessage('ai', 'Bạn còn một việc chưa xác nhận. Xem lại bên dưới nếu bạn muốn tiếp tục nhé.', { pendingAction: action });
@@ -198,7 +201,6 @@ document.addEventListener("DOMContentLoaded", () => {
         let confirmationInput = null;
         let confirmationLabel = null;
         let passwordInput = null;
-        let googleCredential = null;
         if (typedName !== null) {
             const warning = document.createElement('p');
             warning.className = 'sensei-action__warning';
@@ -225,26 +227,12 @@ document.addEventListener("DOMContentLoaded", () => {
             passwordLabel.appendChild(passwordInput);
             card.appendChild(passwordLabel);
         }
-        if (needsGoogle) {
-            const googleWrap = document.createElement('div');
-            googleWrap.className = 'sensei-action__google';
-            googleWrap.setAttribute('aria-label', 'Xác thực lại bằng Google');
-            card.appendChild(googleWrap);
-            fetch('/api/config').then((response) => response.json()).then((config) => {
-                if (!window.google?.accounts?.id || !config.googleClientId) throw new Error('Google chưa sẵn sàng.');
-                window.google.accounts.id.initialize({ client_id: config.googleClientId, callback: (response) => {
-                    googleCredential = response.credential;
-                    confirm.disabled = confirmationInput.value.trim() !== typedName || !googleCredential;
-                } });
-                window.google.accounts.id.renderButton(googleWrap, { theme: 'outline', size: 'large', type: 'standard', text: 'signin_with' });
-            }).catch(() => { googleWrap.textContent = 'Chưa mở được nút đăng nhập Google. Bạn tải lại trang rồi thử lại nhé.'; });
-        }
         const controls = document.createElement('div');
         controls.className = 'sensei-action__controls';
         const confirm = document.createElement('button');
         confirm.type = 'button';
         confirm.className = 'sensei-action__confirm';
-        confirm.textContent = confirmLabel;
+        confirm.textContent = needsGoogle ? 'Xác thực và xóa tài khoản' : confirmLabel;
         if (typedName !== null) confirm.disabled = true;
         const cancel = document.createElement('button');
         cancel.type = 'button';
@@ -283,7 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (confirmationInput) {
             confirmationInput.addEventListener('input', () => {
-                confirm.disabled = confirmationInput.value.trim() !== typedName || (needsPassword && !passwordInput.value) || (needsGoogle && !googleCredential);
+                confirm.disabled = confirmationInput.value.trim() !== typedName || (needsPassword && !passwordInput.value);
             });
         }
         if (passwordInput) passwordInput.addEventListener('input', () => {
@@ -292,6 +280,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         async function decide(decision) {
             if (decision === 'confirm' && typedName !== null && confirmationInput.value.trim() !== typedName) return;
+            const googleProof = decision === 'confirm' && needsGoogle
+                ? await window.requestAccountDeletion('Xác thực lại bằng Google để xác nhận yêu cầu xóa tài khoản qua Sensei.')
+                : null;
+            if (decision === 'confirm' && needsGoogle && !googleProof) return;
             confirm.disabled = true;
             cancel.disabled = true;
             if (downloadOnly) downloadOnly.disabled = true;
@@ -301,7 +293,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(decision === 'confirm'
-                        ? { confirm: true, ...(typedName === null ? {} : { confirmationText: confirmationInput.value }), ...(needsPassword ? { password: passwordInput.value } : {}), ...(needsGoogle ? { googleCredential } : {}) }
+                        ? { confirm: true, ...(typedName === null ? {} : { confirmationText: confirmationInput.value }), ...(needsPassword ? { password: passwordInput.value } : {}), ...googleProof }
                         : {})
                 });
                 const data = await response.json();
@@ -327,9 +319,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (typeof window.loadSidebarFolders === 'function') window.loadSidebarFolders();
                     if (action.type === 'create_deck') appendDeckDownloads(card, action.steps[0]?.cards);
                     if (action.type === 'delete_account') {
-                        localStorage.removeItem('token');
-                        localStorage.removeItem('refreshToken');
-                        document.dispatchEvent(new Event('nihongo:auth-changed'));
+                        window.authSession.clear({ notifyTabs: true });
                     }
                 } else if (data.status === 'cancelled') {
                     status.textContent = 'Đã hủy. Sensei chưa thay đổi gì.';
@@ -340,8 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         ? `Sensei chưa xác nhận được đây là tài khoản của bạn. Bạn còn ${data.attemptsRemaining} lần thử.`
                         : 'Yêu cầu đã được hủy sau ba lần thử không thành công.';
                     if (passwordInput) passwordInput.value = '';
-                    googleCredential = null;
-                    confirm.disabled = true;
+                    confirm.disabled = data.attemptsRemaining === 0 || needsPassword;
                     cancel.disabled = data.attemptsRemaining === 0;
                     if (confirmationInput) confirmationInput.disabled = data.attemptsRemaining === 0;
                     if (passwordInput) passwordInput.disabled = data.attemptsRemaining === 0;
@@ -352,7 +341,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 for (const option of card.querySelectorAll('.sensei-action__download-options button')) option.disabled = true;
                 if (confirmationInput) confirmationInput.disabled = true;
                 if (passwordInput) passwordInput.value = '';
-                googleCredential = null;
             } catch (error) {
                 status.textContent = error.message || 'Lỗi kết nối. Vui lòng thử lại.';
                 confirm.disabled = typedName !== null && confirmationInput.value.trim() !== typedName;
@@ -478,8 +466,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function showTypingIndicator() {
         const typingDiv = document.createElement('div');
         typingDiv.id = "typing-indicator";
-        typingDiv.classList.add('message', 'msg-ai');
-        typingDiv.textContent = "Sensei đang suy nghĩ... ⏳";
+        typingDiv.classList.add('message', 'msg-ai', 'ds-skeleton'); // shimmer while waiting (motion.css)
+        typingDiv.textContent = "Sensei đang suy nghĩ…";
         chatBox.appendChild(typingDiv);
         scrollToBottom();
     }
@@ -494,7 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Hàm CHÍNH: Xử lý gửi tin nhắn
     async function handleSend() {
-        if (!localStorage.getItem('token')) {
+        if (!window.authSession.isSignedIn()) {
             syncAuthState();
             window.showAuthRedirectModal('Bạn đăng nhập để trò chuyện với Sensei nhé.');
             return;

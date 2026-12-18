@@ -11,8 +11,8 @@
 
 .report-card {
     background: var(--panel-bg);
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    border-radius: var(--ds-radius-sm);
+    box-shadow: none;
     border: 1px solid var(--border-color);
     padding: 40px;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
@@ -20,7 +20,7 @@
 
 @media (hover: hover) {
     .report-card:hover {
-        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.06), 0 2px 5px rgba(0, 0, 0, 0.03);
+        box-shadow: var(--ds-shadow-stack-sm);
     }
 }
 
@@ -36,8 +36,8 @@
 .report-icon-container {
     width: 60px;
     height: 60px;
-    border-radius: 12px;
-    background: rgba(255, 71, 87, 0.08);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -111,26 +111,28 @@
     padding-left: 45px;
     width: 100%;
     box-sizing: border-box;
-    height: 48px;
-    border: 2px solid var(--border-color);
-    background: #ffffff;
+    min-height: 3rem;
+    height: auto;
+    padding-block: var(--ds-space-2);
+    border: var(--ds-border);
+    background: var(--ds-surface);
     color: var(--text-main);
-    border-radius: 12px;
-    font-size: 13px;
+    border-radius: var(--ds-radius-sm);
+    font-size: 1rem;
+    line-height: var(--ds-leading-snug);
     outline: none;
-    transition: all 0.2s ease;
 }
 
 .input-with-icon input:focus,
 .select-input:focus,
 .report-textarea:focus {
-    border-color: #6c5ce7;
-    box-shadow: 0 0 0 3px rgba(108, 92, 231, 0.1);
+    border-color: var(--ds-ink);
+    box-shadow: 0 0 0 3px var(--ds-focus-halo);
 }
 
 .input-with-icon input:focus~.input-icon,
 .select-input:focus~.input-icon {
-    color: #6c5ce7;
+    color: var(--ds-ink);
 }
 
 /* Custom Textarea */
@@ -144,11 +146,11 @@
     max-height: 350px;
     padding: 15px;
     box-sizing: border-box;
-    border: 2px solid var(--border-color);
-    background: #ffffff;
+    border: var(--ds-border);
+    background: var(--ds-surface);
     color: var(--text-main);
-    border-radius: 12px;
-    font-size: 15px;
+    border-radius: var(--ds-radius-sm);
+    font-size: 1rem;
     line-height: 1.5;
     outline: none;
     resize: vertical;
@@ -167,21 +169,21 @@
     padding: 10px 28px;
     font-size: 15px;
     font-weight: 600;
-    background: #6c5ce7;
+    background: var(--ds-ink);
     border: none;
-    color: #ffffff;
+    color: var(--ds-surface);
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    border-radius: 12px;
-    cursor: pointer;
+    border-radius: var(--ds-radius-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
     transition: all 0.2s ease;
 }
 
 @media (hover: hover) {
     .submit-report-btn:hover {
-        background-color: #5b4bc4;
-        box-shadow: 0 4px 15px rgba(108, 92, 231, 0.25);
+        background-color: var(--ds-ink);
+        box-shadow: var(--ds-shadow-stack-sm);
         transform: translateY(-1px);
     }
 }
@@ -201,7 +203,7 @@
 
     .report-card {
         padding: 24px 16px;
-        border-radius: 12px;
+        border-radius: var(--ds-radius-sm);
     }
 
     .report-header-section {
@@ -220,8 +222,7 @@
 
     .input-with-icon input,
     .select-input {
-        height: 46px;
-        /* 46px >= 44px touch area minimum requirement */
+        min-height: 3rem;
     }
 
     .report-textarea {
@@ -241,3 +242,18 @@
         font-size: 16px;
     }
 }
+
+/* Genkō: the paper plane is posted with the page's one vermilion action. */
+.submit-report-btn { border: var(--ds-border-width) solid var(--ds-shu); background: var(--ds-shu); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
+.submit-report-btn:active { transform: scale(var(--ds-press-scale)); }
+@media (hover: hover) {
+    .submit-report-btn:hover { border-color: var(--ds-shu-deep); background: var(--ds-shu-deep); transform: translateY(var(--ds-lift-distance)); box-shadow: var(--ds-shadow-stack-sm); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .report-icon-container { animation: report-fly var(--ds-duration-reveal) var(--ds-ease-out) 120ms backwards; }
+    .report-form > * { animation: ds-reveal-up var(--ds-duration-reveal) var(--ds-ease-out) backwards; }
+    .report-form > :nth-child(2) { animation-delay: 60ms; }
+    .report-form > :nth-child(3) { animation-delay: 120ms; }
+    .report-form > :nth-child(n+4) { animation-delay: 180ms; }
+}
+@keyframes report-fly { from { opacity: 0; transform: translate(-0.75rem, 0.75rem) rotate(-12deg); } }

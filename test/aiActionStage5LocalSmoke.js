@@ -1,7 +1,7 @@
 // Opt-in HTTP + local MySQL action smoke test. Requires Phase 4 and 5 migrations.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
+const { createSession } = require('../services/authSessions');
 require('dotenv').config({ quiet: true });
 const db = require('../config/db');
 
@@ -27,7 +27,8 @@ async function main() {
         const [folderB] = await db.query('INSERT INTO folders (user_id, name) VALUES (?, ?)', [b.id, folderName]);
         const [setA] = await db.query('INSERT INTO flashcard_sets (user_id, title) VALUES (?, ?)', [a.id, setTitle]);
         await db.query('INSERT INTO flashcard_sets (user_id, title) VALUES (?, ?)', [b.id, `B_${marker}`]);
-        const token = (user) => jwt.sign({ id: user.id, username: user.username }, process.env.TOKEN_SECRET, { expiresIn: '5m' });
+        const tokens = new Map(await Promise.all(users.map(async (user) => [user.id, (await createSession(db, user.id)).accessToken])));
+        const token = (user) => tokens.get(user.id);
         async function post(path, user, body) {
             const response = await fetch(new URL(path, base), {
                 method: 'POST',

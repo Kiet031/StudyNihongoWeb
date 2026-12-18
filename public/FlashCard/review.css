@@ -1,0 +1,608 @@
+/* Ôn tập hôm nay (review.html), "Quyển sách": the session is a book and each card due is a page. The word is on the left
+   page; the answer is written onto the right page by an ink pen, rubbed out by an eraser, and the grade is circled by the
+   teacher's red pen in the grading box (評価欄) printed at the page's foot. On a phone the book shows one page.
+   Mobile first. Motion lives in review.js (WAAPI) and fc-sakuga.js (drawn effects); this file holds the states.
+   Exception to RESPONSIVE_UI_CODING_RULES §6 (no fixed height on text containers): a page has a set height so the book
+   keeps its shape, and the answer inside it is an intentional scrolling region when it is long. */
+.review-page {
+    --review-cover: var(--ds-stack-color);   /* the ink cover by day, darker than the paper by night */
+    --review-paper: var(--ds-surface);
+    --review-edge: var(--ds-line-soft);
+    /* the cover is dark in both themes (ink by day, near-black by night), so what is printed on it keeps fixed night colours */
+    --review-on-cover: #ece6d6;
+    --review-cover-shu: #f27a5f;
+    --review-cover-moss: #8fd3b0;
+    --review-fold-1: color-mix(in oklab, var(--ds-ink) 9%, var(--review-paper));
+    --review-fold-2: color-mix(in oklab, var(--ds-ink) 4%, var(--review-paper));
+    /* washi: a few long fibres, tiled; ink at a low alpha */
+    --review-fibre: var(--ds-fibre);
+    /* a page: what is left of the view under the site bar and the session header */
+    --review-leaf-height: clamp(24rem, calc(100dvh - 17.25rem), 36rem);   /* leaves room for the "Thẻ trước" row under the notebook */
+    --review-ring: 2.6rem;
+    --review-rule: var(--ds-paper-grid);   /* a phone's notebook is ruled */
+    --review-rings: var(--ds-rings);
+    /* a page in the air: the shade it turns into, the light on its folds, the shadow it throws */
+    --review-turn-shade: var(--ds-stack-color);
+    --review-turn-light: color-mix(in oklab, #ffffff 70%, transparent);
+    --review-turn-cast: color-mix(in srgb, var(--ds-stack-color) 30%, transparent);
+    /* page stacks either side, from review.js: the share still to read and the share read (0–1) */
+    --review-left: 0;
+    --review-read: 0;
+    display: grid;
+    align-content: start;
+    gap: var(--ds-space-4);
+    width: min(100%, 64rem);
+    margin-inline: auto;
+    padding-block: var(--ds-space-2) var(--ds-space-5);
+    color: var(--ds-ink);
+}
+/* Night: the page's folds darken toward black instead of toward ink, and a turning page catches less light. */
+:root[data-theme="dark"] .review-page {
+    --review-fold-1: color-mix(in oklab, #000 28%, var(--review-paper));
+    --review-fold-2: color-mix(in oklab, #000 14%, var(--review-paper));
+    --review-turn-light: color-mix(in oklab, var(--ds-ink) 30%, transparent);
+    --review-turn-cast: rgb(0 0 0 / 55%);
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .review-page {
+        --review-fold-1: color-mix(in oklab, #000 28%, var(--review-paper));
+        --review-fold-2: color-mix(in oklab, #000 14%, var(--review-paper));
+        --review-turn-light: color-mix(in oklab, var(--ds-ink) 30%, transparent);
+        --review-turn-cast: rgb(0 0 0 / 55%);
+    }
+}
+.review-page [hidden] { display: none; }
+.review-page :is(h1, h2, p, dl, dd) { margin: 0; }
+.review-page kbd {
+    padding: 0 0.35em;
+    border: 1px solid currentColor;
+    border-radius: var(--ds-radius-sm);
+    font: var(--ds-weight-semibold) 0.7rem var(--ds-font-ui);
+    opacity: 0.75;
+}
+
+/* ───── the session header ───── */
+.review-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-1) var(--ds-space-2); }
+/* One row: back, the title, "?". On a phone the back link is its arrow alone ("Bộ thẻ" stays its name for screen readers). */
+.review-link { grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2); min-width: var(--ds-touch); min-height: var(--ds-touch); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); text-decoration: none; }
+.review-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.review-header h1 { grid-column: 2; grid-row: 1; min-width: 0; font-size: var(--ds-text-xl); letter-spacing: var(--ds-tracking-display); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* room for Vietnamese stacked marks (Ô, ậ): overflow clips the line box */
+.review-status { grid-column: 1 / -1; min-width: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+/* "Còn N thẻ…" is for screen readers only: the folio under the page already shows where you are. Loading, errors and the empty day still show. */
+.review-status[data-kind="count"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.review-status[data-kind="error"] { color: var(--ds-shu-deep); font-weight: var(--ds-weight-semibold); }
+.review-status a { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+.review-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the "?" with how spaced review works, as a small popover */
+.review-help { position: relative; grid-column: 3; grid-row: 1; justify-self: end; }
+.review-help summary {
+    display: grid;
+    place-items: center;
+    width: var(--ds-touch);
+    height: var(--ds-touch);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink-soft);
+    list-style: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.review-help summary::-webkit-details-marker { display: none; }
+.review-help[open] summary { border-color: var(--ds-ink); color: var(--ds-ink); }
+.review-help-body {
+    position: absolute;
+    inset-block-start: calc(100% + var(--ds-space-2));
+    inset-inline-end: 0;
+    z-index: 20;
+    display: grid;
+    gap: var(--ds-space-2);
+    width: min(22rem, calc(100vw - 2rem));
+    padding: var(--ds-space-4);
+    border: var(--ds-border-soft);
+    border-color: var(--ds-ink);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-overlay);
+    box-shadow: var(--ds-shadow-float);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    line-height: var(--ds-leading-body);
+}
+.review-help-body strong { color: var(--ds-ink); }
+
+/* ───── the book: on a phone a top-bound notebook (one sheet, ruled, wire rings); from 64rem a book lying open ───── */
+.review-card { position: relative; display: grid; gap: var(--ds-space-3); min-width: 0; overflow-x: clip; overflow-clip-margin: 1.5rem; }   /* a sheet lifted toward the eye grows wider than the phone */
+.review-book {
+    position: relative;
+    isolation: isolate;   /* the page stacks (z-index -1) sit above the cover, under the pages */
+    margin-block-start: 0.9rem;
+    padding-block-start: 0.95rem;   /* room for the rings */
+    touch-action: pan-y;
+}
+/* the binding: wire rings through punched holes, drawn over everything, a page turning over goes under them */
+.review-rings { position: absolute; inset-block-start: 0.9rem; inset-inline: 0.9rem; z-index: 6; height: 1.55rem; background: var(--review-rings) repeat-x center / 1.65rem 100%; pointer-events: none; }
+/* the sheet: the word on its top half, the answer written under a rule on the bottom half, the grading box at its foot */
+.review-spread {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    height: var(--review-leaf-height);
+    padding: 1.25rem 1rem 0.6rem;
+    border: 1px solid var(--ds-edge);
+    border-radius: 0.2rem 0.2rem 0.6rem 0.6rem;
+    background-color: var(--review-paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.75rem - 1px), var(--review-rule) calc(1.75rem - 1px) 1.75rem), var(--review-fibre);
+    background-position: 0 4.35rem, 0 0;
+    background-size: 100% calc(100% - 4.35rem), auto;
+    background-repeat: no-repeat, repeat;
+}
+/* the sheets still to come show at the foot of the pad: one edge, a second once a third of the day is left */
+.review-spread::before, .review-spread::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0.4rem;
+    inset-block-end: -0.3rem;
+    height: 1rem;
+    border: 1px solid var(--ds-edge);
+    border-block-start: 0;
+    border-radius: 0 0 0.6rem 0.6rem;
+    background: var(--review-paper);
+    opacity: clamp(0, var(--review-left) * 50, 1);
+    pointer-events: none;
+}
+.review-spread::after { inset-inline: 0.8rem; inset-block-end: -0.6rem; opacity: clamp(0, (var(--review-left) - 0.34) * 50, 1); }
+.review-leaf { position: relative; display: grid; grid-template-rows: auto auto; min-width: 0; }
+.review-leaf-back { position: static; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; }
+/* on the pad one head serves both halves: the set's name on the left, Nghe on the right */
+.review-leaf-back .review-leaf-head { position: absolute; inset-block-start: 1.25rem; inset-inline-end: 1rem; z-index: 2; padding: 0; border: 0; }
+.review-set-copy, .review-leaf-front .review-folio { display: none; }
+.review-leaf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-3); min-width: 0; min-height: var(--ds-touch); padding-block-end: var(--ds-space-2); }
+.review-set { min-width: 0; overflow: hidden; color: var(--ds-shu-deep); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: var(--ds-text-sm); text-overflow: ellipsis; white-space: nowrap; }
+.review-leaf-front .review-set { padding-inline-end: 6.5rem; }   /* clear of Nghe */
+.review-speak { flex: none; }
+.review-folio { display: flex; justify-content: center; align-items: center; gap: 0; padding-block-start: var(--ds-space-1); color: var(--ds-ink-soft); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-variant-numeric: tabular-nums; }
+.review-folio::before, .review-folio::after { content: ''; width: 1.5rem; margin-inline: var(--ds-space-2); border-block-start: 1px solid var(--ds-line-soft); }
+.review-folio b { padding-inline-end: 0.25em; }
+.review-folio span { padding-inline-start: 0.25em; }
+.review-folio b { color: var(--ds-ink); }
+
+/* the left page: the word */
+.review-front-body { display: grid; align-content: safe center; justify-items: center; gap: var(--ds-space-2); min-height: 0; padding-block: var(--ds-space-2) var(--ds-space-3); text-align: center; }
+.review-face { display: grid; gap: var(--ds-space-2); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.review-face img { max-width: 100%; height: auto; }
+.review-front-body .review-face {
+    font-family: var(--ds-font-kanji);
+    font-weight: var(--ds-weight-kanji);
+    font-size: clamp(3rem, 2.4rem + 3vw, 4.5rem);
+    line-height: 1.1;
+}
+.review-front-body .review-face[data-size="lg"] { font-size: clamp(2.5rem, 1.8rem + 3.5vw, 4.75rem); }
+.review-front-body .review-face[data-size="md"] { font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem); line-height: 1.35; }
+/* extra fields on the front (a hint, a picture) are small */
+.review-front-body .review-face > * + * { font-family: var(--ds-font-ui); font-weight: var(--ds-weight-regular); font-size: var(--ds-text-lg); line-height: var(--ds-leading-body); color: var(--ds-ink-soft); }
+.review-hint { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+
+/* the right page: the answer, set like a dictionary entry, flush left as print is */
+.review-sheet { position: relative; display: grid; align-content: start; min-height: 0; overflow-y: auto; padding: var(--ds-space-3) 0.25rem var(--ds-space-2); border-block-start: 1.5px solid var(--ds-edge); cursor: var(--ds-cursor-pointer, pointer); overscroll-behavior: contain; }
+/* on a phone a sideways swipe never was the page's; an upward swipe from the lower half is (review.js): there the
+   view does not pan, unless the answer is long enough to scroll inside its area */
+.review-sheet:not(.is-scrollable), .review-leaf-back .review-grades, .review-leaf-back .review-folio { touch-action: none; }
+.review-answer { display: grid; gap: var(--ds-space-4); min-width: 0; text-align: start; }
+.review-entry { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35rem; min-width: 0; }
+.review-term { min-width: 0; overflow-wrap: anywhere; font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: clamp(1.75rem, 1.4rem + 2vw, 3.75rem); line-height: 1.05; }
+.review-term[data-size="lg"] { font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.75rem); }
+.review-term[data-size="md"] { font-size: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem); line-height: 1.3; }
+.review-reading { color: var(--ds-shu-deep); font-family: var(--ds-font-jp); font-weight: var(--ds-weight-medium); font-size: var(--ds-text-xl); letter-spacing: 0.04em; }
+/* the first field is the meaning; the rest quieter; a field in Japanese is an example, marked 例 as a dictionary does */
+.review-back { gap: var(--ds-space-3); }
+.review-back > :first-child { font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.75rem); font-weight: var(--ds-weight-bold); line-height: var(--ds-leading-snug); }
+.review-back > * + * { color: var(--ds-ink-soft); font-size: var(--ds-text-base); line-height: var(--ds-leading-body); }
+.review-back > .is-example { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); color: var(--ds-ink); font-family: var(--ds-font-jp); font-size: var(--ds-text-lg); line-height: var(--ds-leading-jp); }
+.review-back > .is-example::before {
+    content: '例';
+    display: grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-block-start: 0.3em;
+    border: 1px solid var(--ds-edge);
+    border-radius: 0.15rem;
+    font-family: var(--ds-font-kanji);
+    font-weight: var(--ds-weight-kanji);
+    font-size: 0.8rem;
+    line-height: 1;
+}
+.review-back mark { background: none; color: inherit; box-shadow: inset 0 -0.4em 0 var(--ds-marker-wash); }
+/* before the answer is written: the page says where it will go */
+.review-wait { position: absolute; inset: 0; display: none; place-content: center; justify-items: center; gap: var(--ds-space-1); padding: var(--ds-space-4); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); text-align: center; pointer-events: none; }
+.review-wait strong { color: var(--ds-ink); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: var(--ds-text-lg); }
+.review-book:not(.is-shown) .review-answer { visibility: hidden; }
+.review-book:not(.is-shown) .review-wait { display: grid; }
+/* said again on the lines themselves: Chrome can keep an animated child's inherited visibility from before the page
+   was written (the headword stayed hidden on the next card), and a rule on the child itself is restyled every time */
+.review-book.is-shown .review-answer > *, .review-book.is-shown .review-back > * { visibility: visible; }
+.review-book.is-closing .review-spread .review-leaf-back, .review-book.is-closing .review-spread .review-leaf-back * { visibility: hidden; }
+
+/* the grading box printed at the foot of the answer page: four rings to circle */
+.review-grades { display: grid; gap: var(--ds-space-1); padding-block: var(--ds-space-2) var(--ds-space-1); }
+.review-grades-cap { display: flex; justify-content: space-between; gap: var(--ds-space-3); color: var(--ds-ink-soft); font-size: var(--ds-text-xs); }
+.review-grades-cap span:first-child { color: var(--ds-ink); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); }
+.review-grades-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1.5px solid var(--ds-edge); border-radius: var(--ds-radius-sm); }
+.review-grade {
+    --g: var(--ds-ink);
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.1rem;
+    min-width: 0;
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) 0.15rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ds-ink);
+    font: inherit;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.review-grade + .review-grade { border-inline-start: 1px solid var(--ds-line-soft); }
+.review-grade[data-grade="again"] { --g: var(--ds-shu-deep); }
+.review-grade[data-grade="hard"] { --g: var(--ds-marker-ink); }
+.review-grade[data-grade="good"], .review-grade[data-grade="easy"] { --g: var(--ds-moss); }
+/* the empty ring: dashed, in the grade's colour, its character a ghost inside */
+.review-ring {
+    display: grid;
+    place-items: center;
+    width: var(--review-ring);
+    aspect-ratio: 1;
+    margin-block-end: 0.15rem;
+    border: 2px dashed color-mix(in oklab, var(--g) 75%, transparent);
+    border-radius: var(--ds-radius-round);
+    color: color-mix(in oklab, var(--g) 60%, transparent);
+    font-family: var(--ds-font-kanji);
+    font-weight: var(--ds-weight-kanji);
+    font-size: calc(var(--review-ring) * 0.45);
+    line-height: 1;
+}
+.review-grade b { font-size: var(--ds-text-sm); line-height: 1.2; }
+.review-when { min-height: 1.2em; color: var(--ds-ink-soft); font-size: var(--ds-text-xs); line-height: 1.2; }
+.review-grade kbd { display: none; }
+/* printed but not yet usable until the answer is written */
+.review-book:not(.is-revealed) .review-grades { opacity: 0.4; }
+.review-book:not(.is-revealed) .review-grade { cursor: default; }
+/* circled: the chosen ring inked in, the other cells go quiet */
+.review-grades.is-chosen .review-grade:not(.is-chosen) { opacity: 0.45; }
+.review-grade.is-chosen .review-ring { border-style: solid; border-color: var(--g); color: var(--g); background: color-mix(in oklab, var(--g) 12%, var(--review-paper)); }
+.review-grade.is-chosen[data-grade="easy"] .review-ring { background: var(--g); color: var(--review-paper); }
+/* the red-pen marks lie over the answer page */
+.review-marks { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.review-marks path { fill: none; stroke: var(--ds-shu); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* looking back at a card graded earlier: a quiet note, in the progress colour (son stays the teacher's pen) */
+.review-history-note { display: flex; align-items: center; gap: var(--ds-space-2); padding: var(--ds-space-2) var(--ds-space-3); border: 1px solid var(--ds-moss); border-radius: var(--ds-radius-sm); background: var(--ds-moss-wash); color: var(--ds-ink); font-size: var(--ds-text-sm); }
+.review-history-note svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--ds-moss); }
+.review-history-note b { color: var(--ds-moss); }
+.review-history-note s { color: var(--ds-ink-soft); text-decoration-color: var(--ds-shu); }
+/* under the book: back on the left, forward (while looking back) on the right */
+.review-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--ds-space-2); }
+.review-nav:not(:has(button:not([hidden]))) { display: none; }
+.review-nav-forward { margin-inline-start: auto; min-height: var(--ds-touch); font-size: var(--ds-text-sm); }
+.review-nav kbd { display: none; }
+.review-nav .review-nav-forward kbd { border-color: currentColor; }
+
+/* index tabs along the top edge, one per graded card; a son slip per Quên still to come back */
+.review-tabs { position: absolute; inset-block-end: calc(100% - 0.15rem); inset-inline-start: 1.25rem; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 0.6rem); gap: 2px; max-width: calc(100% - 6rem); margin: 0; padding: 0; list-style: none; }
+.review-tabs li { height: 0.7rem; border: 1px solid var(--ds-edge); border-block-end: 0; background: var(--review-paper); transform-origin: 50% 100%; }
+.review-tabs li[data-ink="again"] { border-color: var(--ds-shu); background: var(--ds-shu); }
+.review-tabs li[data-ink="hard"] { background: var(--ds-marker); }
+.review-tabs li[data-ink="good"] { border-color: var(--ds-moss); background: var(--ds-moss-wash); }
+.review-tabs li[data-ink="easy"] { border-color: var(--ds-moss); background: var(--ds-moss); }
+.review-slips { position: absolute; inset-block-end: calc(100% - 0.15rem); inset-inline-end: 1.25rem; display: flex; gap: 3px; }
+.review-slips span { width: 0.75rem; height: 1.15rem; border: 1px solid var(--ds-shu-deep); border-block-end: 0; background: var(--ds-shu); transform-origin: 50% 100%; }
+.review-ribbon { display: none; }
+/* more cards than tabs can show: a plain bar under the book instead */
+.review-progress { width: 100%; height: 0.625rem; border: var(--ds-border-soft); border-color: var(--ds-ink); border-radius: var(--ds-radius-sm); background: var(--ds-surface); appearance: none; }
+.review-progress::-webkit-progress-bar { background: var(--ds-surface); }
+.review-progress::-webkit-progress-value { background: var(--ds-moss); }
+.review-progress::-moz-progress-bar { background: var(--ds-moss); }
+
+.review-leaf-front { cursor: var(--ds-cursor-pointer, pointer); }
+
+/* ── the tools (pens, eraser, crumbs) and the page turning over, placed by review.js in page coordinates ── */
+.review-tools { position: absolute; inset: 0 auto auto 0; z-index: 40; width: 0; height: 0; pointer-events: none; }
+.review-tool { position: absolute; left: 0; top: 0; opacity: 0; --line: var(--ds-stack-color); --body: var(--ds-ink); --shade: color-mix(in oklab, var(--ds-ink) 70%, #000); --grip: var(--ds-ink-soft); }
+.review-tool svg { position: absolute; display: block; overflow: visible; }
+.review-pen svg { left: -11px; top: -124px; transform-origin: 11px 124px; rotate: 26deg; }
+.review-pen-red { --body: var(--ds-shu); --shade: var(--ds-shu-deep); --grip: color-mix(in oklab, var(--ds-shu) 55%, var(--ds-surface)); }
+.review-eraser svg { left: -30px; top: -20px; rotate: -14deg; }
+.review-tool-paper { fill: var(--ds-surface); stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+.review-tool-line { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.review-tool-grip { fill: var(--grip); stroke: var(--line); stroke-width: 1.5; }
+.review-tool-body { fill: var(--body); stroke: var(--line); stroke-width: 1.5; }
+.review-tool-shade { fill: var(--shade); }
+.review-tool-cap { fill: var(--shade); stroke: var(--line); stroke-width: 1.5; }
+.review-tool-clip { fill: none; stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; }
+.review-tool-sleeve { fill: var(--ds-ink-soft); }
+.review-tool-stripe { fill: none; stroke: var(--ds-surface); stroke-width: 2; stroke-linecap: round; opacity: 0.7; }
+.review-tool-worn { fill: none; stroke: var(--ds-line-soft); stroke-width: 2; }
+:root[data-theme="dark"] .review-tool { --shade: color-mix(in oklab, var(--ds-ink) 80%, #000); }
+:root[data-theme="dark"] .review-pen-red { --grip: color-mix(in oklab, var(--ds-shu) 55%, var(--ds-ink)); }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .review-tool { --shade: color-mix(in oklab, var(--ds-ink) 80%, #000); }
+    :root:not([data-theme]) .review-pen-red { --grip: color-mix(in oklab, var(--ds-shu) 55%, var(--ds-ink)); }
+}
+.review-crumb { position: absolute; left: 0; top: 0; width: 6px; height: 3px; margin: -1.5px 0 0 -3px; border: 1px solid var(--ds-ink-faint); border-radius: 2px; background: var(--ds-surface); }
+/* a page turning (review.js): copies of the page cut into strips, each hinged on the one before so the page curls;
+   each strip's face carries its own shade and a thin light on its fold, and a soft shadow runs on the page beneath.
+   Exception to DESIGN.md (flat, no soft shadow): the light and the shadow exist only while a page is in the air. */
+.review-turn-host { position: absolute; z-index: 5; pointer-events: none; }
+.review-turn-strip { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; }
+.review-turn-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.review-turn-face > * { position: absolute; margin: 0; }
+.review-turn-face-back { transform: var(--review-turn-flip); }
+.review-turn-shade { position: absolute; inset: 0; background: var(--review-turn-shade); opacity: 0; will-change: opacity; }
+.review-turn-light { position: absolute; opacity: 0; will-change: opacity; }
+.review-turn-axis-y .review-turn-light { inset-block: 0; left: 0; width: 1.6rem; background: linear-gradient(90deg, var(--review-turn-light), transparent); }
+.review-turn-axis-x .review-turn-light { inset-inline: 0; top: 0; height: 1.6rem; background: linear-gradient(180deg, var(--review-turn-light), transparent); }
+.review-turn-cast { position: absolute; z-index: 4; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+/* the back of a notebook sheet, and the sheet laid under one being lifted by a finger */
+.review-paper-back { border: 1px solid var(--ds-edge); border-radius: 0.2rem 0.2rem 0.6rem 0.6rem; background-color: var(--review-paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.75rem - 1px), var(--review-rule) calc(1.75rem - 1px) 1.75rem); background-position: 0 4.35rem; }
+.review-under { position: absolute; z-index: 4; pointer-events: none; }
+/* a Quên page gets a son slip clipped on before it goes to the back of the book */
+.review-turning-slip { position: absolute; inset-block-start: -0.6rem; inset-inline-end: 1.5rem; z-index: 3; width: 0.9rem; height: 1.8rem; border: 1px solid var(--ds-shu-deep); background: var(--ds-shu); }
+.review-cover-sheet { display: grid; place-content: start center; padding-block-start: 2.5rem; border: 1px solid var(--review-edge); border-radius: 0.3rem; background: var(--review-cover); color: var(--review-on-cover); }
+.review-held { position: absolute; z-index: 3; pointer-events: none; }
+.review-held > .review-leaf { position: absolute; inset: 0; height: auto; }
+
+/* ───── done: the summary sheet (the shut book with 完, how well, how many, how long) and the details sheet (each
+   grade's words, when the cards come back). A phone folds the details behind "Chi tiết"; the wide page lays both out. ───── */
+.rd {
+    --c-again: var(--ds-shu-deep);
+    --c-hard: var(--ds-marker-ink);
+    --c-good: var(--ds-moss);
+    --c-easy: var(--ds-moss);
+    display: grid;
+    gap: var(--ds-space-4);
+    width: min(100%, 64rem);
+    margin-inline: auto;
+    padding-block: var(--ds-space-2) var(--ds-space-6);
+    color: var(--ds-ink);
+}
+:where(.rd) :is(h2, h3, p, ul, ol, dl, dt, dd) { margin: 0; }
+:where(.rd) :is(ul, ol) { padding: 0; list-style: none; }
+.rd-sheet { display: grid; gap: var(--ds-space-4); align-content: start; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); border: 2px solid var(--ds-edge); border-radius: var(--ds-radius-sm); background: var(--ds-surface) var(--review-fibre); box-shadow: var(--ds-shadow-stack); }
+
+/* head: the shut book, small, beside the title */
+.rd-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ds-space-4); }
+.rd-book { position: relative; display: grid; place-items: center; width: 4.25rem; aspect-ratio: 3 / 4; border-radius: 0.25rem; background: var(--review-cover); box-shadow: 0.2rem 0.2rem 0 var(--review-edge), 0.25rem 0.25rem 0 var(--ds-stack-color); }
+.rd-book::before { content: ''; position: absolute; inset: 0.35rem; border: 1px solid color-mix(in srgb, var(--review-on-cover) 35%, transparent); }
+.rd-book b { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border: 3px solid var(--review-cover-shu); border-radius: 50%; color: var(--review-cover-shu); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.35rem; rotate: -10deg; }
+.rd-book.is-rest b { border-color: var(--review-cover-moss); color: var(--review-cover-moss); }
+.rd-head h2 { text-wrap: balance; overflow-wrap: anywhere; font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem); letter-spacing: var(--ds-tracking-display); line-height: 1.15; }
+.rd-head h2:focus { outline: none; }
+.rd-remark { margin-block-start: 0.3rem; font-family: var(--ds-font-ui); font-weight: 700; font-size: var(--ds-text-lg); line-height: 1.4; text-wrap: balance; color: var(--ds-moss); }   /* the kanji face has no Vietnamese stacked marks (ỉ, ộ, ợ) */
+.rd-remark::before { content: '— '; }
+.rd-remark[data-tone="ink"] { color: var(--ds-ink); }
+.rd-remark[data-tone="shu"] { color: var(--ds-shu-deep); }
+
+/* hero: the donut (a ring per grade, as in the 評価欄; Nhớ hatched so it is not Dễ) and the three figures */
+.rd-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ds-space-4); }
+.rd-donut { position: relative; width: clamp(8.5rem, 38vw, 13rem); aspect-ratio: 1; margin: 0; container-type: inline-size; }
+.rd-donut svg { width: 100%; height: 100%; rotate: -90deg; overflow: visible; }
+.rd-donut circle { fill: none; stroke-width: 13; }
+.rd-donut .rd-track-ring { stroke: var(--ds-line-soft); }
+.rd-hatch-a { fill: var(--c-good); }
+.rd-hatch-b { fill: color-mix(in oklab, var(--c-good) 35%, var(--ds-surface)); }
+.rd-donut-mid { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.rd-donut-mid strong { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 22cqi; line-height: 1; font-variant-numeric: tabular-nums; }   /* sized by the ring, so 100% fits inside it */
+.rd-donut-mid strong small { font-size: 0.55em; }
+.rd-donut-mid > span { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: 600; }
+.rd-figs { display: grid; gap: var(--ds-space-2); }
+.rd-fig { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--ds-space-3); align-items: center; padding: 0.45rem 0.6rem; border: 1.5px solid var(--ds-line-soft); border-radius: var(--ds-radius-sm); background: var(--ds-surface); }
+.rd-fig i { grid-row: 1 / span 2; display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border: 1.5px solid var(--ds-edge); border-radius: 50%; font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-style: normal; font-size: 0.95rem; }
+.rd-fig dd { grid-row: 1; grid-column: 2; }
+.rd-fig dt { grid-row: 2; grid-column: 2; color: var(--ds-ink-soft); font-size: var(--ds-text-xs); line-height: 1.25; }
+.rd-fig b { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.45rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rd-fig b small { margin-inline-start: 0.2rem; font-family: var(--ds-font-ui); font-size: var(--ds-text-sm); font-weight: 600; }
+.rd-lead { color: var(--ds-ink-soft); }
+
+/* sections of the details sheet */
+.rd-sec { display: grid; gap: var(--ds-space-2); }
+.rd-cap { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ds-space-3); padding-block-end: 0.3rem; border-block-end: 1.5px solid var(--ds-edge); }
+.rd-cap h3 { font-size: var(--ds-text-base); }
+.rd-cap span { color: var(--ds-ink); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: var(--ds-text-sm); }
+
+/* the four grades: the 評価欄 ring, a bar, the count; the row opens the words */
+.rd-grade { --g: var(--ds-ink); border-block-end: 1px solid var(--ds-line-soft); }
+.rd-grade[data-g="again"] { --g: var(--c-again); }
+.rd-grade[data-g="hard"] { --g: var(--c-hard); }
+.rd-grade[data-g="good"] { --g: var(--c-good); }
+.rd-grade[data-g="easy"] { --g: var(--c-easy); }
+.rd-row { display: grid; grid-template-columns: 2.5rem 3rem minmax(0, 1fr) 2rem 1rem; align-items: center; gap: var(--ds-space-2); width: 100%; min-height: 3rem; padding: 0.2rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: var(--ds-cursor-pointer, pointer); }
+.rd-row:disabled { cursor: default; }
+.rd-row:focus-visible, .rd-word:focus-visible, .rd-btn:focus-visible { outline: 3px solid var(--ds-ink); outline-offset: 2px; }
+.rd-ring { display: grid; place-items: center; width: 2.3rem; aspect-ratio: 1; border: 2px solid var(--g); border-radius: 50%; background: color-mix(in oklab, var(--g) 12%, var(--ds-surface)); color: var(--g); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.05rem; }
+.rd-grade[data-g="easy"] .rd-ring { background: var(--g); color: var(--ds-surface); }
+.rd-row > b { font-size: var(--ds-text-sm); }
+.rd-bar { height: 0.75rem; border-radius: 0.2rem; background: color-mix(in oklab, var(--ds-ink) 7%, transparent); overflow: hidden; }
+.rd-bar i { display: block; height: 100%; width: var(--w); background: var(--g); transform-origin: 0 50%; }
+.rd-grade[data-g="good"] .rd-bar i { background: repeating-linear-gradient(-45deg, var(--g) 0 4px, color-mix(in oklab, var(--g) 35%, var(--ds-surface)) 4px 7px); }
+.rd-row > strong { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.3rem; text-align: end; font-variant-numeric: tabular-nums; }
+.rd-row .fa-chevron-down { color: var(--ds-ink-soft); font-size: 0.75rem; transition: rotate 0.2s; }
+.rd-row[aria-expanded="true"] .fa-chevron-down { rotate: 180deg; }
+.rd-row:disabled .fa-chevron-down { visibility: hidden; }
+.rd-words { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); padding-block-end: var(--ds-space-3); }
+.rd-row[aria-expanded="false"] + .rd-words { display: none; }
+.rd-word { display: inline-flex; align-items: center; gap: 0.45rem; max-width: 100%; min-height: var(--ds-touch); padding: 0 0.35rem 0 0.7rem; border: 1.5px solid color-mix(in oklab, var(--g) 55%, var(--ds-line-soft)); border-radius: var(--ds-radius-sm); background: var(--ds-surface); color: var(--ds-ink); font: inherit; text-align: start; cursor: var(--ds-cursor-pointer, pointer); }
+.rd-word b { font-family: var(--ds-font-jp); font-size: 1.05rem; overflow-wrap: anywhere; }
+.rd-word span { color: var(--ds-ink-soft); font-size: var(--ds-text-xs); overflow-wrap: anywhere; }
+.rd-word i { flex: none; display: grid; place-items: center; width: 1.9rem; aspect-ratio: 1; border-radius: 50%; background: color-mix(in oklab, var(--g) 14%, transparent); color: var(--g); font-size: 0.8rem; }
+
+/* the schedule: stations on a ruled line */
+.rd-line { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 0.25rem; }
+.rd-line::before { content: ''; position: absolute; inset-inline: 12.5%; inset-block-start: 2.15rem; border-block-start: 2px solid var(--ds-edge); }
+.rd-stop { position: relative; display: grid; justify-items: center; gap: 0.35rem; text-align: center; }
+.rd-stop > span { color: var(--ds-ink-soft); font-size: var(--ds-text-xs); font-weight: 600; white-space: nowrap; }
+.rd-stop > i { width: 0.95rem; aspect-ratio: 1; border: 2px solid var(--ds-edge); border-radius: 50%; background: var(--ds-surface); }
+.rd-stop b { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.rd-stop b small { display: block; margin-block-start: 0.15rem; font-family: var(--ds-font-ui); font-size: var(--ds-text-xs); font-weight: 600; color: var(--ds-ink-soft); }
+.rd-stop.is-zero b { color: var(--ds-ink-soft); }
+.rd-stop.is-zero > i { border-color: var(--ds-ink-soft); }
+.rd-stop.is-big > i { background: var(--ds-ink); }
+.rd-note { color: var(--ds-ink-soft); font-size: var(--ds-text-xs); }
+.rd-all { display: flex; align-items: center; gap: var(--ds-space-3); padding: 0.6rem 0.75rem; border: 1.5px dashed var(--ds-line-soft); border-radius: var(--ds-radius-sm); font-size: var(--ds-text-sm); }
+.rd-all i { color: var(--ds-ink-soft); }
+.rd-all b { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.2rem; }
+.rd-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--ds-space-2); }
+.rd-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2); min-height: 3rem; padding-inline: var(--ds-space-5); border: 2px solid var(--ds-edge); border-radius: var(--ds-radius-sm); background: var(--ds-ink); color: var(--ds-surface); font: inherit; font-weight: 700; text-decoration: none; box-shadow: var(--ds-shadow-stack-sm); cursor: var(--ds-cursor-pointer, pointer); }
+.rd-btn--quiet { background: var(--ds-surface); color: var(--ds-ink); }
+.rd-btn--quiet .fa-chevron-down { font-size: 0.75rem; transition: rotate 0.2s; }
+.rd-btn--quiet[aria-expanded="true"] .fa-chevron-down { rotate: 180deg; }
+.rd.is-empty { max-width: 34rem; }
+/* phone and tablet: the details wait behind "Chi tiết" */
+@media (max-width: 63.99rem) { .rd-detail:not(.is-open) { display: none; } }
+
+/* ───── buttons ───── */
+.review-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-width: var(--ds-touch);
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: var(--ds-border-soft);
+    border-color: var(--ds-ink);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    text-decoration: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.review-button-primary { justify-self: stretch; min-height: 3.5rem; border: 0; background: var(--ds-ink); color: var(--ds-surface); font-size: var(--ds-text-base); font-weight: var(--ds-weight-bold); }
+
+/* ───── states ───── */
+.review-page :is(a, button, summary, .review-sheet):focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+/* the answer area is the control; the ring goes round the sheet it is on (the whole pad, or the answer page) */
+.review-page .review-sheet:focus-visible { outline: none; }
+.review-spread:has(.review-sheet:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: -6px; }
+.review-page .review-grade:focus-visible { outline: none; }
+.review-grade:focus-visible .review-ring { outline: 2px solid var(--ds-focus); outline-offset: 4px; }
+.review-page :is(.review-button, .review-grade):active:not(:disabled) { transform: scale(var(--ds-press-scale)); }
+.review-book.is-revealed .review-grade:disabled { cursor: progress; }
+
+@media (hover: hover) {
+    .review-book.can-go-back .review-leaf-front:hover::before { opacity: 1; }
+    .review-book.is-revealed .review-grade:hover:not(:disabled) { background: color-mix(in oklab, var(--ds-ink) 4%, transparent); }
+    .review-book.is-revealed .review-grade:hover:not(:disabled):not(.is-chosen) .review-ring { border-style: solid; border-color: var(--g); color: var(--g); }
+    .review-button:hover:not(.review-button-primary) { background: var(--ds-paper); }
+    .review-link:hover { color: var(--ds-ink); text-decoration: underline; }
+    .review-help summary:hover { border-color: var(--ds-ink); color: var(--ds-ink); }
+}
+
+@media (min-width: 48rem) {
+    .review-page { --review-ring: 3rem; }
+    .review-grade kbd { display: block; position: absolute; inset-block-start: 0.3rem; inset-inline-end: 0.35rem; padding: 0; border: 0; color: var(--ds-ink-faint); opacity: 1; }
+    .review-grade b { font-size: var(--ds-text-base); }
+    .review-nav kbd { display: inline; }
+    .rd-words { padding-inline-start: 3rem; }
+    .review-link { padding-inline-end: var(--ds-space-3); border-inline-end: 1.5px solid var(--ds-line-soft); }
+    .review-link-text { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
+/* ── desktop: the book lies open, two pages and the spine between them ── */
+@media (min-width: 64rem) {
+    .review-page { --review-leaf-height: clamp(26rem, calc(100dvh - 18rem), 36rem); gap: var(--ds-space-5); padding-block-start: var(--ds-space-4); }
+    .review-header { column-gap: var(--ds-space-4); }
+    .review-header h1 { font-size: var(--ds-text-2xl, var(--ds-text-xl)); }
+    .review-card { overflow-x: visible; }
+    .review-book { padding: 0.6rem; border: 1px solid var(--review-edge); border-radius: 0.3rem; background: var(--review-cover); }
+    .review-rings, .review-spread::before { display: none; }
+    .review-spread { grid-template-columns: 1fr 1fr; grid-template-rows: none; height: auto; padding: 0; border: 0; border-radius: 0; background: none; }
+    .review-leaf {
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        height: var(--review-leaf-height);
+        padding: 1.1rem 2rem 0.8rem;
+        border: 1px solid var(--ds-edge);
+        background-color: var(--review-paper);
+    }
+    .review-leaf-head { border-block-end: 1px solid var(--ds-line-soft); }
+    .review-leaf-front .review-set { padding-inline-end: 0; }
+    .review-set-copy { display: block; }
+    .review-leaf-front .review-folio { display: flex; }
+    .review-front-body .review-face { font-size: clamp(3.5rem, 2.4rem + 5vw, 7rem); }
+    .review-leaf-front { grid-area: 1 / 1; border-inline-end: 0; background-image: linear-gradient(90deg, transparent calc(100% - 1.4rem), var(--review-fold-2) calc(100% - 1.4rem), var(--review-fold-2) calc(100% - 0.55rem), var(--review-fold-1) calc(100% - 0.55rem)), var(--review-fibre); }
+    .review-leaf-back { position: relative; grid-area: 1 / 2; grid-template-rows: auto minmax(0, 1fr) auto auto; border-inline-start: 0; background-image: linear-gradient(90deg, var(--review-fold-1) 0.55rem, var(--review-fold-2) 0.55rem, var(--review-fold-2) 1.4rem, transparent 1.4rem), var(--review-fibre); }
+    .review-spread:has(.review-sheet:focus-visible) { outline: none; }
+    .review-leaf-back:has(.review-sheet:focus-visible) { outline: 2px solid var(--ds-focus); outline-offset: -6px; }
+    .review-leaf-back .review-leaf-head { position: static; padding-block-end: var(--ds-space-2); border-block-end: 1px solid var(--ds-line-soft); }
+    .review-sheet { align-content: safe center; padding: var(--ds-space-4) 0.25rem var(--ds-space-3) 0.75rem; border-block-start: 0; }
+    .review-sheet:not(.is-scrollable), .review-leaf-back .review-grades, .review-leaf-back .review-folio { touch-action: auto; }
+    /* the pages still to read stacked out to the right (and a little below), those read out to the left: one hard step */
+    .review-leaf::after {
+        --t: calc(2px + var(--review-left) * 12px);
+        content: '';
+        position: absolute;
+        z-index: -1;
+        inset-block: 3px calc(-0.5 * var(--t));
+        inset-inline: 3px calc(-1 * var(--t));
+        border: 1px solid var(--ds-edge);
+        background:
+            repeating-linear-gradient(90deg, var(--review-edge) 0 1px, transparent 1px 2px) right / var(--t) 100% no-repeat,
+            repeating-linear-gradient(0deg, var(--review-edge) 0 1px, transparent 1px 2px) bottom / 100% calc(0.5 * var(--t)) no-repeat,
+            var(--review-paper);
+        pointer-events: none;
+    }
+    .review-leaf-front::after { --t: calc(2px + var(--review-read) * 12px); inset-inline: calc(-1 * var(--t)) 3px;
+        background:
+            repeating-linear-gradient(90deg, var(--review-edge) 0 1px, transparent 1px 2px) left / var(--t) 100% no-repeat,
+            repeating-linear-gradient(0deg, var(--review-edge) 0 1px, transparent 1px 2px) bottom / 100% calc(0.5 * var(--t)) no-repeat,
+            var(--review-paper); }
+    /* the spine: the pad's second sheet edge becomes the fold line */
+    .review-spread::after { inset: 0 auto 0 50%; z-index: 1; height: auto; border: 0; border-inline-start: 1px solid color-mix(in oklab, var(--ds-ink) 35%, var(--review-paper)); border-radius: 0; background: none; opacity: 1; }
+    .review-front-body { overflow-y: auto; }
+    .review-tabs { max-width: calc(50% - 2rem); }
+    /* the left page is the way back: no button for it, and the page shows it can be turned once there is a page before */
+    .review-nav-back { display: none; }
+    .review-nav:not(:has(.review-nav-forward:not([hidden]))) { display: none; }
+    .review-leaf-front { cursor: default; }
+    .review-book.can-go-back .review-leaf-front { cursor: var(--ds-cursor-pointer, pointer); }
+    .review-book.can-go-back .review-leaf-front::before {
+        content: '‹ Lật lại thẻ trước';
+        position: absolute;
+        inset-block-end: 0.85rem;
+        inset-inline-start: 2rem;
+        color: var(--ds-ink-faint);
+        font-size: var(--ds-text-xs);
+        opacity: 0;
+        transition: opacity var(--ds-duration-fast) var(--ds-ease-out);
+        pointer-events: none;
+    }
+    .review-slips { inset-block-end: 3rem; inset-inline: calc(100% - 0.1rem) auto; display: grid; gap: 0.3rem; }
+    .review-slips span { width: 1.1rem; height: 0.85rem; border-block-end: 1px solid var(--ds-shu-deep); border-inline-start: 0; transform-origin: 0 50%; }
+    .review-ribbon { display: block; position: absolute; inset-block-start: 100%; inset-inline-start: calc(50% - 0.4rem); width: 0.8rem; height: 2.5rem; background: var(--ds-moss); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+    /* the open book's place: the two sheets side by side, the details always out */
+    .rd:not(.is-empty) { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: start; gap: var(--ds-space-5); }
+    .rd .rd-sheet { gap: var(--ds-space-3); padding: 1.25rem 1.5rem; }
+    .rd-hero { grid-template-columns: 1fr; justify-items: center; gap: var(--ds-space-3); }
+    .rd-donut { width: 11.5rem; }
+    .rd-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+    .rd-fig { grid-template-columns: 1fr; align-content: start; justify-items: center; text-align: center; row-gap: 0.2rem; padding: 0.5rem 0.4rem; }
+    .rd-fig i { grid-row: 1; }
+    .rd-fig dd { grid-row: 2; grid-column: 1; }
+    .rd-fig dt { grid-row: 3; grid-column: 1; }
+    .rd-book { width: 4.5rem; }
+    .rd-more { display: none; }
+    .rd-row { min-height: 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .review-page *, .review-page *::before, .review-page *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    .review-tools { display: none; }
+}

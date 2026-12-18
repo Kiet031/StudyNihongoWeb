@@ -33,6 +33,14 @@ id_dsa
 /.antigravity/
 /.codegraph/
 /.codex/
+/.impeccable/
+/design-mockups/
+/de_thi_test/
+/dethi_n3_cacnam/
+/data/
+/public/dev/
+__pycache__/
+*.py[cod]
 /.vercel/
 /scratch/
 /coverage/

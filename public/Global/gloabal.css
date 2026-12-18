@@ -13,13 +13,13 @@
    1. VARIABLES & BASE
 ========================================================= */
 :root {
-    --primary: #ff4757;
-    --primary-hover: #ff6b81;
-    --bg-color: #f1f2f6;
-    --panel-bg: #ffffff;
-    --text-main: #2f3542;
-    --text-muted: #747d8c;
-    --border-color: #dfe4ea;
+    --primary: var(--ds-shu);
+    --primary-hover: var(--ds-shu);
+    --bg-color: var(--ds-paper);
+    --panel-bg: var(--ds-surface);
+    --text-main: var(--ds-ink);
+    --text-muted: var(--ds-ink-soft);
+    --border-color: var(--ds-line-soft);
 }
 
 * {
@@ -27,7 +27,7 @@
 }
 
 body {
-    font-family: 'Inter', 'Noto Sans JP', sans-serif;
+    font-family: var(--ds-font-ui);
     margin: 0;
     background-color: var(--bg-color);
     height: 100vh;
@@ -44,9 +44,9 @@ select {
 }
 
 /* TỐI ƯU HIỂN THỊ TIẾNG NHẬT (KANJI): Chống nét chữ bị biến dạng thành tiếng Trung */
-[lang="ja"],
+[lang="ja"]:not(.ds-kanji),
 .kanji-text {
-    font-family: 'Noto Sans JP', "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif !important;
+    font-family: var(--ds-font-jp) !important;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -63,8 +63,8 @@ select {
 }
 
 ::-webkit-scrollbar-thumb {
-    background: #ced6e0;
-    border-radius: 10px;
+    background: var(--ds-ink);
+    border-radius: var(--ds-radius-sm);
 }
 
 /* =========================================================
@@ -147,7 +147,7 @@ select {
 .icon-btn {
     background: none;
     border: none;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     color: var(--text-main);
     display: flex;
     align-items: center;
@@ -163,12 +163,12 @@ select {
 
 /* Buttons */
 .btn-outline {
-    background: white;
+    background: var(--ds-surface);
     border: 1px solid var(--primary);
     color: var(--primary);
     padding: 8px 16px;
-    border-radius: 8px;
-    cursor: pointer;
+    border-radius: var(--ds-radius-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
     font-weight: 600;
     transition: all 0.2s ease;
 }
@@ -176,10 +176,10 @@ select {
 .btn-fill {
     background: var(--primary);
     border: 1px solid var(--primary);
-    color: white;
+    color: var(--ds-surface);
     padding: 8px 16px;
-    border-radius: 8px;
-    cursor: pointer;
+    border-radius: var(--ds-radius-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
     font-weight: 600;
     transition: all 0.2s ease;
 }
@@ -187,7 +187,7 @@ select {
 .btn-outline:active,
 .btn-fill:active {
     transform: scale(0.96);
-    box-shadow: none;
+    box-shadow:  none;
 }
 
 /* User Dropdown */
@@ -198,14 +198,14 @@ select {
 .user-avatar-btn {
     width: 36px;
     height: 36px;
-    background-color: #ff6b81;
-    color: white;
-    border-radius: 50%;
+    background-color: var(--ds-shu);
+    color: var(--ds-surface);
+    border-radius:  50%;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: bold;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     user-select: none;
 }
 
@@ -216,7 +216,7 @@ select {
     right: 0;
     width: 200px;
     z-index: 300;
-    color: #fff;
+    color: var(--ds-ink);
 
     /* 2. CẤU TRÚC FLEX GIỐNG MENU MỚI */
     display: flex;
@@ -224,7 +224,7 @@ select {
     flex-direction: column;
     padding: 6px;
     gap: 2px;
-    border-radius: 12px;
+    border-radius: var(--ds-radius-sm);
 
     /* 3. CƠ CHẾ ẨN/HIỆN MƯỢT MÀ (Kế thừa từ dropdown mới) */
     opacity: 0;
@@ -233,11 +233,11 @@ select {
     transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
 
     /* 4. GIAO DIỆN KÍNH MỜ (Kế thừa từ dropdown mới) */
-    background: rgba(30, 34, 58, 0.65);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    background: var(--ds-ink-soft);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--ds-line-soft);
+    box-shadow: var(--ds-shadow-float);
 }
 
 /* KÍCH HOẠT HIỂN THỊ KHI CÓ CLASS .SHOW */
@@ -262,15 +262,14 @@ select {
     border: none;
     padding: 10px 12px;
     text-align: left;
-    color: #ffffff;
-    /* Chữ trắng cho nền tối */
+    color: var(--ds-ink);
     font-size: 13px;
     font-weight: 500;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     display: flex;
     align-items: center;
     gap: 10px;
-    border-radius: 6px;
+    border-radius: var(--ds-radius-sm);
     transition: all 0.2s ease;
     width: 100%;
     box-sizing: border-box;
@@ -279,48 +278,58 @@ select {
 
 /* Xử lý riêng cho các nút có class .text-danger */
 .user-dropdown .text-danger {
-    color: #ff4757 !important;
+    color: var(--ds-shu-deep) !important;
 }
 
 .dropdown-role-label {
     font-size: 12px;
-    color: #ffffff;
+    color: var(--ds-ink-soft);
     display: block;
 }
 
 /* =========================================================
-   4. SIDEBAR & MENU TRƯỢT
+   4. SIDEBAR (ngăn kéo điều hướng dùng chung)
+   Một cột icon cố định cho mọi mục; mục con và thư mục thụt vào đúng bằng
+   chỗ bắt đầu nhãn của mục cha. Nền hover/active là lớp ::after đổi opacity,
+   thanh chỉ báo active là ::before co giãn: chỉ transform/opacity.
 ========================================================= */
 .sidebar {
+    --nav-icon-size: 1.25rem;
+    --nav-indent: 2rem;
+    --nav-duration: 200ms;
     position: absolute;
-    left: -260px;
-    top: 0;
-    height: 100%;
-    width: 260px;
-    background-color: var(--panel-bg);
-    border-right: 1px solid var(--border-color);
-    transition: left 0.3s ease;
+    inset-block: 0;
+    inset-inline-start: 0;
     z-index: 100;
     display: flex;
     flex-direction: column;
-    overflow-y: scroll;
+    inline-size: min(100%, 19rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--ds-ink);
+    background: var(--ds-surface);
+    border-inline-end: var(--ds-border);
+    box-shadow: var(--ds-shadow-float);
+    transform: translateX(-101%);
+    pointer-events: none;
+    /* Đóng nhanh hơn mở một chút. */
+    transition: transform var(--nav-duration) var(--ds-ease-exit);
 }
 
 .sidebar.show {
-    left: 0;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition: transform 240ms var(--ds-ease-out);
 }
 
 .sidebar-overlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.4);
+    inset: 0;
     z-index: 90;
+    background: var(--ds-backdrop);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    transition: opacity var(--nav-duration, 200ms) var(--ds-ease-out);
 }
 
 .sidebar-overlay.show {
@@ -329,107 +338,241 @@ select {
 }
 
 .sidebar-nav {
-    padding: 20px 15px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--ds-space-1);
+    padding: var(--ds-space-3);
 }
 
-.nav-item {
+.nav-divider {
+    margin: var(--ds-space-2) var(--ds-space-3);
+    border: 0;
+    border-block-start: 1px solid var(--ds-line-soft, var(--border-color));
+}
+
+.sidebar-nav .nav-item {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
-    padding: 15px 20px;
+    gap: var(--ds-space-3);
+    inline-size: auto;
+    min-block-size: var(--ds-touch);
+    margin: 0;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: 0;
+    border-radius: var(--ds-radius-sm);
     background: transparent;
-    border: none;
-    border-radius: 12px;
-    color: var(--text-muted);
-    font-size: 16px;
+    color: var(--ds-ink-soft);
+    font: inherit;
+    font-size: var(--ds-text-base);
     font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-align: left;
-    font-family: inherit;
+    line-height: var(--ds-leading-snug);
+    text-align: start;
+    text-decoration: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+    transition: color var(--nav-duration) var(--ds-ease-out);
 }
 
-.nav-item.active {
-    background-color: rgba(255, 71, 87, 0.1);
-    color: var(--primary);
-    font-weight: 600;
-}
-
-.nav-icon {
-    margin-right: 12px;
-    font-size: 20px;
-}
-
-/* =========================================================
-   DROPDOWN MENU SIDEBAR (GÓC ÔN LUYỆN)
-========================================================= */
-/* Container chứa cả mục cha và các mục con */
-.nav-group {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    /* Cực kỳ quan trọng: Giấu đi phần menu con khi bị thu gọn */
-}
-
-/* Mục cha (Góc Ôn Luyện) */
-.nav-parent {
-    margin-bottom: 0;
-    justify-content: flex-start;
-}
-
-/* Mũi tên chỉ xuống */
-.nav-chevron {
-    margin-left: auto;
-    /* Đẩy mũi tên sát lề phải */
-    font-size: 12px;
-    transition: transform 0.3s ease;
-}
-
-/* Container chứa các mục con (Thẻ Ghi Nhớ, Ghép Thẻ) */
-.nav-submenu {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    padding-left: 15px;
-    /* Thụt lề vào trong cho các mục con */
-    max-height: 0;
-    /* Mặc định chiều cao = 0 (ẩn đi) */
+/* Nền bo góc của hover / active / focus. */
+.sidebar-nav .nav-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    /* Nền xám mực rất nhạt, tách khỏi nền son của mục đang chọn. */
+    background: color-mix(in srgb, var(--ds-ink) 6%, transparent);
     opacity: 0;
-    /* Mặc định mờ đi */
+    transition: opacity var(--nav-duration) var(--ds-ease-out);
+}
+
+/* Thanh chỉ báo bên trái của mục đang chọn. */
+.sidebar-nav .nav-item::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--ds-space-2);
+    inset-inline-start: 0;
+    inline-size: 0.1875rem;
+    border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0;
+    background: var(--ds-shu);
+    transform: scaleY(0);
+    transition: transform var(--nav-duration) var(--ds-ease-out);
+}
+
+.sidebar-nav .nav-icon {
+    display: grid;
+    flex: 0 0 var(--nav-icon-size);
+    place-items: center;
+    inline-size: var(--nav-icon-size);
+    /* Glyph rộng hơn cột (vd book-open-reader) vẫn căn giữa, không đẩy nhãn. */
+    min-inline-size: 0;
+    margin: 0;
+    font-size: 1rem;
+    transition: transform var(--nav-duration) var(--ds-ease-out);
+}
+
+.sidebar-nav .nav-label {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Tên thư mục dài: một dòng, đầy đủ ở thuộc tính title. */
+.sidebar-nav .nav-label--truncate {
     overflow: hidden;
-    /* Đảm bảo không bị lòi ra ngoài */
-    transition: all 0.3s ease;
-    /* Hiệu ứng mượt mà khi xổ xuống */
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-/* Thiết kế riêng cho các mục con (nhỏ hơn mục cha một chút) */
-.sub-item {
-    padding: 10px 15px;
-    font-size: 15px;
+.sidebar-nav .nav-chevron {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: var(--ds-text-xs);
+    transition: transform var(--nav-duration) var(--ds-ease-out);
 }
 
-/* HIỆU ỨNG HIỆN RA: CHỈ khi di chuột vào nhóm (hover) */
-@media (hover: hover) {
-    .nav-group:hover .nav-submenu {
-        max-height: 200px;
-        /* Mở rộng chiều cao đủ để chứa các mục con */
-        opacity: 1;
-        /* Hiện rõ lên */
-        margin-top: 5px;
-    }
-
-    /* CHỈ xoay mũi tên 180 độ khi mở menu (hover) */
-    .nav-group:hover .nav-chevron {
-        transform: rotate(180deg);
-    }
+.sidebar-nav .nav-parent {
+    inline-size: 100%;
 }
 
-/* Vẫn giữ màu tím nổi bật cho chữ "Góc Ôn Luyện" nếu bạn đang học ở trong đó */
+.sidebar-nav .nav-parent[aria-expanded='true'] .nav-chevron {
+    transform: rotate(180deg);
+}
+
+/* Mục con (Góc Ôn Luyện và thư mục): icon thẳng hàng với nhãn của mục cha. */
+.sidebar-nav .sub-item {
+    margin-inline-start: var(--nav-indent);
+    font-size: var(--ds-text-sm);
+}
+
+.nav-submenu-inner > :first-child {
+    margin-block-start: var(--ds-space-1);
+}
+
+.sidebar-folders-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+}
+
+.sidebar-folders-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+}
+
+.sidebar-folders-list:empty {
+    display: none;
+}
+
+/* Mở/đóng nhóm: chiều cao trượt bằng grid-template-rows, [hidden] vẫn do JS bật tắt. */
+.sidebar-nav .nav-submenu {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--nav-duration) var(--ds-ease-out), visibility 0s;
+}
+
+.sidebar-nav .nav-submenu[hidden] {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 160ms var(--ds-ease-exit), visibility 0s 160ms;
+}
+
+.nav-submenu-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+    min-block-size: 0;
+    /* Cắt phần đang thu gọn trong lúc trượt; khi mở hết không còn gì bị che. */
+    overflow: hidden;
+}
+
+/* Trạng thái đang chọn. */
+.sidebar-nav .nav-item.active {
+    color: var(--ds-ink);
+    font-weight: var(--ds-weight-semibold, 600);
+}
+
+.sidebar-nav .nav-item.active::after {
+    background: var(--ds-shu-wash);
+    opacity: 1;
+}
+
+.sidebar-nav .nav-item.active::before {
+    transform: scaleY(1);
+}
+
+.sidebar-nav .nav-item.active .nav-icon {
+    color: var(--ds-shu);
+}
+
 .nav-group.active-group .nav-parent {
-    color: var(--primary);
-    font-weight: 600;
+    color: var(--ds-ink);
+    font-weight: var(--ds-weight-semibold, 600);
+}
+
+/* Focus bàn phím: viền mực đậm bên trong mục (tương phản > 10:1 trên nền trắng). */
+.sidebar-nav .nav-item:focus-visible {
+    outline: 2px solid var(--ds-focus, var(--ds-ink));
+    outline-offset: -2px;
+    color: var(--ds-ink);
+}
+
+.sidebar-nav .nav-item:focus-visible::after {
+    opacity: 1;
+}
+
+.sidebar-nav .nav-item:active::after {
+    opacity: 1;
+}
+
+.sidebar-nav .nav-item:active .nav-icon {
+    transform: scale(0.92);
+}
+
+@media (hover: hover) {
+    .sidebar-nav .nav-item:hover {
+        color: var(--ds-ink);
+    }
+
+    .sidebar-nav .nav-item:hover::after {
+        opacity: 1;
+    }
+
+    .sidebar-nav .nav-item:hover .nav-icon {
+        transform: translateX(0.125rem) scale(1.08);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Khi ngăn kéo mở, thanh chỉ báo trượt xuống vào đúng mục đang chọn. */
+    .sidebar.show .nav-item.active::before {
+        animation: nav-indicator-in 240ms var(--ds-ease-out) 120ms backwards;
+    }
+
+    /* Mở nhóm: các mục con hiện lần lượt. */
+    .nav-submenu:not([hidden]) .sub-item {
+        animation: nav-sub-in 200ms var(--ds-ease-out) backwards;
+    }
+
+    .nav-submenu:not([hidden]) .sub-item:nth-child(2) { animation-delay: 30ms; }
+    .nav-submenu:not([hidden]) .sub-item:nth-child(3) { animation-delay: 60ms; }
+    .nav-submenu:not([hidden]) .sub-item:nth-child(n + 4) { animation-delay: 90ms; }
+}
+
+@keyframes nav-indicator-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.75rem) scaleY(0.3);
+    }
+}
+
+@keyframes nav-sub-in {
+    from {
+        opacity: 0;
+        transform: translateY(-0.375rem);
+    }
 }
 
 /* =========================================================
@@ -441,7 +584,7 @@ select {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(0, 0, 0, 0.5);
+    background: var(--ds-ink-soft);
     z-index: 999;
     display: none;
     justify-content: center;
@@ -453,14 +596,15 @@ select {
 }
 
 .auth-box {
-    background: #ffffff;
+    background: var(--ds-overlay);
     padding: 40px;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    border-radius: var(--ds-radius-sm);
+    box-shadow: none;
     width: 100%;
     max-width: 400px;
     position: relative;
     animation: fadeIn 0.3s ease;
+    border: var(--ds-border-soft);
 }
 
 .close-modal {
@@ -468,8 +612,8 @@ select {
     top: 15px;
     right: 20px;
     font-size: 20px;
-    cursor: pointer;
-    color: #a4b0be;
+    cursor: var(--ds-cursor-pointer, pointer);
+    color: var(--ds-ink-faint);
 }
 
 .auth-box h2 {
@@ -484,7 +628,7 @@ select {
     padding: 14px 20px;
     margin-bottom: 15px;
     border: 2px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--ds-radius-sm);
     font-size: 15px;
     outline: none;
     transition: border-color 0.2s;
@@ -499,12 +643,12 @@ select {
     width: 100%;
     padding: 14px;
     background-color: var(--primary);
-    color: white;
+    color: var(--ds-surface);
     border: none;
-    border-radius: 12px;
+    border-radius: var(--ds-radius-sm);
     font-size: 16px;
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     transition: background-color 0.2s;
 }
 
@@ -547,31 +691,31 @@ select {
 }
 
 .toast {
-    background: #ffffff;
-    color: #2d3436;
+    background: var(--ds-overlay);
+    color: var(--ds-ink);
     padding: 12px 24px;
-    border-radius: 8px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    border-radius: var(--ds-radius-sm);
+    box-shadow: var(--ds-shadow-float);
     margin-bottom: 10px;
     display: flex;
     align-items: center;
     gap: 12px;
-    border-left: 4px solid #6c5ce7;
+    border-left: 4px solid var(--ds-edge);
     font-weight: 500;
     min-width: 250px;
     animation: slideInRight 0.3s ease, fadeOut 0.5s ease 2.5s forwards;
 }
 
 .toast.success {
-    border-left-color: #1dd1a1;
+    border-left-color: var(--ds-moss);
 }
 
 .toast.error {
-    border-left-color: #eb4d4b;
+    border-left-color: var(--ds-shu);
 }
 
 .toast.warning {
-    border-left-color: #ff9f43;
+    border-left-color: var(--ds-marker);
 }
 
 .toast i {
@@ -579,11 +723,11 @@ select {
 }
 
 .toast.success i {
-    color: #1dd1a1;
+    color: var(--ds-moss);
 }
 
 .toast.error i {
-    color: #eb4d4b;
+    color: var(--ds-shu-deep);
 }
 
 @keyframes slideInRight {
@@ -611,8 +755,8 @@ select {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(4px);
+    background: var(--ds-ink-soft);
+    backdrop-filter: none;
     display: none;
     align-items: center;
     justify-content: center;
@@ -621,30 +765,31 @@ select {
 }
 
 .confirm-box {
-    background: #fff;
+    background: var(--ds-overlay);
     width: 90%;
     max-width: 400px;
     padding: 30px;
-    border-radius: 16px;
+    border-radius: var(--ds-radius-sm);
     text-align: center;
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    box-shadow: none;
+    border: var(--ds-border-soft);
 }
 
 .confirm-icon {
     font-size: 50px;
-    color: #ff9f43;
+    color: var(--ds-shu-deep);
     margin-bottom: 15px;
 }
 
 .confirm-box h3 {
     margin: 0 0 10px 0;
-    color: #2d3436;
+    color: var(--ds-ink);
     font-size: 20px;
 }
 
 .confirm-box p {
     margin: 0 0 25px 0;
-    color: #636e72;
+    color: var(--ds-ink-soft);
     line-height: 1.5;
 }
 
@@ -655,23 +800,23 @@ select {
 }
 
 .btn-cancel {
-    background: #f1f2f6;
-    color: #2d3436;
+    background: var(--ds-paper);
+    color: var(--ds-ink);
     border: none;
     padding: 10px 25px;
-    border-radius: 8px;
+    border-radius: var(--ds-radius-sm);
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
 .btn-ok {
-    background: #eb4d4b;
-    color: #fff;
+    background: var(--ds-shu);
+    color: var(--ds-surface);
     border: none;
     padding: 10px 25px;
-    border-radius: 8px;
+    border-radius: var(--ds-radius-sm);
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
 /* =========================================================
@@ -733,7 +878,7 @@ select {
    ========================================================= */
 [data-tooltip] {
     position: relative;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
 [data-tooltip]::after {
@@ -742,17 +887,17 @@ select {
     bottom: 125%;
     left: 50%;
     transform: translateX(-50%) translateY(5px);
-    background: #2f3542;
-    color: #ffffff;
+    background: var(--ds-ink);
+    color: var(--ds-surface);
     padding: 6px 12px;
-    border-radius: 6px;
+    border-radius: var(--ds-radius-sm);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
     transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--ds-shadow-float);
     z-index: 10000;
 }
 
@@ -764,7 +909,7 @@ select {
     transform: translateX(-50%) translateY(5px);
     border-width: 6px;
     border-style: solid;
-    border-color: #2f3542 transparent transparent transparent;
+    border-color: var(--ds-ink) transparent transparent transparent;
     opacity: 0;
     pointer-events: none;
     transition: all 0.2s cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -785,34 +930,22 @@ select {
         display: none !important;
         /* Hide hover tooltips on mobile to avoid layout obstruction */
     }
-
-    .nav-group.is-hovered .nav-submenu {
-        max-height: 200px;
-        /* Mở rộng chiều cao đủ để chứa các mục con */
-        opacity: 1;
-        /* Hiện rõ lên */
-        margin-top: 5px;
-    }
-
-    .nav-group.is-hovered .nav-chevron {
-        transform: rotate(180deg);
-    }
 }
 
 /* Custom TTS Button base styling with touch target 44px */
 .tts-btn {
     background: none;
     border: none;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     width: 44px;
     height: 44px;
     min-width: 44px;
     min-height: 44px;
-    border-radius: 50%;
+    border-radius:  50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #a4b0be;
+    color: var(--ds-ink-faint);
     transition: all 0.2s ease;
     padding: 0;
     margin: 0;
@@ -836,22 +969,15 @@ body.no-tts-vi .tts-vi {
     display: none !important;
 }
 
-/* Style for active folders in sidebar */
-.sidebar-folders-list .nav-item.sub-item.active {
-    background-color: rgba(108, 92, 231, 0.12) !important;
-    color: #6c5ce7 !important;
-    font-weight: 600;
-}
-
 .set-row-dropdown {
     opacity: 0;
     visibility: hidden;
     position: absolute;
     top: 40px;
     right: 0;
-    border: 1px solid #edf2f7;
-    border-radius: 10px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--ds-line-soft);
+    border-radius: var(--ds-radius-sm);
+    box-shadow: var(--ds-shadow-float);
     width: 170px;
     z-index: 100;
     padding: 6px;
@@ -861,20 +987,19 @@ body.no-tts-vi .tts-vi {
     transform: translateY(-10px);
     transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
 
-    /* --- THÔNG SỐ HIỆU ỨNG KÍNH MỜ CAO CẤP --- */
-    /* 1. Nền tối bán trong suốt */
-    background: rgba(30, 34, 58, 0.65);
+    /* Tấm giấy sáng; chữ các mục là mực (.dropdown-opt). */
+    background: var(--ds-overlay);
 
     /* 2. Làm nhòe nội dung phía sau thẻ và tăng độ rực màu */
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     /* Dành cho iOS/Mac */
 
     /* 3. Đổi viền sang viền kính hơi sáng */
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid var(--ds-line-soft);
 
     /* 4. Bóng đổ (Chỉnh đen hơn một chút xíu so với cũ để kính nổi bật hơn) */
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    box-shadow: var(--ds-shadow-float);
 }
 
 .set-row-dropdown.show {
@@ -886,7 +1011,7 @@ body.no-tts-vi .tts-vi {
 /* Hover chỉ được áp dụng trên thiết bị thật sự hỗ trợ hover; touch vẫn dùng focus/active. */
 @media (hover: hover) {
     ::-webkit-scrollbar-thumb:hover {
-        background: #a4b0be;
+        background: var(--ds-paper-grid);
     }
 
     .icon-btn:hover {
@@ -894,30 +1019,23 @@ body.no-tts-vi .tts-vi {
     }
 
     .btn-outline:hover {
-        background-color: rgba(255, 71, 87, 0.08);
+        background-color: var(--ds-surface);
     }
 
     .btn-fill:hover {
         background-color: var(--primary-hover);
         border-color: var(--primary-hover);
-        box-shadow: 0 4px 12px rgba(255, 71, 87, 0.25);
+        box-shadow: var(--ds-shadow-stack-sm);
         transform: translateY(-1px);
     }
 
     .dropdown-item:hover {
-        background: rgba(255, 255, 255, 0.12);
-        color: #ffffff;
-        text-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+        background: var(--ds-marker-wash);
+        color: var(--ds-ink);
     }
 
     .user-dropdown .text-danger:hover {
-        background: rgba(255, 71, 87, 0.15) !important;
-        text-shadow: 0 0 8px rgba(255, 71, 87, 0.4);
-    }
-
-    .nav-item:hover {
-        background-color: var(--bg-color);
-        color: var(--text-main);
+        background: var(--ds-shu-wash) !important;
     }
 
     .close-modal:hover {
@@ -929,7 +1047,7 @@ body.no-tts-vi .tts-vi {
     }
 
     .btn-cancel:hover {
-        background: #dfe4ea;
+        background: var(--ds-paper);
     }
 
     [data-tooltip]:hover::after,
@@ -939,7 +1057,7 @@ body.no-tts-vi .tts-vi {
     }
 
     .tts-btn:hover {
-        color: #6c5ce7;
-        background-color: rgba(108, 92, 231, 0.08);
+        color: var(--ds-ink);
+        background-color: var(--ds-surface);
     }
 }

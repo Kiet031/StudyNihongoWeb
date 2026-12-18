@@ -1,8 +1,14 @@
 const db = require('../config/db');
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const nodemailer = require('nodemailer');
+const {
+    withTransaction, createSession, rotateSession, revokeSession, readRefreshCookie,
+    sendSession, clearRefreshCookie, lockSession, createDeletionChallenge
+} = require('../services/authSessions');
+const { readGoogleIdentity, verifyDeletionProof, deletionError, deleteUserData } = require('../services/accountDeletionAuth');
+const { encodeAvatar } = require('../services/avatarImages');
+const { issueOtp, releaseOtp, checkOtp, consumeOtp, normalizeEmail } = require('../services/emailOtp');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -14,78 +20,92 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-const otpStorage = {};
-
-// ==========================================
-// HÀM HỖ TRỢ: TẠO CẶP TOKEN
-// ==========================================
-const generateTokens = (user) => {
-    const accessToken = jwt.sign(
-        { id: user.id, username: user.username },
-        process.env.TOKEN_SECRET,
-        { expiresIn: process.env.TOKEN_LIFETIME || '1h' }
-    );
-    const refreshToken = jwt.sign(
-        { id: user.id, username: user.username },
-        process.env.REFRESH_TOKEN_SECRET,
-        { expiresIn: process.env.REFRESH_TOKEN_LIFETIME || '7d' }
-    );
-    return { accessToken, refreshToken };
-};
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+})[character]);
+const isEmail = (value) => typeof value === 'string' && value.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 // ==========================================
 // ĐĂNG KÝ, GỬI OTP
 // ==========================================
 exports.sendOTP = async (req, res) => {
-    // ... (Giữ nguyên code cũ của bạn)
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: "Vui lòng nhập email." });
-
-    const [existing] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
-    if (existing.length > 0) return res.status(400).json({ error: "Email này đã được đăng ký!" });
-
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    otpStorage[email] = { otp: otp, expires: Date.now() + 5 * 60 * 1000 };
-
-    const mailOptions = {
-        from: `"Nihongo Web" <${process.env.MY_EMAIL}>`,
-        to: email,
-        subject: 'Mã xác nhận đăng ký tài khoản Nihongo',
-        html: `<div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-                <h2>Chào mừng đến với Nihongo Web!</h2>
-                <p>Mã xác nhận của bạn là:</p>
-                <h1 style="color: #ff4757; letter-spacing: 5px;">${otp}</h1>
-                <p>Mã này sẽ hết hạn sau 5 phút. Vui lòng không chia sẻ cho người khác.</p>
-               </div>`
-    };
+    const { email } = req.body || {};
+    if (!isEmail(email)) return res.status(400).json({ error: "Vui lòng nhập email hợp lệ." });
 
     try {
-        await transporter.sendMail(mailOptions);
+        const [existing] = await db.query('SELECT id FROM users WHERE email = ?', [email]);
+        if (existing.length > 0) return res.status(400).json({ error: "Email này đã được đăng ký!" });
+
+        const issued = await issueOtp(withTransaction, db, email);
+        if (issued.status === 429) {
+            res.set('Retry-After', String(issued.retryAfter));
+            return res.status(429).json({ error: `Bạn vừa yêu cầu mã. Hãy thử lại sau ${issued.retryAfter} giây.` });
+        }
+
+        const mailOptions = {
+            from: `"Nihongo Web" <${process.env.MY_EMAIL}>`,
+            to: email,
+            subject: 'Mã xác nhận đăng ký tài khoản Nihongo',
+            html: `<div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
+                    <h2>Chào mừng đến với Nihongo Web!</h2>
+                    <p>Mã xác nhận của bạn là:</p>
+                    <h1 style="color: #ff4757; letter-spacing: 5px;">${issued.otp}</h1>
+                    <p>Mã này sẽ hết hạn sau 5 phút. Vui lòng không chia sẻ cho người khác.</p>
+                   </div>`
+        };
+
+        try {
+            await transporter.sendMail(mailOptions);
+        } catch (error) {
+            console.error("Lỗi gửi mail:", error.code || error.name);
+            await releaseOtp(db, email).catch(() => {});
+            return res.status(500).json({ error: "Không thể gửi mail. Vui lòng thử lại sau." });
+        }
         res.json({ message: "Đã gửi mã xác nhận đến email của bạn!" });
     } catch (error) {
-        console.error("Lỗi gửi mail:", error);
-        res.status(500).json({ error: "Không thể gửi mail. Vui lòng thử lại sau." });
+        console.error("Lỗi tạo mã xác nhận:", error.code || error.name);
+        res.status(503).json({ error: "Chưa thể gửi mã xác nhận lúc này. Vui lòng thử lại sau." });
     }
 };
 
+const otpErrors = {
+    missing: [400, "Vui lòng lấy mã xác nhận trước."],
+    expired: [400, "Mã xác nhận đã hết hạn."],
+    wrong: [400, "Mã xác nhận không chính xác."],
+    locked: [429, "Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới."]
+};
+
 exports.register = async (req, res) => {
-    // ... (Giữ nguyên code cũ của bạn)
-    const { username, password, email, otp } = req.body;
-
-    const record = otpStorage[email];
-    if (!record) return res.status(400).json({ error: "Vui lòng lấy mã xác nhận trước." });
-    if (Date.now() > record.expires) return res.status(400).json({ error: "Mã xác nhận đã hết hạn." });
-    if (record.otp !== otp) return res.status(400).json({ error: "Mã xác nhận không chính xác." });
-
-    delete otpStorage[email];
+    const { username, password, email, otp } = req.body || {};
+    if (typeof username !== 'string' || username.length < 3 || typeof password !== 'string' || password.length < 6
+        || !isEmail(email) || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
+        return res.status(400).json({ error: "Nhập tên đăng nhập từ 3 ký tự, mật khẩu từ 6 ký tự, email hợp lệ và mã xác nhận 6 số." });
+    }
 
     try {
         const hashedPassword = await bcrypt.hash(password, 10);
-        const sql = 'INSERT INTO users (username, password, email) VALUES (?, ?, ?)';
-        await db.query(sql, [username, hashedPassword, email]);
+        const result = await withTransaction(db, async (connection) => {
+            const status = await checkOtp(connection, email, otp);
+            if (status !== 'ok') return { otp: status };
+            try {
+                await connection.execute('INSERT INTO users (username, password, email) VALUES (?, ?, ?)', [username, hashedPassword, normalizeEmail(email)]);
+            } catch (error) {
+                if (error.code === 'ER_DUP_ENTRY') return { duplicate: true };
+                throw error;
+            }
+            await consumeOtp(connection, email);
+            return { created: true };
+        });
+
+        if (result.otp) {
+            const [status, message] = otpErrors[result.otp];
+            return res.status(status).json({ error: message });
+        }
+        if (result.duplicate) return res.status(409).json({ error: "Tên đăng nhập hoặc email đã tồn tại." });
         res.status(201).json({ message: "Đăng ký thành công!" });
     } catch (err) {
-        res.status(500).json({ error: "Tên đăng nhập hoặc email đã tồn tại." });
+        console.error('Lỗi đăng ký:', err.code || err.name);
+        res.status(500).json({ error: "Lỗi hệ thống khi đăng ký. Vui lòng thử lại." });
     }
 };
 
@@ -93,29 +113,20 @@ exports.register = async (req, res) => {
 // ĐĂNG NHẬP THƯỜNG
 // ==========================================
 exports.login = async (req, res) => {
-    const { username, password } = req.body;
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password) {
+        return res.status(400).json({ error: 'Vui lòng nhập tên đăng nhập và mật khẩu.' });
+    }
     try {
-        const [users] = await db.query('SELECT * FROM users WHERE username = ?', [username]);
-        if (users.length === 0) return res.status(401).json({ error: "Người dùng không tồn tại" });
-
-        const user = users[0];
-        const match = await bcrypt.compare(password, user.password);
-        if (!match) return res.status(401).json({ error: "Sai mật khẩu" });
-
-        // Tạo cặp token mới
-        const tokens = generateTokens(user);
-
-        // Lưu Refresh Token vào Database
-        await db.query('UPDATE users SET refresh_token = ? WHERE id = ?', [tokens.refreshToken, user.id]);
-
-        res.json({
-            message: "Đăng nhập thành công",
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
-            username: user.username
-        });
+        const [[user]] = await db.execute('SELECT id, username, password, avatar, role FROM users WHERE username = ?', [username]);
+        if (!user?.password || !(await bcrypt.compare(password, user.password))) {
+            return res.status(401).json({ error: 'Tên đăng nhập hoặc mật khẩu không chính xác.' });
+        }
+        const session = await createSession(db, user.id, user.password);
+        if (!session) return res.status(401).json({ error: 'Thông tin đăng nhập đã thay đổi. Vui lòng thử lại.' });
+        return sendSession(res, session, { message: 'Đăng nhập thành công', username: user.username, avatar: user.avatar, role: user.role });
     } catch (err) {
-        console.error("❌ Lỗi đăng nhập:", err);
+        console.error('Lỗi đăng nhập:', err.code || err.name);
         res.status(500).json({ error: "Lỗi hệ thống khi đăng nhập." });
     }
 };
@@ -124,14 +135,21 @@ exports.login = async (req, res) => {
 // ĐĂNG NHẬP GOOGLE
 // ==========================================
 exports.googleLogin = async (req, res) => {
-    const { credential } = req.body;
+    const { credential } = req.body || {};
 
+    let payload;
     try {
         const ticket = await googleClient.verifyIdToken({
             idToken: credential,
             audience: process.env.GOOGLE_CLIENT_ID,
         });
-        const payload = ticket.getPayload();
+        payload = ticket.getPayload();
+    } catch (error) {
+        console.error('Lỗi xác thực Google:', error.code || error.name);
+        return res.status(401).json({ error: 'Xác thực Google thất bại.' });
+    }
+
+    try {
         const { sub: googleId, email, name, picture } = payload;
 
         const [existingUsers] = await db.query('SELECT * FROM users WHERE google_id = ? OR email = ?', [googleId, email]);
@@ -150,23 +168,18 @@ exports.googleLogin = async (req, res) => {
             user = { id: result.insertId, username: name, email: email, avatar: picture };
         }
 
-        // Tạo cặp token mới
-        const tokens = generateTokens(user);
-
-        // Lưu Refresh Token vào Database
-        await db.query('UPDATE users SET refresh_token = ? WHERE id = ?', [tokens.refreshToken, user.id]);
-
-        res.json({
+        const session = await createSession(db, user.id);
+        if (!session) return res.status(401).json({ error: 'Tài khoản không còn hợp lệ.' });
+        return sendSession(res, session, {
             message: "Đăng nhập Google thành công",
-            accessToken: tokens.accessToken,
-            refreshToken: tokens.refreshToken,
             username: user.username,
-            avatar: picture
+            avatar: user.avatar || picture,
+            role: user.role || 'user'
         });
 
     } catch (error) {
-        console.error("Lỗi xác thực Google:", error);
-        res.status(401).json({ error: "Xác thực Google thất bại." });
+        console.error('Không thể tạo phiên đăng nhập Google:', error.code || error.name);
+        return res.status(503).json({ error: 'Máy chủ chưa thể tạo phiên đăng nhập. Vui lòng thử lại sau.' });
     }
 };
 
@@ -174,30 +187,13 @@ exports.googleLogin = async (req, res) => {
 // REFRESH TOKEN (CẤP LẠI TOKEN MỚI)
 // ==========================================
 exports.refreshToken = async (req, res) => {
-    const { refreshToken } = req.body;
-    if (!refreshToken) return res.status(401).json({ error: "Thiếu Refresh Token" });
-
     try {
-        // 1. Xác thực Refresh Token
-        const payload = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
-
-        // 2. Kiểm tra xem Token này có khớp với Database không (Chống trường hợp Token đã bị thu hồi)
-        const [users] = await db.query('SELECT * FROM users WHERE id = ? AND refresh_token = ?', [payload.id, refreshToken]);
-        if (users.length === 0) {
-            return res.status(403).json({ error: "Refresh Token không hợp lệ hoặc đã bị thu hồi" });
-        }
-
-        const user = users[0];
-
-        // 3. Tạo cặp Token mới (Xoay vòng Token để bảo mật hơn)
-        const tokens = generateTokens(user);
-
-        // 4. Cập nhật lại Refresh Token mới vào Database
-        await db.query('UPDATE users SET refresh_token = ? WHERE id = ?', [tokens.refreshToken, user.id]);
-
-        res.json({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
-    } catch (err) {
-        res.status(403).json({ error: "Refresh Token đã hết hạn. Vui lòng đăng nhập lại." });
+        const session = await rotateSession(db, readRefreshCookie(req), req.get('X-Nihongo-Session-Id'));
+        if (!session) return res.status(401).json({ error: 'SessionRevoked' });
+        return sendSession(res, session);
+    } catch (error) {
+        console.error('Không thể gia hạn phiên:', error.code || error.name);
+        return res.status(503).json({ error: 'Chưa thể gia hạn phiên lúc này.' });
     }
 };
 
@@ -206,8 +202,8 @@ exports.refreshToken = async (req, res) => {
 // ==========================================
 exports.logout = async (req, res) => {
     try {
-        // Xóa Refresh Token trong Database của người dùng hiện tại
-        await db.query('UPDATE users SET refresh_token = NULL WHERE id = ?', [req.user.id]);
+        const cleared = await revokeSession(db, readRefreshCookie(req), req.get('X-Nihongo-Session-Id'), req.user);
+        if (cleared) clearRefreshCookie(res);
         res.json({ message: "Đăng xuất thành công" });
     } catch (err) {
         res.status(500).json({ error: "Lỗi máy chủ khi đăng xuất" });
@@ -231,149 +227,139 @@ exports.getMe = async (req, res) => {
 // ==========================================
 // CẬP NHẬT HỒ SƠ CÁ NHÂN (UPDATE PROFILE)
 // ==========================================
+const profileColumns = 'id, username, email, role, avatar, google_id, created_at';
+
 exports.updateProfile = async (req, res) => {
     const userId = req.user.id;
-    const { username, avatar, currentPassword, newPassword } = req.body;
+    const { username, avatar, currentPassword, newPassword } = req.body || {};
+    const changingPassword = typeof newPassword === 'string' && Boolean(newPassword.trim());
 
+    if ((username !== undefined && typeof username !== 'string') || (newPassword !== undefined && typeof newPassword !== 'string')) {
+        return res.status(400).json({ error: 'Thông tin cập nhật không hợp lệ.' });
+    }
     if (username && username.trim().length < 3) {
-        return res.status(400).json({ error: "Tên đăng nhập phải có ít nhất 3 ký tự." });
+        return res.status(400).json({ error: 'Tên đăng nhập phải có ít nhất 3 ký tự.' });
+    }
+    if (changingPassword && (typeof currentPassword !== 'string' || !currentPassword || newPassword.length < 6)) {
+        return res.status(400).json({ error: 'Nhập mật khẩu hiện tại và mật khẩu mới từ 6 ký tự trở lên.' });
     }
 
     try {
-        // 1. Lấy thông tin hiện tại của user
-        const [rows] = await db.query('SELECT * FROM users WHERE id = ?', [userId]);
-        if (rows.length === 0) {
-            return res.status(404).json({ error: "Người dùng không tồn tại." });
+        const image = avatar === undefined ? null : await encodeAvatar(avatar);
+        if (avatar !== undefined && !image) {
+            return res.status(400).json({ error: 'Chọn ảnh PNG, JPEG hoặc WebP hợp lệ, tối đa 3 MB.' });
         }
-        const user = rows[0];
+        const result = await withTransaction(db, async (connection) => {
+            const [[user]] = await connection.execute(
+                'SELECT username, password, google_id FROM users WHERE id = ? FOR UPDATE', [userId]
+            );
+            if (!user || !(await lockSession(connection, req.user))) return { status: 401, error: 'SessionRevoked' };
 
-        const updateFields = [];
-        const updateParams = [];
-
-        // 2. Cập nhật Tên hiển thị (Username)
-        if (username && username.trim() !== '') {
-            const cleanUsername = username.trim();
-            if (cleanUsername !== user.username) {
-                // Kiểm tra trùng username
-                const [existing] = await db.query('SELECT id FROM users WHERE username = ? AND id != ?', [cleanUsername, userId]);
-                if (existing.length > 0) {
-                    return res.status(400).json({ error: "Tên hiển thị này đã được sử dụng." });
+            const fields = [];
+            const values = [];
+            if (changingPassword) {
+                if (user.google_id) return { status: 400, error: 'Tài khoản liên kết Google quản lý mật khẩu qua Google.' };
+                if (!user.password || !(await bcrypt.compare(currentPassword, user.password))) {
+                    return { status: 400, error: 'Mật khẩu hiện tại không chính xác.' };
                 }
-                updateFields.push('username = ?');
-                updateParams.push(cleanUsername);
+                fields.push('password = ?');
+                values.push(await bcrypt.hash(newPassword, 10));
             }
-        }
-
-        // 3. Cập nhật Ảnh đại diện (Avatar)
-        if (avatar && avatar.startsWith('data:image/')) {
-            const fs = require('fs');
-            const path = require('path');
-
-            const matches = avatar.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
-            if (!matches || matches.length !== 3) {
-                return res.status(400).json({ error: "Ảnh đại diện không đúng định dạng Base64." });
+            if (username && username !== user.username) {
+                fields.push('username = ?');
+                values.push(username);
             }
-
-            const imageBuffer = Buffer.from(matches[2], 'base64');
-            const extension = matches[1].split('/')[1] || 'png';
-            const fileName = `user_${userId}_${Date.now()}.${extension}`;
-            const uploadDir = path.join(__dirname, '../public/uploads/avatars');
-
-            if (!fs.existsSync(uploadDir)) {
-                fs.mkdirSync(uploadDir, { recursive: true });
+            if (image) {
+                await connection.execute(
+                    'INSERT INTO user_avatars (user_id, image) VALUES (?, ?) ON DUPLICATE KEY UPDATE image = ?',
+                    [userId, image, image]
+                );
+                fields.push('avatar = ?');
+                values.push('/api/auth/avatars/' + userId + '?v=' + Date.now());
             }
-
-            const filePath = path.join(uploadDir, fileName);
-            fs.writeFileSync(filePath, imageBuffer);
-
-            const avatarUrl = `/uploads/avatars/${fileName}`;
-            updateFields.push('avatar = ?');
-            updateParams.push(avatarUrl);
-        }
-
-        // 4. Thay đổi Mật khẩu (Chỉ áp dụng khi google_id trống)
-        if (newPassword && newPassword.trim() !== '') {
-            if (user.google_id) {
-                return res.status(400).json({ error: "Tài khoản liên kết Google không cần quản lý mật khẩu trực tiếp." });
+            if (fields.length) {
+                await connection.execute('UPDATE users SET ' + fields.join(', ') + ' WHERE id = ?', [...values, userId]);
             }
-
-            if (!currentPassword) {
-                return res.status(400).json({ error: "Vui lòng nhập mật khẩu hiện tại để thay đổi mật khẩu." });
+            if (changingPassword) {
+                await connection.execute('DELETE FROM auth_sessions WHERE user_id = ?', [userId]);
             }
-
-            const match = await bcrypt.compare(currentPassword, user.password);
-            if (!match) {
-                return res.status(400).json({ error: "Mật khẩu hiện tại không chính xác." });
-            }
-
-            if (newPassword.length < 6) {
-                return res.status(400).json({ error: "Mật khẩu mới phải có ít nhất 6 ký tự." });
-            }
-
-            const hashedPassword = await bcrypt.hash(newPassword, 10);
-            updateFields.push('password = ?');
-            updateParams.push(hashedPassword);
-        }
-
-        // 5. Lưu thay đổi
-        if (updateFields.length > 0) {
-            updateParams.push(userId);
-            await db.query(`UPDATE users SET ${updateFields.join(', ')} WHERE id = ?`, updateParams);
-        }
-
-        // Lấy thông tin sau khi cập nhật để trả về cho Frontend
-        const [updatedRows] = await db.query('SELECT id, username, email, role, avatar, google_id, created_at FROM users WHERE id = ?', [userId]);
-        
-        res.json({
-            success: true,
-            message: "Cập nhật hồ sơ cá nhân thành công.",
-            user: updatedRows[0]
+            const [[updatedUser]] = await connection.execute('SELECT ' + profileColumns + ' FROM users WHERE id = ?', [userId]);
+            return { user: updatedUser };
         });
 
+        if (result.error) return res.status(result.status).json({ error: result.error });
+        if (changingPassword) clearRefreshCookie(res);
+        return res.json({ success: true, reauthenticationRequired: changingPassword, user: result.user });
     } catch (error) {
-        console.error("Lỗi khi cập nhật hồ sơ cá nhân:", error);
-        res.status(500).json({ error: "Lỗi máy chủ khi cập nhật hồ sơ." });
+        if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Tên hiển thị này đã được sử dụng.' });
+        console.error('Không thể cập nhật hồ sơ:', error.code || error.name);
+        return res.status(500).json({ error: 'Lỗi máy chủ khi cập nhật hồ sơ.' });
     }
 };
 
-// ==========================================
-// XÓA TÀI KHOẢN AN TOÀN (DELETE ACCOUNT FLOW)
-// ==========================================
-exports.deleteAccount = async (req, res) => {
-    const userId = req.user.id;
+exports.getAvatar = async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) return res.sendStatus(404);
+
     try {
-        // 🛠️ BƯỚC 1: DỌN DẸP DỮ LIỆU LIÊN QUAN TRÁNH LỖI RÀNG BUỘC KHÓA NGOẠI
-        
-        // 1.1. Xóa tiến độ học tập của người dùng trong bảng user_progress
-        try { await db.query('DELETE FROM user_progress WHERE user_id = ?', [userId]); } catch (e) { }
-        
-        // 1.2. Xóa các thẻ flashcards (con) nằm bên trong bộ thẻ (cha) của người dùng này
-        await db.query(
-            'DELETE FROM flashcards WHERE set_id IN (SELECT id FROM flashcard_sets WHERE user_id = ?)',
-            [userId]
-        );
+        const [[avatar]] = await db.execute('SELECT image FROM user_avatars WHERE user_id = ?', [id]);
+        if (!avatar) return res.sendStatus(404);
+        res.set({
+            'Cache-Control': 'public, no-cache',
+            'Content-Type': 'image/webp',
+            'X-Content-Type-Options': 'nosniff',
+            'Content-Security-Policy': "default-src 'none'; sandbox"
+        });
+        return res.send(avatar.image);
+    } catch (error) {
+        console.error('Không thể tải ảnh đại diện:', error.code || error.name);
+        return res.sendStatus(503);
+    }
+};
 
-        // 1.3. Xóa các bộ thẻ do người dùng này tạo ra
-        await db.query('DELETE FROM flashcard_sets WHERE user_id = ?', [userId]);
+exports.getDeleteChallenge = async (req, res) => {
+    if (!req.user.googleId || !process.env.GOOGLE_CLIENT_ID) {
+        return res.status(400).json({ error: 'Tài khoản này dùng mật khẩu để xác thực lại.' });
+    }
+    const targetId = req.body?.targetUserId === undefined ? req.user.id : req.body.targetUserId;
+    if (!Number.isSafeInteger(targetId) || targetId <= 0 || (targetId !== req.user.id && req.user.role !== 'admin')) {
+        return res.status(403).json({ error: 'Bạn không có quyền xác thực cho tài khoản này.' });
+    }
+    try {
+        const nonce = await createDeletionChallenge(db, req.user, targetId);
+        if (!nonce) return res.status(401).json({ error: 'SessionRevoked' });
+        return res.json({ nonce, googleClientId: process.env.GOOGLE_CLIENT_ID });
+    } catch (error) {
+        console.error('Không thể tạo xác thực Google:', error.code || error.name);
+        return res.status(503).json({ error: 'Chưa thể xác thực lại bằng Google.' });
+    }
+};
 
-        // 1.4. Xóa các đề xuất ngữ nghĩa của người dùng
-        await db.query('DELETE FROM vocab_suggestions WHERE user_id = ?', [userId]);
+exports.deleteAccount = async (req, res) => {
+    const { password, googleCredential } = req.body || {};
+    if ((!req.user.googleId && (typeof password !== 'string' || !password || password.length > 100))
+        || (req.user.googleId && !googleCredential)) {
+        return res.status(403).json({ error: deletionError });
+    }
 
-        // 1.5. Xóa các bình luận và lịch sử tra cứu của người dùng
-        try { await db.query('DELETE FROM comments WHERE user_id = ?', [userId]); } catch (e) { }
-        try { await db.query('DELETE FROM vocab_comments WHERE user_id = ?', [userId]); } catch (e) { }
-        try { await db.query('DELETE FROM search_history WHERE user_id = ?', [userId]); } catch (e) { }
-        
-        // 1.6. Xóa kỷ lục điểm số các minigame của người dùng
-        try { await db.query('DELETE FROM match_scores WHERE user_id = ?', [userId]); } catch (e) { }
+    try {
+        const identity = req.user.googleId ? await readGoogleIdentity(googleCredential) : null;
+        const result = await withTransaction(db, async (connection) => {
+            const [[user]] = await connection.execute('SELECT password, google_id FROM users WHERE id = ? FOR UPDATE', [req.user.id]);
+            const status = await verifyDeletionProof(connection, user, req.user, req.user.id, { password, identity });
+            if (status !== 200) return status;
 
-        // 🛠️ BƯỚC 2: XÓA BẢN GHI NGƯỜI DÙNG KHỎI BẢNG USERS
-        await db.query('DELETE FROM users WHERE id = ?', [userId]);
+            await deleteUserData(connection, req.user.id);
+            return 200;
+        });
 
-        res.json({ success: true, message: "Tài khoản và tất cả dữ liệu liên quan đã được xóa vĩnh viễn thành công." });
-    } catch (err) {
-        console.error("Lỗi khi tự xóa tài khoản người dùng:", err);
-        res.status(500).json({ error: "Lỗi máy chủ khi thực hiện xóa tài khoản." });
+        if (result === 401) return res.status(result).json({ error: 'SessionRevoked' });
+        if (result === 403) return res.status(result).json({ error: deletionError });
+        clearRefreshCookie(res);
+        return res.json({ success: true, message: 'Tài khoản và dữ liệu liên quan đã được xóa.' });
+    } catch (error) {
+        console.error('Không thể xóa tài khoản:', error.code || error.name);
+        return res.status(500).json({ error: 'Lỗi máy chủ khi thực hiện xóa tài khoản.' });
     }
 };
 
@@ -382,26 +368,32 @@ exports.deleteAccount = async (req, res) => {
 // ==========================================
 exports.sendReport = async (req, res) => {
     const { category, title, description } = req.body;
-    const username = req.user ? req.user.username : 'Học viên ẩn danh';
-    const email = req.user ? req.user.email : 'Không có';
+    const username = escapeHtml(req.user ? req.user.username : 'Học viên ẩn danh');
 
-    if (!category || !title || !description) {
+    if (typeof category !== 'string' || typeof title !== 'string' || typeof description !== 'string'
+        || !category || !title || !description) {
         return res.status(400).json({ error: "Vui lòng điền đầy đủ thông tin: Phân loại, Tiêu đề và Mô tả." });
     }
+
+    let email = 'Không có';
+    try {
+        const [[row]] = await db.execute('SELECT email FROM users WHERE id = ?', [req.user.id]);
+        if (row?.email) email = escapeHtml(row.email);
+    } catch { /* gửi báo cáo kể cả khi không đọc được email */ }
 
     const mailOptions = {
         from: `"Nihongo Web Report" <${process.env.MY_EMAIL}>`,
         to: process.env.MY_EMAIL,
-        subject: `[BÁO CÁO HỆ THỐNG] - [${category}] - ${title}`,
+        subject: `[BÁO CÁO HỆ THỐNG] - [${category.slice(0, 50)}] - ${title.slice(0, 100)}`.replace(/[\r\n]+/g, ' '),
         html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #edf2f7; border-radius: 12px; padding: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); background-color: #ffffff;">
                 <h2 style="color: #ff4757; border-bottom: 2px solid #ff4757; padding-bottom: 10px; margin-top: 0;">Báo Cáo & Góp Ý Từ Học Viên</h2>
                 <p><strong>Người gửi:</strong> <span style="color: #6c5ce7; font-weight: bold;">${username}</span></p>
                 <p><strong>Email học viên:</strong> <span>${email}</span></p>
-                <p><strong>Phân loại:</strong> <span style="background: #f1f2f6; padding: 4px 10px; border-radius: 6px; font-weight: 600; color: #2f3542;">${category}</span></p>
-                <p><strong>Tiêu đề:</strong> <span style="font-weight: 600;">${title}</span></p>
+                <p><strong>Phân loại:</strong> <span style="background: #f1f2f6; padding: 4px 10px; border-radius: 6px; font-weight: 600; color: #2f3542;">${escapeHtml(category)}</span></p>
+                <p><strong>Tiêu đề:</strong> <span style="font-weight: 600;">${escapeHtml(title)}</span></p>
                 <p><strong>Nội dung chi tiết:</strong></p>
-                <div style="background-color: #f8f9fa; border-left: 4px solid #6c5ce7; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5; color: #2f3542;">${description}</div>
+                <div style="background-color: #f8f9fa; border-left: 4px solid #6c5ce7; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5; color: #2f3542;">${escapeHtml(description)}</div>
             </div>
         `
     };

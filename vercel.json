@@ -1,5 +1,11 @@
 {
     "version": 2,
+    "crons": [
+        {
+            "path": "/api/rss-news/cron",
+            "schedule": "15 2 * * *"
+        }
+    ],
     "builds": [
         {
             "src": "server.js",
@@ -22,6 +28,18 @@
         {
             "src": "/sounds/(.*)",
             "dest": "sounds/$1"
+        },
+        {
+            "src": "/uploads/avatars/(user_[0-9]+_[0-9]+[.](?:png|jpe?g|webp|gif|avif|bmp))",
+            "headers": {
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; sandbox"
+            },
+            "dest": "public/uploads/avatars/$1"
+        },
+        {
+            "src": "/uploads/avatars/.*",
+            "status": 404
         },
         {
             "src": "/(.*)",

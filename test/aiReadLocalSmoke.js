@@ -2,7 +2,7 @@
 // Start the current server on localhost, then run with AI_READ_LOCAL_SMOKE=1.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
+const { createSession } = require('../services/authSessions');
 require('dotenv').config({ quiet: true });
 const db = require('../config/db');
 
@@ -32,7 +32,8 @@ async function main() {
             await db.query('INSERT INTO search_history (user_id, search_key, search_count) VALUES (?, ?, ?)', [user.id, `search_${marker}_${suffix}`, 1]);
         }
 
-        const token = (user) => jwt.sign({ id: user.id, username: user.username }, process.env.TOKEN_SECRET, { expiresIn: '5m' });
+        const tokens = new Map(await Promise.all(users.map(async (user) => [user.id, (await createSession(db, user.id)).accessToken])));
+        const token = (user) => tokens.get(user.id);
         async function ask(user, question, history = [], pageKey) {
             const response = await fetch(new URL('/api/ai/ask', base), {
                 method: 'POST',

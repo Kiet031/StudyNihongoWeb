@@ -94,13 +94,13 @@ function createResponseRecorder() {
 async function invokeAuth(req) {
     const recorder = createResponseRecorder();
     let nextCalled = false;
-    await authMiddleware.createAuthMiddleware({ query: async () => [[{ id: 7 }]] })(req, recorder.response, () => {
+    await authMiddleware.createAuthMiddleware({ query: async () => [[{ id: 7, username: 'learner' }]] })(req, recorder.response, () => {
         nextCalled = true;
     });
     return { ...recorder.result, nextCalled, req };
 }
 
-test('AI ask route is protected by the existing JWT middleware contract', async () => {
+test('AI ask route requires a valid JWT for a current server-side session', async () => {
     const previousSecret = process.env.TOKEN_SECRET;
     process.env.TOKEN_SECRET = 'unit-test-jwt-secret';
 
@@ -119,10 +119,17 @@ test('AI ask route is protected by the existing JWT middleware contract', async 
         assert.equal(expired.body.error, 'TokenExpired');
         assert.equal(expired.nextCalled, false);
 
-        const validToken = jwt.sign({ id: 7, username: 'learner' }, process.env.TOKEN_SECRET, { expiresIn: '1h' });
+        const legacyToken = jwt.sign({ id: 7 }, process.env.TOKEN_SECRET, { expiresIn: '1h' });
+        const legacy = await invokeAuth({ headers: { authorization: `Bearer ${legacyToken}` } });
+        assert.equal(legacy.statusCode, 401);
+        assert.equal(legacy.nextCalled, false);
+
+        const sid = '11111111-1111-4111-8111-111111111111';
+        const validToken = jwt.sign({ id: 7, sid }, process.env.TOKEN_SECRET, { expiresIn: '15m' });
         const valid = await invokeAuth({ headers: { authorization: `Bearer ${validToken}` } });
         assert.equal(valid.nextCalled, true);
         assert.equal(valid.req.user.id, 7);
+        assert.equal(valid.req.user.sid, sid);
         const removedRecorder = createResponseRecorder();
         let removedNext = false;
         await authMiddleware.createAuthMiddleware({ query: async () => [[]] })(
@@ -141,7 +148,7 @@ test('AI ask route is protected by the existing JWT middleware contract', async 
         path.join(__dirname, '..', 'routes', 'aiRoutes.js'),
         'utf8'
     );
-    assert.match(routeSource, /router\.post\('\/ask', authMiddleware, aiController\.askSensei\)/);
+    assert.match(routeSource, /router\.post\('\/ask', authMiddleware, (?:\w+, )?aiController\.askSensei\)/);
 
     const askRouteLayer = aiRoutes.stack.find((layer) => layer.route?.path === '/ask');
     assert.ok(askRouteLayer, 'POST /ask route should be registered');

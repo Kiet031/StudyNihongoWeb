@@ -1,4 +1,3 @@
-const jwt = require('jsonwebtoken');
 const {
     buildSearchTranslationSystemPrompt,
     generateDictionaryEntry,
@@ -8,8 +7,32 @@ const {
 const { getHanViet, getHanVietForJapaneseText, NO_HAN_VIET, UNKNOWN_HAN_VIET } = require('../services/hanViet');
 const { searchVocabulary, suggestVocabulary } = require('../services/vocabularySearch');
 const { getDictionaryRecommendations } = require('../services/dictionaryRecommendations');
+const { hit, clientIp, MINUTE } = require('../services/rateLimit');
 
 const getDatabase = () => require('../config/db');
+const MAX_KEYWORD = 255;
+// Khách chưa đăng nhập được dịch bằng AI GUEST_AI_TRANSLATIONS lần mỗi ngày (theo IP), sau đó phải đăng nhập.
+const GUEST_AI_TRANSLATIONS = 10;
+const DAY = 24 * 60 * MINUTE;
+
+// Gemini tốn phí: đếm theo user (hoặc IP khi chưa đăng nhập) trước mỗi lần gọi. Lỗi DB thì cho qua.
+async function geminiAllowed(database, req, name, limit) {
+    try {
+        const who = req.user?.id ? `u${req.user.id}` : clientIp(req);
+        return (await hit(database, `${name}:${who}`, limit, MINUTE)).allowed;
+    } catch {
+        return true;
+    }
+}
+
+// Lượt dịch AI miễn phí của khách. Lỗi DB thì chặn (không cho qua) để không mất kiểm soát chi phí Gemini.
+async function guestTranslationQuota(database, req) {
+    try {
+        return await hit(database, `gemini-guest:${clientIp(req)}`, GUEST_AI_TRANSLATIONS, DAY);
+    } catch {
+        return { allowed: false, remaining: 0 };
+    }
+}
 const isBlank = (value) => typeof value !== 'string' || value.trim() === '';
 const detailColumns = `id, word AS kanji, reading, meaning_vi, han_tu, jlpt_level,
     examples_ja, examples_vi, synonyms, antonyms, roles AS type`;
@@ -55,6 +78,9 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
     const keyword = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const vocabId = typeof req.query.vocabId === 'string' ? req.query.vocabId.trim() : '';
     if (!keyword) return res.status(400).json({ message: "Vui lòng nhập từ khóa." });
+    if (keyword.length > MAX_KEYWORD) {
+        return res.status(400).json({ message: `Từ khóa tối đa ${MAX_KEYWORD} ký tự. Hãy dùng trang Dịch cho đoạn văn dài.` });
+    }
 
     try {
         let rows = [];
@@ -65,7 +91,7 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
                 [vocabId, keyword]
             );
         }
-        if (rows.length === 0 && keyword.length <= 255) {
+        if (rows.length === 0) {
             ({ rows } = await searchVocabulary(database, keyword, {
                 columns: detailColumns, includeMeanings: true, allowNumericId: true
             }));
@@ -79,17 +105,18 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
 
             if (isBlank(meaning)) {
                 let geminiResult = null;
-
-                try {
-                    geminiResult = await generateEntry({
-                        japaneseWord: foundWord.kanji,
-                        reading: foundWord.reading
-                    });
-                } catch (geminiError) {
-                    console.error(
-                        `[GEMINI SEARCH] Không thể lấy dữ liệu từ điển cho từ ${foundWord.kanji}:`,
-                        geminiError?.message || geminiError
-                    );
+                if (await geminiAllowed(database, req, 'gemini-entry', 30)) {
+                    try {
+                        geminiResult = await generateEntry({
+                            japaneseWord: foundWord.kanji,
+                            reading: foundWord.reading
+                        });
+                    } catch (geminiError) {
+                        console.error(
+                            `[GEMINI SEARCH] Không thể lấy dữ liệu từ điển cho từ ${foundWord.kanji}:`,
+                            geminiError?.message || geminiError
+                        );
+                    }
                 }
 
                 if (geminiResult?.entry) {
@@ -157,13 +184,9 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
             delete foundWord.meaning_en;
 
             let historyResult = { search_count: 1 };
-            const authHeader = req.headers['authorization'];
-
-            if (authHeader) {
+            if (req.user) {
                 try {
-                    const token = authHeader.split(" ")[1];
-                    const decoded = jwt.verify(token, process.env.TOKEN_SECRET);
-                    const userId = decoded.id;
+                    const userId = req.user.id;
 
                     const sql = `
                         INSERT INTO search_history (user_id, search_key, search_count, last_searched)
@@ -180,14 +203,27 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
                     );
                     if (historyRows.length > 0) historyResult = historyRows[0];
                 } catch (err) {
-                    console.log("Token expired or guest user.");
+                    console.error('Không thể cập nhật lịch sử tra cứu:', err.code || err.name);
                 }
             }
 
             res.json({ vocab: foundWord, history: historyResult });
 
         } else {
-            // Nhánh 2: Dữ liệu KHÔNG tồn tại trong DB -> Gọi Gemini để dịch thuật tự động
+            // Nhánh 2: Dữ liệu KHÔNG tồn tại trong DB -> Gọi Gemini để dịch thuật tự động.
+            // Khách có GUEST_AI_TRANSLATIONS lượt mỗi ngày; người đã đăng nhập bị giới hạn theo phút.
+            let guestRemaining;
+            if (!req.user) {
+                const quota = await guestTranslationQuota(database, req);
+                if (!quota.allowed) {
+                    return res.status(403).json({
+                        message: `Bạn đã dùng hết ${GUEST_AI_TRANSLATIONS} lượt dịch AI miễn phí hôm nay. Đăng nhập để tiếp tục dịch bằng AI.`
+                    });
+                }
+                guestRemaining = quota.remaining;
+            } else if (!await geminiAllowed(database, req, 'gemini-search', 30)) {
+                return res.status(429).json({ message: "Bạn tra cứu bằng AI quá nhanh. Hãy thử lại sau ít giây." });
+            }
             try {
                 const cleanText = keyword;
                 const hanViet = getHanVietForJapaneseText(cleanText);
@@ -207,6 +243,7 @@ async function searchWord(req, res, { database = getDatabase(), generateEntry = 
                     sourceLang: sourceLang,
                     targetLang: targetLang,
                     keyIndex: keyIndex,
+                    ...(guestRemaining !== undefined ? { guestAiRemaining: guestRemaining } : {}),
                     ...(hanViet !== undefined ? { han_tu: hanViet } : {})
                 });
             } catch (geminiError) {

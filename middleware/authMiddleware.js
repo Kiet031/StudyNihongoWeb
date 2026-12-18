@@ -1,36 +1,41 @@
 const jwt = require('jsonwebtoken');
 
-function createAuthMiddleware(database) {
-return async (req, res, next) => {
-    const authHeader = req.headers['authorization'];
-    if (!authHeader) return res.status(401).json({ error: "Bạn cần đăng nhập để thực hiện" });
+function createAuthMiddleware(database, { optional = false } = {}) {
+    return async (req, res, next) => {
+        const token = /^Bearer (\S+)$/i.exec(req.headers.authorization || '')?.[1];
+        const reject = (status, error) => optional ? next() : res.status(status).json({ error });
 
-    const token = authHeader.split(" ")[1];
-    if (!token) return res.status(401).json({ error: "Token không hợp lệ" });
+        if (req.headers.authorization || !optional) res.set?.('Cache-Control', 'private, no-store');
+        if (!token) return reject(401, 'Bạn cần đăng nhập để thực hiện');
 
-    try {
-        const verified = jwt.verify(token, process.env.TOKEN_SECRET);
-        if (!Number.isSafeInteger(Number(verified.id)) || Number(verified.id) <= 0) {
-            return res.status(403).json({ error: 'Token không hợp lệ' });
-        }
-        const [users] = await (database || require('../config/db')).query('SELECT id FROM users WHERE id = ? LIMIT 1', [verified.id]);
-        if (users.length !== 1) return res.status(401).json({ error: 'Phiên đăng nhập không còn hợp lệ.' });
-        req.user = verified; // Lưu thông tin người dùng vào request
-        next();
-    } catch (err) {
-        // NẾU HẾT HẠN: Trả về mã lỗi riêng biệt để Frontend tự động lấy Token mới
-        if (err.name === 'TokenExpiredError') {
-            return res.status(401).json({ error: "TokenExpired", message: "Access Token đã hết hạn" });
-        }
+        try {
+            const verified = jwt.verify(token, process.env.TOKEN_SECRET, { algorithms: ['HS256'] });
+            if (!Number.isSafeInteger(verified.id) || verified.id <= 0 || !Number.isSafeInteger(verified.exp)
+                || typeof verified.sid !== 'string' || !/^[a-f0-9-]{36}$/.test(verified.sid)) {
+                return reject(401, 'SessionRevoked');
+            }
 
-        // NẾU BỊ SAI LỆCH (bị sửa đổi, fake token...):
-        if (err.name === 'JsonWebTokenError' || err.name === 'NotBeforeError') {
-            return res.status(403).json({ error: 'Token không hợp lệ' });
+            const [users] = await (database || require('../config/db')).query(
+                `SELECT u.id, u.username, u.google_id, u.role FROM auth_sessions s JOIN users u ON u.id = s.user_id
+                 WHERE s.id = ? AND s.user_id = ? AND s.expires_at_ms > ?`,
+                [verified.sid, verified.id, Date.now()]
+            );
+            if (users.length !== 1) return reject(401, 'SessionRevoked');
+
+            req.user = {
+                id: verified.id, sid: verified.sid, username: users[0].username, googleId: users[0].google_id, role: users[0].role
+            };
+            return next();
+        } catch (error) {
+            if (error.name === 'TokenExpiredError') return reject(401, 'TokenExpired');
+            if (error.name === 'JsonWebTokenError' || error.name === 'NotBeforeError') {
+                return reject(403, 'Token không hợp lệ');
+            }
+            return reject(503, 'Chưa thể xác thực tài khoản lúc này.');
         }
-        res.status(503).json({ error: 'Chưa thể xác thực tài khoản lúc này.' });
-    }
-};
+    };
 }
 
 module.exports = createAuthMiddleware();
 module.exports.createAuthMiddleware = createAuthMiddleware;
+module.exports.optional = createAuthMiddleware(undefined, { optional: true });

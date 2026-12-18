@@ -12,12 +12,17 @@
         return copy;
     };
 
+    const wave = n => `<span class="ls-wave" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
+    const letter = index => String.fromCharCode(65 + index);
+    const SEAL = '<span class="ls-seal" lang="ja" aria-hidden="true">正</span>';
+    const flag = right => `<span class="ls-flag ${right ? 'ls-flag--right' : 'ls-flag--wrong'}"><i class="fa-solid ${right ? 'fa-check' : 'fa-xmark'}" aria-hidden="true"></i> ${right ? 'Đáp án' : 'Bạn chọn'}</span>`;
+
     const stripHtml = (value) => {
         if (!value) return '';
         if (typeof document === 'undefined') return String(value).replace(/<[^>]*>/g, '').trim();
-        const element = document.createElement('div');
-        element.innerHTML = String(value);
-        return (element.textContent || element.innerText || '').trim();
+        const template = document.createElement('template');
+        template.innerHTML = String(value);
+        return template.content.textContent.trim();
     };
 
     class ListeningSession {
@@ -27,7 +32,11 @@
                 term: stripHtml(card.frontHTML || card.front_html || card.term),
                 meaning: stripHtml(card.backHTML || card.back_html || card.definition || card.meaning),
                 reading: stripHtml(card.reading || '')
-            })).filter(card => card.term && card.meaning);
+            })).filter(card => card.term && card.meaning).map(card => ({
+                ...card,
+                // What the voice says: the reading written on the card (開く → あく), not the kanji it would guess.
+                speech: globalThis.NihongoCardSpeech?.cardSpeech(card.term, card.meaning) ?? card.term
+            }));
             this.targetIds = targetIds ? new Set(targetIds.map(String)) : null;
             this.questions = [];
         }
@@ -87,6 +96,15 @@
             this.correctAdvanceTimeout = null;
             this.feedbackAudio = null;
             this.destroyed = false;
+            this.onKey = event => this.handleKey(event);
+            document.addEventListener('keydown', this.onKey);
+            // A new screen size refits from scratch; content that grows on its own (a web font arriving) only shrinks it.
+            this.onResize = () => { cancelAnimationFrame(this.fitFrame); this.fitFrame = requestAnimationFrame(() => this.fit()); };
+            window.addEventListener('resize', this.onResize);
+            if (this.root && typeof ResizeObserver !== 'undefined') {
+                this.fitObserver = new ResizeObserver(() => { cancelAnimationFrame(this.fitFrame); this.fitFrame = requestAnimationFrame(() => this.fit({ reset: false })); });
+                this.fitObserver.observe(this.root);
+            }
             this.render();
         }
 
@@ -146,7 +164,7 @@
             }, 2600);
         }
 
-        speak(text, owner) {
+        speak(text, owner, options = {}) {
             if (!text || !text.trim()) {
                 this.announce('Không có nội dung tiếng Nhật để phát âm.');
                 return false;
@@ -155,12 +173,16 @@
             this.stopSpeech();
             this.speechVersion = version;
             this.setPlaying(owner, true);
+            this.setLoading(owner, true);
             if (typeof window.speakText !== 'function') {
                 this.setPlaying(owner, false);
                 this.announce('Trình duyệt chưa hỗ trợ phát âm.');
                 return false;
             }
+            this.markHeard(owner);
             const utterance = window.speakText(text, 'ja-JP', {
+                rate: options.rate,
+                onstart: () => { if (!this.destroyed && version === this.speechVersion) this.setLoading(owner, false); },
                 onend: () => { if (!this.destroyed && version === this.speechVersion) this.setPlaying(owner, false); },
                 onerror: () => {
                     if (!this.destroyed && version === this.speechVersion) {
@@ -177,11 +199,34 @@
             return true;
         }
 
+        // "đã nghe" on a tape once its sound has been asked for; kept on the question so a re-render keeps it.
+        markHeard(owner) {
+            const question = this.root && String(owner).startsWith('choice-') ? this.question : null;
+            if (!question) return;
+            question.heard ||= new Set();
+            const id = owner.slice('choice-'.length);
+            if (question.heard.has(id)) return;
+            question.heard.add(id);
+            const tape = [...this.root.querySelectorAll('[data-listening-owner]')].find(element => element.dataset.listeningOwner === owner);
+            tape?.querySelector('.ls-heard')?.removeAttribute('hidden');
+            tape?.setAttribute('aria-label', `${tape.getAttribute('aria-label')}, đã nghe`);
+        }
+
         setPlaying(owner, isPlaying) {
             if (!this.root) return;
             this.root.querySelectorAll('[data-listening-owner]').forEach(element => {
-                element.classList.toggle('is-playing', isPlaying && element.dataset.listeningOwner === owner);
-                element.setAttribute('aria-busy', String(isPlaying && element.dataset.listeningOwner === owner));
+                const active = isPlaying && element.dataset.listeningOwner === owner;
+                element.classList.toggle('is-playing', active);
+                if (!active) element.classList.remove('is-loading');
+                element.setAttribute('aria-busy', String(active));
+            });
+        }
+
+        // Display only: "waiting for the voice" between the tap and the first spoken sound.
+        setLoading(owner, isLoading) {
+            if (!this.root) return;
+            this.root.querySelectorAll('[data-listening-owner]').forEach(element => {
+                element.classList.toggle('is-loading', isLoading && element.dataset.listeningOwner === owner);
             });
         }
 
@@ -191,12 +236,11 @@
         }
 
         persist(card, isKnown) {
-            if (!card || !card.id || typeof window.fetchWithAuth !== 'function' || !localStorage.getItem('token')) return;
+            if (!card || !card.id || typeof window.fetchWithAuth !== 'function' || !window.authSession.isSignedIn()) return;
             window.fetchWithAuth('/api/flashcards/update-progress', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ cardId: card.id, isKnown })
             }).catch(() => { /* Learning continues even if persistence is unavailable. */ });
@@ -216,6 +260,27 @@
             this.persist(question.card, question.isCorrect);
             this.stopSpeech();
             this.renderQuestion();
+            if (question.isCorrect) this.celebrate();
+            const card = question.card;
+            if (this.root) setTimeout(() => { const result = this.root.querySelector('[data-listening-result]'); if (result && !this.destroyed && this.question === question) result.textContent = (`${question.isCorrect ? 'Chính xác' : 'Chưa đúng, đáp án là'}: ${card.term}${card.reading ? `, ${card.reading}` : ''}, ${card.meaning}.`); }, 150);   // set after the re-render so the fresh live region announces it
+        }
+
+        // Right answer only: the stamp's "cộp" (same sound as Đã biết) and a few sparks round 正. A wrong answer gets neither.
+        celebrate() {
+            if (!this.root || typeof window === 'undefined') return;
+            const fcfx = window.FcFx, fx = window.SakugaFX;
+            fcfx?.prime();
+            const seal = this.root.querySelector('.listening-answer.is-correct .ls-seal');
+            if (!seal || !fx || fx.calm) return;
+            fcfx?.theme();
+            setTimeout(() => {
+                if (this.destroyed || !seal.isConnected) return;
+                fcfx?.tone({ from: 190, to: 58, length: 0.15, gain: 1, click: 0.45 });
+                const c = fx.at(seal);
+                fx.ticks(c.x, c.y, { n: 3, r: c.w * 0.75, len: 11, dir: -2.3, fan: 0.4, life: 0.34 });
+                fx.ticks(c.x, c.y, { n: 2, r: c.w * 0.75, len: 10, dir: -0.5, fan: 0.4, life: 0.32 });
+                fx.kira(c.x + c.w * 0.7, c.y - c.h * 0.55, { r: 8, life: 0.5 });
+            }, 200);   // the seal's ds-stamp lands about here (80 ms delay + the fall)
         }
 
         selectAudio(choiceId) {
@@ -225,7 +290,7 @@
             if (!choice || !choice.term) return;
             question.selectedId = choice.id;
             this.renderQuestion();
-            this.speak(choice.term, `choice-${choice.id}`);
+            this.speak(choice.speech ?? choice.term, `choice-${choice.id}`);
         }
 
         next() {
@@ -251,70 +316,150 @@
 
         render() {
             if (!this.root || this.destroyed) return;
+            const active = document.activeElement;
+            const hadFocus = this.root.contains(active);
+            const tapeId = active?.dataset?.listeningAudioChoice;
             if (!this.session.isReady() || (!this.session.questions.length && !this.session.buildQuestions().length)) {
                 this.root.innerHTML = `<main class="listening-shell"><section class="listening-state" aria-labelledby="listening-state-title"><h1 id="listening-state-title">Chưa đủ thẻ để luyện nghe</h1><p>Cần ít nhất bốn thẻ có cả nội dung tiếng Nhật và nghĩa để tạo các đáp án khác nhau.</p><button class="listening-button" type="button" data-listening-exit>Quay lại bộ thẻ</button></section></main>`;
                 this.bind();
+                this.fit();
                 return;
             }
             if (this.index >= this.session.questions.length) {
                 this.renderComplete();
+                this.fit();
+                this.refocus(hadFocus);
                 return;
             }
-            this.root.innerHTML = `<main class="listening-shell"><progress class="listening-progress" value="${this.index}" max="${this.session.questions.length}" aria-label="Câu ${this.index + 1} trên ${this.session.questions.length}">Tiến độ</progress><section class="listening-exercise" aria-labelledby="listening-question">${this.questionMarkup()}</section><p class="listening-live" aria-live="polite" data-listening-live></p></main>`;
+            const question = this.question;
+            this.root.innerHTML = `<main class="listening-shell">${this.headMarkup()}<section class="listening-exercise${question.submitted ? ' is-answered' : ''}" aria-labelledby="${question.submitted ? 'ls-verdict' : 'listening-question'}">${this.questionMarkup()}</section><p class="listening-live" aria-live="polite" data-listening-live></p><p class="ds-visually-hidden" aria-live="polite" data-listening-result></p></main>`;
+            // Sakuga (fc-sakuga.js): a puff at the bar's edge each time a new question is reached.
+            if (this.index > (this.shownIndex ?? this.index)) window.FcFx?.edge(this.root.querySelector('.listening-progress'), this.index / this.session.questions.length);
+            this.shownIndex = this.index;
+            // The whole view re-renders on every pick; only a new question plays the entrance motion.
+            if (this.enteredQuestion !== question) {
+                this.enteredQuestion = question;
+                this.root.querySelector('.listening-exercise').classList.add('is-entering');
+            }
             this.bind();
-            if (this.question.submitted && this.question.isCorrect) {
-                this.scheduleCorrectAdvance(this.question.id);
+            // Sizes are chosen once per question: picking a tape or grading may shrink them, never makes them jump back up.
+            this.fit({ reset: this.fittedQuestion !== question });
+            this.fittedQuestion = question;
+            this.refocus(hadFocus, tapeId);
+            if (question.submitted && question.isCorrect) {
+                this.scheduleCorrectAdvance(question.id);
             }
-            if (this.question.type === TYPE_AUDIO_TO_MEANING && !this.question.submitted) {
-                setTimeout(() => { if (!this.destroyed && this.question && !this.question.submitted) this.speak(this.question.card.term, 'question'); }, 0);
+            if (question.type === TYPE_AUDIO_TO_MEANING && !question.submitted) {
+                setTimeout(() => { if (!this.destroyed && this.question && !this.question.submitted) this.speak(this.question.card.speech ?? this.question.card.term, 'question'); }, 0);
             }
+        }
+
+        // The largest --fit (0.7–1.5) at which the view ends above the bottom of the screen, so it never scrolls and never looks cramped.
+        fit({ reset = true } = {}) {
+            const view = this.root?.closest('.listening-view');
+            const shell = this.root?.querySelector('.listening-shell');
+            if (this.destroyed || !view || !shell || !view.isConnected || view.hidden) return;
+            const main = view.closest('.main-content');
+            // What would scroll: the page on phones, the page frame (.main-content) on desktop.
+            const over = () => Math.max(document.scrollingElement.scrollHeight - window.innerHeight, main ? main.scrollHeight - main.clientHeight : 0);
+            const set = value => view.style.setProperty('--fit', String(value));
+            view.classList.add('is-fitting');
+            let low = 0.7;
+            let high = reset ? 1.5 : Math.min(1.5, Number(view.style.getPropertyValue('--fit')) || 1.5);
+            set(high);
+            if (over() > 0.5) {
+                while (high - low > 0.02) {
+                    const mid = Math.round((low + high) * 50) / 100;
+                    set(mid);
+                    if (over() > 0.5) high = mid; else low = mid;
+                }
+                set(low);
+            }
+            view.getBoundingClientRect();
+            view.classList.remove('is-fitting');
+        }
+
+        // innerHTML drops the focused button; a keyboard user lands on the same tape, the next step, or the first action.
+        refocus(hadFocus, tapeId) {
+            if (!hadFocus || this.root.contains(document.activeElement)) return;
+            const question = this.question;
+            const tape = tapeId !== undefined && question && !question.submitted
+                ? [...this.root.querySelectorAll('[data-listening-audio-choice]')].find(element => element.dataset.listeningAudioChoice === tapeId)
+                : null;
+            const target = tape
+                || (question?.submitted && this.root.querySelector('[data-listening-next]'))
+                || this.root.querySelector('.listening-actions button, .listening-exercise button:not(:disabled), .listening-state button');
+            target?.focus({ preventScroll: true });
+        }
+
+        headMarkup() {
+            const total = this.session.questions.length;
+            return `<header class="ls-head"><p class="ls-count">Câu <strong>${this.index + 1}</strong>/${total}</p><progress class="listening-progress" value="${this.index}" max="${total}" aria-label="Câu ${this.index + 1} trên ${total}">Tiến độ</progress><p class="ls-score"><span class="ls-score-mark" lang="ja" aria-hidden="true">正</span><strong>${this.correct}</strong> đúng</p></header>`;
+        }
+
+        keysMarkup(type) {
+            const audio = type === TYPE_MEANING_TO_AUDIO;
+            return `<p class="ls-keys"><kbd>1</kbd>–<kbd>4</kbd> ${audio ? 'chọn và nghe' : 'chọn'} · <kbd>R</kbd> nghe lại${audio ? ' · <kbd>Enter</kbd> xác nhận' : ''}</p>`;
         }
 
         questionMarkup() {
             const question = this.question;
             if (question.submitted) return this.feedbackMarkup(question);
             if (question.type === TYPE_AUDIO_TO_MEANING) {
-                return `<div class="listening-prompt"><button class="listening-speaker" type="button" data-listening-speak="question" data-listening-owner="question" aria-label="Nghe lại câu hỏi"><i class="fa-solid fa-volume-high"></i><span>Nghe lại</span></button></div><div class="listening-answer-grid listening-answer-grid--text">${question.choices.map(choice => this.textChoiceMarkup(question, choice)).join('')}</div>`;
+                return `<p class="ls-task" id="listening-question">Nghe và chọn nghĩa đúng</p><div class="listening-prompt" data-listening-owner="question"><button class="listening-speaker" type="button" data-listening-speak="question" data-listening-owner="question" aria-label="Nghe lại câu hỏi"><svg class="ls-speaker-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="ls-cone" d="M3.6 9.2h3.2l4.8-4.1v13.8l-4.8-4.1H3.6a.9.9 0 0 1-.9-.9V10.1a.9.9 0 0 1 .9-.9z"/><path class="ls-arc" d="M15.2 9.2a4 4 0 0 1 0 5.6"/><path class="ls-arc ls-arc-2" d="M18 6.4a8 8 0 0 1 0 11.2"/></svg></button><div class="ls-speaker-row">${wave(15)}<button class="ls-slow" type="button" data-listening-speak-slow><span class="ls-rate">0,7×</span> Nghe chậm</button></div></div><div class="listening-answer-grid listening-answer-grid--text">${question.choices.map((choice, index) => this.textChoiceMarkup(question, choice, index)).join('')}</div>${this.keysMarkup(question.type)}`;
             }
-            return `<p class="listening-meaning" id="listening-question">${this.escape(question.card.meaning)}</p><div class="listening-answer-grid listening-answer-grid--audio">${question.choices.map((choice, index) => this.audioChoiceMarkup(question, choice, index)).join('')}</div><button class="listening-button listening-confirm" type="button" data-listening-confirm disabled>Xác nhận</button>`;
+            const picked = question.selectedId !== null;
+            return `<p class="listening-meaning" id="listening-question"><small>Chọn âm thanh đúng nghĩa</small><strong><span>${this.escape(question.card.meaning)}</span></strong></p><div class="listening-answer-grid listening-answer-grid--audio">${question.choices.map((choice, index) => this.audioChoiceMarkup(question, choice, index)).join('')}</div><div class="ls-confirm-bar"><button class="listening-button listening-confirm" type="button" data-listening-confirm${picked ? '' : ' disabled'}>Xác nhận <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><kbd class="ls-key-hint" aria-hidden="true">Enter</kbd></button></div>${this.keysMarkup(question.type)}`;
         }
 
-        textChoiceMarkup(question, choice) {
+        // Graded tiles keep their size: only the frame changes and a small tab (or 正) says why.
+        choiceResult(question, choice) {
             const selected = String(question.selectedId) === String(choice.id);
-            const correct = choice.id === question.card.id;
-            const classes = ['listening-answer'];
-            if (question.submitted && selected) classes.push(question.isCorrect ? 'is-correct' : 'is-incorrect');
-            if (question.submitted && correct) classes.push('is-revealed-correct');
-            return `<button class="${classes.join(' ')}" type="button" data-listening-text-choice="${this.escapeAttribute(choice.id)}" ${question.submitted ? 'disabled' : ''}>${this.escape(choice.meaning)}${question.submitted && selected ? `<span class="listening-state-label"><i class="fa-solid ${question.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${question.isCorrect ? ' Chính xác' : ' Chưa đúng'}</span>` : ''}${question.submitted && !selected && correct ? '<span class="listening-state-label"><i class="fa-solid fa-circle-check"></i> Đáp án đúng</span>' : ''}</button>`;
+            if (selected && question.isCorrect) return { cls: 'is-correct', inner: SEAL, label: ', đúng' };
+            if (selected) return { cls: 'is-incorrect', inner: flag(false), label: ', bạn chọn, chưa đúng' };
+            if (choice.id === question.card.id) return { cls: 'is-revealed-correct', inner: flag(true), label: ', đáp án đúng' };
+            return { cls: 'is-dim', inner: '', label: '' };
+        }
+
+        textChoiceMarkup(question, choice, index = 0) {
+            const result = question.submitted ? this.choiceResult(question, choice) : { cls: '', inner: '' };
+            return `<button class="listening-answer ${result.cls}" type="button" data-listening-text-choice="${this.escapeAttribute(choice.id)}"${question.submitted ? ' disabled' : ''}><kbd class="ls-key" aria-hidden="true">${index + 1}</kbd><span class="ls-answer-text">${this.escape(choice.meaning)}</span>${result.inner}</button>`;
         }
 
         audioChoiceMarkup(question, choice, index) {
             const selected = String(question.selectedId) === String(choice.id);
-            const correct = choice.id === question.card.id;
-            const classes = ['listening-answer', 'listening-audio-answer'];
-            if (selected) classes.push('is-selected');
-            if (question.submitted && selected) classes.push(question.isCorrect ? 'is-correct' : 'is-incorrect');
-            if (question.submitted && correct) classes.push('is-revealed-correct');
-            return `<button class="${classes.join(' ')}" type="button" data-listening-audio-choice="${this.escapeAttribute(choice.id)}" data-listening-owner="choice-${this.escapeAttribute(choice.id)}" aria-label="Nghe đáp án ${String.fromCharCode(65 + index)}" aria-pressed="${selected}" ${question.submitted ? '' : ''}><span>${String.fromCharCode(65 + index)}</span><i class="fa-solid fa-volume-high"></i>${question.submitted && selected ? `<strong><i class="fa-solid ${question.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>${question.isCorrect ? ' Chính xác' : ' Chưa đúng'}</strong>` : ''}${question.submitted && !selected && correct ? '<strong><i class="fa-solid fa-circle-check"></i> Đáp án đúng</strong>' : ''}</button>`;
+            const heard = Boolean(question.heard?.has(String(choice.id)));
+            const result = question.submitted
+                ? this.choiceResult(question, choice)
+                : { cls: selected ? 'is-selected' : '', inner: '', label: selected ? ', đã chọn' : '' };
+            const id = this.escapeAttribute(choice.id);
+            const label = `${question.submitted ? 'Nghe lại đáp án' : 'Nghe đáp án'} ${letter(index)}${result.label}${heard ? ', đã nghe' : ''}`;
+            return `<button class="listening-answer listening-audio-answer ${result.cls}" type="button" data-listening-audio-choice="${id}" data-listening-owner="choice-${id}" aria-label="${label}"${question.submitted ? '' : ` aria-pressed="${selected}"`}><span class="ls-tape-letter" aria-hidden="true">${letter(index)}</span><span class="ls-tape-reels" aria-hidden="true"><span class="ls-reels"><span></span><span></span></span><span class="ls-heard"${heard ? '' : ' hidden'}><i class="fa-solid fa-ear-listen"></i> đã nghe</span></span><span class="ls-tape-label" aria-hidden="true"><i class="fa-solid fa-volume-high"></i>${wave(14)}</span><span class="ls-picked" aria-hidden="true"><i class="fa-solid fa-check"></i> Đã chọn</span>${result.inner}</button>`;
         }
 
+        // After grading the answer card takes the prompt's place and "Câu tiếp theo" the confirm's, so nothing grows below.
         feedbackMarkup(question) {
-            const selected = question.choices.find(choice => String(choice.id) === String(question.selectedId));
-            const selectedValue = selected
-                ? (question.type === TYPE_AUDIO_TO_MEANING ? selected.meaning : selected.term)
+            const audio = question.type === TYPE_MEANING_TO_AUDIO;
+            const selectedIndex = question.choices.findIndex(choice => String(choice.id) === String(question.selectedId));
+            const selected = question.choices[selectedIndex];
+            const card = question.card;
+            const replay = audio && !question.isCorrect && selected
+                ? `<button class="ls-icon-btn ls-icon-btn--wide" type="button" data-listening-choice-replay="${this.escapeAttribute(selected.id)}" data-listening-owner="selected" aria-label="Nghe lại lựa chọn ${letter(selectedIndex)}"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ${letter(selectedIndex)}</button>`
                 : '';
-            const statusIcon = question.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark';
-            const selectedPanel = !question.isCorrect && selected
-                ? `<div class="listening-feedback-answer is-incorrect"><span>Bạn đã chọn</span><strong>${this.escape(selectedValue)}</strong>${question.type === TYPE_MEANING_TO_AUDIO ? `<button class="listening-replay-text" type="button" data-listening-choice-replay="${this.escapeAttribute(selected.id)}" data-listening-owner="selected"><i class="fa-solid fa-volume-high"></i> Nghe lại lựa chọn</button>` : ''}</div>`
-                : '';
-            const continuation = question.isCorrect
-                ? `<p class="listening-auto-advance-message" role="status">Đang chuyển sang câu tiếp theo…</p><div class="listening-auto-advance-track" aria-hidden="true"><span class="listening-auto-advance-fill"></span></div>`
-                : this.nextMarkup();
-            return `<section class="listening-feedback-screen ${question.isCorrect ? 'is-correct' : 'is-incorrect'}" aria-labelledby="listening-feedback-title"><div class="listening-feedback-status"><i class="fa-solid ${statusIcon}"></i><h2 id="listening-feedback-title">${question.isCorrect ? 'Chính xác!' : 'Đừng lo, bạn vẫn đang học mà!'}</h2></div>${selectedPanel}<p class="listening-feedback-label">${question.isCorrect ? 'Đáp án của bạn' : 'Đáp án đúng'}</p><div class="listening-feedback-answer is-correct"><span lang="ja">${this.escape(question.card.term)}</span>${question.card.reading ? `<small>${this.escape(question.card.reading)}</small>` : ''}<strong>${this.escape(question.card.meaning)}</strong><button class="listening-replay-text" type="button" data-listening-speak="correct" data-listening-owner="correct"><i class="fa-solid fa-volume-high"></i> Nghe đáp án đúng</button></div>${continuation}</section>`;
+            const answer = `<section class="ls-answer-card ${question.isCorrect ? 'is-correct' : 'is-incorrect'}" aria-labelledby="ls-verdict"><p class="ls-verdict" id="ls-verdict"><i class="fa-solid ${question.isCorrect ? 'fa-circle-check' : 'fa-circle-xmark'}" aria-hidden="true"></i> ${question.isCorrect ? 'Chính xác!' : 'Chưa đúng · đáp án là'}</p><div class="ls-answer-body"><p class="ls-word"><b lang="ja">${this.escape(card.term)}</b>${card.reading ? `<small lang="ja">${this.escape(card.reading)}</small>` : ''}<span>${this.escape(card.meaning)}</span></p><div class="ls-answer-tools">${replay}<button class="ls-icon-btn" type="button" data-listening-speak="correct" data-listening-owner="correct" aria-label="Nghe đáp án đúng"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button></div></div></section>`;
+            const tiles = audio
+                ? `<div class="listening-answer-grid listening-answer-grid--audio">${question.choices.map((choice, index) => this.audioChoiceMarkup(question, choice, index)).join('')}</div>`
+                : `<div class="listening-answer-grid listening-answer-grid--text">${question.choices.map((choice, index) => this.textChoiceMarkup(question, choice, index)).join('')}</div>`;
+            // A right answer moves on by itself (the bar under the label runs out); the button skips the wait.
+            return `${answer}${tiles}${question.isCorrect ? this.nextBar(true) : this.nextMarkup()}`;
+        }
+
+        nextBar(auto) {
+            return `<div class="ls-confirm-bar"><button class="listening-button ls-next${auto ? ' is-auto' : ''}" type="button" data-listening-next>Câu tiếp theo <i class="fa-solid fa-arrow-right" aria-hidden="true"></i><kbd class="ls-key-hint" aria-hidden="true">Enter</kbd>${auto ? '<span class="ls-next-timer listening-auto-advance-track" aria-hidden="true"></span>' : ''}</button></div>`;
         }
 
         nextMarkup() {
-            return `<button class="listening-button" type="button" data-listening-next>Câu tiếp theo <i class="fa-solid fa-arrow-right"></i></button>`;
+            return this.nextBar(false);
         }
 
         renderQuestion() { this.render(); }
@@ -323,23 +468,29 @@
             const total = this.session.questions.length;
             const incorrect = total - this.correct;
             const accuracy = total ? Math.round((this.correct / total) * 100) : 0;
-            this.root.innerHTML = `<main class="listening-shell"><section class="listening-state listening-complete"><p class="listening-eyebrow">Hoàn thành luyện nghe</p><h1>${accuracy}% chính xác</h1><dl><div><dt>Đúng</dt><dd>${this.correct}</dd></div><div><dt>Chưa đúng</dt><dd>${incorrect}</dd></div></dl><div class="listening-actions">${incorrect ? '<button class="listening-button" type="button" data-listening-retry>Luyện lại câu sai</button>' : ''}<button class="listening-button listening-button--secondary" type="button" data-listening-restart>Học lại từ đầu</button><button class="listening-button" type="button" data-listening-exit>Danh sách bộ thẻ</button></div></section></main>`;
+            const missed = this.incorrect.map((card, index) => `<li><p class="ls-word"><b lang="ja">${this.escape(card.term)}</b>${card.reading ? `<small lang="ja">${this.escape(card.reading)}</small>` : ''}<span>${this.escape(card.meaning)}</span></p><button class="ls-play-word" type="button" data-listening-word-speak="${index}" data-listening-owner="missed-${index}" aria-label="Nghe ${this.escapeAttribute(card.term)}"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button></li>`).join('');
+            this.root.innerHTML = `<main class="listening-shell"><section class="listening-state listening-complete" aria-labelledby="listening-done-title"><h1 id="listening-done-title">Hoàn thành luyện nghe</h1><div class="ls-score-frame"><strong>${accuracy}%</strong><small>chính xác</small><span class="ls-seal" lang="ja" aria-hidden="true">完</span></div><p class="ls-tally"><span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${this.correct} đúng</span><span><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> ${incorrect} chưa đúng</span></p>${missed ? `<div class="ls-missed"><h2 id="ls-missed-title">Từ cần nghe lại</h2><ul aria-labelledby="ls-missed-title">${missed}</ul></div>` : ''}<div class="listening-actions">${incorrect ? '<button class="listening-button" type="button" data-listening-retry>Luyện lại câu sai</button>' : ''}<button class="listening-button${incorrect ? ' listening-button--secondary' : ''}" type="button" data-listening-restart>Học lại từ đầu</button><button class="listening-button listening-button--secondary" type="button" data-listening-exit>Danh sách bộ thẻ</button></div></section><p class="listening-live" aria-live="polite" data-listening-live></p></main>`;
             this.bind();
         }
 
         bind() {
             if (!this.root) return;
             this.root.querySelectorAll('[data-listening-exit]').forEach(button => button.onclick = () => { this.destroy(); if (this.onExit) this.onExit(); });
-            this.root.querySelectorAll('[data-listening-speak]').forEach(button => button.onclick = () => this.speak(this.question.card.term, button.dataset.listeningOwner));
+            this.root.querySelectorAll('[data-listening-speak]').forEach(button => button.onclick = () => this.speak(this.question.card.speech ?? this.question.card.term, button.dataset.listeningOwner));
+            this.root.querySelectorAll('[data-listening-speak-slow]').forEach(button => button.onclick = () => this.speak(this.question.card.speech ?? this.question.card.term, 'question', { rate: 0.7 }));
+            this.root.querySelectorAll('[data-listening-word-speak]').forEach(button => button.onclick = () => {
+                const card = this.incorrect[Number(button.dataset.listeningWordSpeak)];
+                if (card) this.speak(card.speech ?? card.term, button.dataset.listeningOwner);
+            });
             this.root.querySelectorAll('[data-listening-choice-replay]').forEach(button => button.onclick = () => {
                 const choice = this.question && this.question.choices.find(item => String(item.id) === String(button.dataset.listeningChoiceReplay));
-                if (choice) this.speak(choice.term, button.dataset.listeningOwner);
+                if (choice) this.speak(choice.speech ?? choice.term, button.dataset.listeningOwner);
             });
             this.root.querySelectorAll('[data-listening-text-choice]').forEach(button => button.onclick = () => this.grade(button.dataset.listeningTextChoice));
             this.root.querySelectorAll('[data-listening-audio-choice]').forEach(button => button.onclick = () => {
                 const choice = this.question && this.question.choices.find(item => String(item.id) === String(button.dataset.listeningAudioChoice));
                 if (this.question && this.question.submitted) {
-                    if (choice) this.speak(choice.term, button.dataset.listeningOwner);
+                    if (choice) this.speak(choice.speech ?? choice.term, button.dataset.listeningOwner);
                     return;
                 }
                 this.selectAudio(button.dataset.listeningAudioChoice);
@@ -351,7 +502,45 @@
             this.root.querySelectorAll('[data-listening-retry]').forEach(button => button.onclick = () => {
                 this.restart(this.session.cards, this.incorrect.map(card => card.id));
             });
-            if (confirm && this.question && this.question.selectedId !== null) confirm.disabled = false;
+        }
+
+        // 1–4 / A–D pick (a tape also plays), R or Space replays, Enter confirms or moves on. Never while typing,
+        // never with a modifier, and Space/Enter on a focused button keep their own click.
+        handleKey(event) {
+            if (this.destroyed || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (!this.root || !this.root.isConnected || this.root.closest('[hidden]')) return;
+            const target = event.target instanceof Element ? event.target : null;
+            if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+            const question = this.question;
+            if (!question || this.index >= this.session.questions.length) return;
+            const key = event.key.toLowerCase();
+            // The Luyện nghe tab keeps focus after it is clicked; re-clicking it would restart the round, so it does not count.
+            const onButton = Boolean(target?.closest('button, a, summary')) && !target.closest('#tab-listening');
+            let pick = '1234'.indexOf(key);
+            if (pick < 0) pick = 'abcd'.indexOf(key);
+            if (key.length === 1 && pick >= 0) {
+                const choice = question.choices[pick];
+                if (!choice || event.repeat) return;
+                event.preventDefault();
+                if (question.type === TYPE_AUDIO_TO_MEANING) { if (!question.submitted) this.grade(choice.id); }
+                else if (question.submitted) this.speak(choice.speech ?? choice.term, `choice-${choice.id}`);
+                else this.selectAudio(choice.id);
+                return;
+            }
+            if (key === 'r' || (key === ' ' && !onButton)) {
+                event.preventDefault();
+                if (event.repeat) return;
+                const chosen = question.choices.find(choice => String(choice.id) === String(question.selectedId));
+                if (question.submitted || question.type === TYPE_AUDIO_TO_MEANING) this.speak(question.card.speech ?? question.card.term, question.submitted ? 'correct' : 'question');
+                else if (chosen) this.speak(chosen.speech ?? chosen.term, `choice-${chosen.id}`);
+                return;
+            }
+            // Enter on a tape confirms the tape already chosen (Space on it still picks and plays).
+            const onTape = Boolean(target?.closest('[data-listening-audio-choice]')) && question.selectedId !== null && !question.submitted;
+            if (key === 'enter' && (!onButton || onTape) && !event.repeat) {
+                if (question.submitted) { event.preventDefault(); this.next(); }
+                else if (question.type === TYPE_MEANING_TO_AUDIO && question.selectedId !== null) { event.preventDefault(); this.grade(question.selectedId); }
+            }
         }
 
         escape(value) { const element = document.createElement('div'); element.textContent = value == null ? '' : String(value); return element.innerHTML; }
@@ -362,6 +551,11 @@
             this.clearCorrectAdvanceTimeout();
             this.stopFeedbackSound();
             this.stopSpeech();
+            if (this.onKey) document.removeEventListener('keydown', this.onKey);
+            window.removeEventListener('resize', this.onResize);
+            cancelAnimationFrame(this.fitFrame);
+            this.fitObserver?.disconnect();
+            this.root?.closest('.listening-view')?.style.removeProperty('--fit');
             if (this.root) this.root.replaceChildren();
         }
     }

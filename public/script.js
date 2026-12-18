@@ -3,7 +3,8 @@
    Ghi chú: Đảm bảo file này được nhúng SAU global-util.js
 ========================================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
     // Helper to escape HTML safely
     function escapeHtml(str) {
         if (!str) return '';
@@ -52,6 +53,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let suggestionRequest;
     let lookupRequest;
     let currentFocus = -1;
+    const handwriting = window.initDictionaryHandwriting?.(searchInput, () => {
+        closeSuggestions();
+        if (historyDropdown) historyDropdown.style.display = 'none';
+    });
 
     function closeSuggestions() {
         clearTimeout(suggestTimer);
@@ -318,36 +323,35 @@ document.addEventListener('DOMContentLoaded', () => {
         if (vocabId) params.set('vocabId', vocabId);
 
         resultCard.hidden = false;
-        resultCard.innerHTML = '<p class="lookup-loading">Đang tra cứu…</p>';
-
-        const token = localStorage.getItem('token');
-        const headers = { 'Content-Type': 'application/json' };
-        if (token) headers['Authorization'] = `Bearer ${token}`;
+        resultCard.setAttribute('aria-busy', 'true');
+        resultCard.innerHTML = window.NihongoMotion
+            ? window.NihongoMotion.skeleton(1, 'Đang tra cứu…')
+            : '<p class="lookup-loading">Đang tra cứu…</p>';
 
         try {
-            const response = await fetchWithAuth(`/api/dictionary/search?${params}`, { headers, signal: request.signal });
+            const response = await fetchWithAuth(`/api/dictionary/search?${params}`, { signal: request.signal });
             const data = await response.json();
             if (request.signal.aborted) return;
 
             if (response.ok) {
                 if (data.isTranslation) {
                     resultCard.innerHTML = `
-                        <div class="ai-translation-result" style="text-align: left; background: #f8f9ff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; box-shadow: 0 10px 25px rgba(108, 92, 231, 0.05); margin-top: 10px;">
-                            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 18px; border-bottom: 1px solid #edf2f7; padding-bottom: 12px;">
-                                <div style="background: #ffeef0; color: #ff4757; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.2em; box-shadow: 0 4px 8px rgba(255, 71, 87, 0.15);"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                        <div class="ai-translation-result">
+                            <div class="ai-translation-head">
+                                <span class="ai-translation-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
                                 <div>
-                                    <h4 style="margin: 0; font-size: 1.1em; color: #2f3542; font-weight: 700;">Kết quả dịch thuật Gemini AI</h4>
-                                    <span style="font-size: 0.75em; color: #747d8c; font-weight: 500;">Tự động nhận diện ngôn ngữ tra cứu</span>
+                                    <h4>Kết quả dịch thuật Gemini AI</h4>
+                                    <span>Tự động nhận diện ngôn ngữ tra cứu</span>
                                 </div>
                             </div>
-                            <div class="translation-block" style="margin-bottom: 18px;">
-                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-language"></i> Văn bản gốc (${data.sourceLang}):</div>
-                                    <button class="tts-btn dict-tts-btn tts-ja" id="btn-speak-original" data-tooltip="Nghe phát âm">
-                                        <i class="fa-solid fa-volume-high"></i>
+                            <div class="translation-block">
+                                <div class="translation-label">
+                                    <span><i class="fa-solid fa-language" aria-hidden="true"></i> Văn bản gốc (${escapeHtml(data.sourceLang)}):</span>
+                                    <button class="tts-btn dict-tts-btn tts-ja" id="btn-speak-original" data-tooltip="Nghe phát âm" aria-label="Nghe văn bản gốc">
+                                        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <div style="font-size: 15px; color: #2f3542; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #ffffff; padding: 12px 16px; border-radius: 8px; border: 1px solid #edf2f7;">${escapeHtml(data.originalText)}</div>
+                                <div class="translation-text">${escapeHtml(data.originalText)}</div>
                             </div>
                             ${data.han_tu ? `
                                 <div class="dictionary-meta" aria-label="Thông tin từ vựng">
@@ -357,14 +361,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                     </div>
                                 </div>
                             ` : ''}
-                            <div class="translation-block" style="border-top: 1px dashed #dfe4ea; padding-top: 18px;">
-                                <div style="font-size: 0.85em; color: #747d8c; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                                    <div style="display: flex; align-items: center; gap: 6px;"><i class="fa-solid fa-circle-check"></i> Bản dịch AI (${data.targetLang}):</div>
-                                    <button class="tts-btn dict-tts-btn tts-vi" id="btn-speak-translated" data-tooltip="Nghe phát âm">
-                                        <i class="fa-solid fa-volume-high"></i>
+                            <div class="translation-block translation-block--result">
+                                <div class="translation-label">
+                                    <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Bản dịch AI (${escapeHtml(data.targetLang)}):</span>
+                                    <button class="tts-btn dict-tts-btn tts-vi" id="btn-speak-translated" data-tooltip="Nghe phát âm" aria-label="Nghe bản dịch">
+                                        <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <div style="font-size: 16px; color: #10b981; font-weight: 700; line-height: 1.6; word-break: break-word; white-space: pre-wrap; font-family: 'Noto Sans JP', 'Inter', sans-serif; background: #f0fdf4; padding: 12px 16px; border-radius: 8px; border: 1px solid #d1fae5;">${escapeHtml(data.translatedText)}</div>
+                                <div class="translation-text">${escapeHtml(data.translatedText)}</div>
                             </div>
                         </div>
                     `;
@@ -380,7 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let displayCount = 1;
 
-                if (token) {
+                if (window.authSession.isSignedIn()) {
                     displayCount = data.history ? data.history.search_count : 1;
                 } else {
                     saveToLocalHistory(data.vocab.kanji, data.vocab.meaning, data.vocab);
@@ -395,9 +399,9 @@ document.addEventListener('DOMContentLoaded', () => {
                         <div class="furigana" lang="ja">${escapeHtml(data.vocab.reading || '')}</div>
                         <div class="word-header">
                             <div class="dictionary-word-heading">
-                                <h3 class="word-title" lang="ja">${escapeHtml(data.vocab.kanji || '')}</h3>
-                                <button type="button" class="tts-btn dict-tts-btn tts-ja" id="btn-speak-vocab" data-tooltip="Nghe phát âm">
-                                    <i class="fa-solid fa-volume-high"></i>
+                                <h3 class="word-title ds-kanji" lang="ja">${escapeHtml(data.vocab.kanji || '')}</h3>
+                                <button type="button" class="tts-btn dict-tts-btn tts-ja" id="btn-speak-vocab" data-tooltip="Nghe phát âm" aria-label="Nghe phát âm">
+                                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
                                 </button>
                             </div>
                             <span class="tag-level" aria-label="Loại từ">${escapeHtml(data.vocab.type || 'Từ loại chưa xác định')}</span>
@@ -433,19 +437,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Tích hợp khu vực Bình luận & Đóng góp ý nghĩa cộng đồng
                 resultCard.insertAdjacentHTML('beforeend', `
-                    <div class="vocab-community-section" style="margin-top: 25px; border-top: 1px solid #dfe4ea; padding-top: 20px;">
-                        <div class="community-tabs" style="display: flex; gap: 15px; margin-bottom: 15px; border-bottom: 1px solid #edf2f7; padding-bottom: 8px;">
-                            <button class="community-tab active" id="tab-comments-btn" style="background: none; border: none; font-weight: 600; padding: 5px 10px; cursor: pointer; color: #6c5ce7; border-bottom: 2px solid #6c5ce7; font-size: 0.95em; outline: none;">Bình luận</button>
-                            <button class="community-tab" id="tab-suggest-btn" style="background: none; border: none; font-weight: 500; padding: 5px 10px; cursor: pointer; color: #747d8c; font-size: 0.95em; outline: none;">Đóng góp ngữ nghĩa</button>
+                    <div class="vocab-community-section">
+                        <div class="community-tabs" role="group" aria-label="Cộng đồng">
+                            <button type="button" class="community-tab active" id="tab-comments-btn" aria-controls="panel-comments" aria-pressed="true">Bình luận</button>
+                            <button type="button" class="community-tab" id="tab-suggest-btn" aria-controls="panel-suggest" aria-pressed="false">Đóng góp ngữ nghĩa</button>
                         </div>
-                        
+
                         <div class="community-panel" id="panel-comments">
-                            <div id="comments-list" style="max-height: 250px; overflow-y: auto; margin-bottom: 15px; padding-right: 5px;">
-                                <p style="color: gray; font-size: 0.9em; font-style: italic;">Đang tải bình luận...</p>
+                            <div id="comments-list" class="comments-list">
+                                <p class="community-note">Đang tải bình luận...</p>
                             </div>
                             <div class="comment-form" id="comment-form-container"></div>
                         </div>
-                        
+
                         <div class="community-panel" id="panel-suggest" style="display: none;">
                             <div class="suggest-meaning-form" id="suggest-form-container"></div>
                         </div>
@@ -459,49 +463,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 const panelSuggest = document.getElementById('panel-suggest');
 
                 if (tabCommentsBtn && tabSuggestBtn) {
-                    tabCommentsBtn.onclick = () => {
-                        tabCommentsBtn.classList.add('active');
-                        tabCommentsBtn.style.color = '#6c5ce7';
-                        tabCommentsBtn.style.borderBottom = '2px solid #6c5ce7';
-                        tabCommentsBtn.style.fontWeight = '600';
-
-                        tabSuggestBtn.classList.remove('active');
-                        tabSuggestBtn.style.color = '#747d8c';
-                        tabSuggestBtn.style.borderBottom = 'none';
-                        tabSuggestBtn.style.fontWeight = '500';
-
-                        panelComments.style.display = 'block';
-                        panelSuggest.style.display = 'none';
+                    const selectCommunityTab = (showComments) => {
+                        tabCommentsBtn.classList.toggle('active', showComments);
+                        tabCommentsBtn.setAttribute('aria-pressed', String(showComments));
+                        tabSuggestBtn.classList.toggle('active', !showComments);
+                        tabSuggestBtn.setAttribute('aria-pressed', String(!showComments));
+                        panelComments.style.display = showComments ? 'block' : 'none';
+                        panelSuggest.style.display = showComments ? 'none' : 'block';
                     };
-
-                    tabSuggestBtn.onclick = () => {
-                        tabSuggestBtn.classList.add('active');
-                        tabSuggestBtn.style.color = '#6c5ce7';
-                        tabSuggestBtn.style.borderBottom = '2px solid #6c5ce7';
-                        tabSuggestBtn.style.fontWeight = '600';
-
-                        tabCommentsBtn.classList.remove('active');
-                        tabCommentsBtn.style.color = '#747d8c';
-                        tabCommentsBtn.style.borderBottom = 'none';
-                        tabCommentsBtn.style.fontWeight = '500';
-
-                        panelComments.style.display = 'none';
-                        panelSuggest.style.display = 'block';
-                    };
+                    tabCommentsBtn.onclick = () => selectCommunityTab(true);
+                    tabSuggestBtn.onclick = () => selectCommunityTab(false);
                 }
 
                 // Gọi tải bình luận & form
                 loadCommunitySection(data.vocab.id, data.vocab.kanji);
 
             } else {
-                resultCard.innerHTML = `<p style="color: #eb4d4b; font-weight: 500;">${data.message || 'Không tìm thấy từ này!'}</p>`;
+                resultCard.innerHTML = `<p class="lookup-message"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> ${escapeHtml(data.message || 'Không tìm thấy từ này!')}</p>`;
             }
         } catch (error) {
             if (!request.signal.aborted) {
-                resultCard.innerHTML = '<p style="color: #eb4d4b;">Lỗi mất kết nối! Hãy kiểm tra Server.</p>';
+                resultCard.innerHTML = '<p class="lookup-message lookup-message--error"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Lỗi mất kết nối! Hãy kiểm tra Server.</p>';
             }
         } finally {
-            if (lookupRequest === request) lookupRequest = null;
+            if (lookupRequest === request) {
+                lookupRequest = null;
+                resultCard.removeAttribute('aria-busy');
+            }
         }
     }
 
@@ -510,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const commentsList = document.getElementById('comments-list');
         const commentFormContainer = document.getElementById('comment-form-container');
         const suggestFormContainer = document.getElementById('suggest-form-container');
-        const token = localStorage.getItem('token');
+        const token = window.authSession.isSignedIn();
 
         if (!commentsList || !commentFormContainer || !suggestFormContainer) return;
 
@@ -520,43 +508,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const cData = await res.json();
             if (cData.success && cData.comments.length > 0) {
                 commentsList.innerHTML = cData.comments.map(c => {
-                    const avatarContent = c.avatar
-                        ? `<img src="${c.avatar}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">`
-                        : `<div style="width: 32px; height: 32px; border-radius: 50%; background: #6c5ce7; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.85em;">${c.username.charAt(0).toUpperCase()}</div>`;
+                    const avatar = window.safeMediaUrl(c.avatar);
+                    const avatarContent = avatar
+                        ? `<img class="comment-avatar" src="${escapeHtml(avatar)}" width="32" height="32" alt="">`
+                        : `<span class="comment-avatar" aria-hidden="true">${escapeHtml(c.username.charAt(0).toUpperCase())}</span>`;
 
                     return `
-                        <div class="comment-item" style="display: flex; gap: 10px; margin-bottom: 12px; align-items: flex-start; text-align: left;">
+                        <div class="comment-item">
                             ${avatarContent}
-                            <div class="comment-bubble" style="background: #f1f2f6; border-radius: 12px; padding: 8px 12px; flex: 1;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                                    <strong style="font-size: 0.85em; color: #2f3542;">${c.username}</strong>
-                                    <span style="font-size: 0.75em; color: #a4b0be;">${new Date(c.created_at).toLocaleString('vi-VN')}</span>
+                            <div class="comment-bubble">
+                                <div class="comment-meta">
+                                    <strong>${escapeHtml(c.username)}</strong>
+                                    <span>${new Date(c.created_at).toLocaleString('vi-VN')}</span>
                                 </div>
-                                <div style="font-size: 0.9em; color: #57606f; line-height: 1.4; white-space: pre-wrap;">${c.content}</div>
+                                <div class="comment-text">${escapeHtml(c.content)}</div>
                             </div>
                         </div>
                     `;
                 }).join('');
             } else {
-                commentsList.innerHTML = `<p style="color: gray; font-size: 0.9em; font-style: italic; text-align: center; padding: 15px 0;">Chưa có bình luận nào cho từ vựng này. Hãy thảo luận đầu tiên!</p>`;
+                commentsList.innerHTML = `<p class="community-note community-note--empty">Chưa có bình luận nào cho từ vựng này. Hãy thảo luận đầu tiên!</p>`;
             }
         } catch (err) {
-            commentsList.innerHTML = `<p style="color: red; font-size: 0.85em;">Lỗi tải bình luận từ hệ thống.</p>`;
+            commentsList.innerHTML = `<p class="community-note community-note--error">Lỗi tải bình luận từ hệ thống.</p>`;
         }
 
         // 2. Điền form dựa trên trạng thái Đăng nhập
         if (token) {
             commentFormContainer.innerHTML = `
-                <div style="display: flex; gap: 10px; width: 100%; box-sizing: border-box;">
-                    <input type="text" id="comment-input" class="auth-input" placeholder="Viết bình luận của bạn..." style="margin-bottom: 0; flex: 1;" autocomplete="off">
-                    <button id="btn-submit-comment" class="btn-fill" style="background: #6c5ce7; color: white; border: none; border-radius: 8px; padding: 0 15px; cursor: pointer; font-weight: 600; font-size: 0.9em;">Gửi</button>
+                <div class="comment-compose">
+                    <input type="text" id="comment-input" class="auth-input" placeholder="Viết bình luận của bạn..." aria-label="Bình luận" autocomplete="off">
+                    <button type="button" id="btn-submit-comment" class="btn-fill">Gửi</button>
                 </div>
             `;
             suggestFormContainer.innerHTML = `
-                <p style="font-size: 0.9em; color: #747d8c; margin-bottom: 10px; text-align: left;">Đóng góp nghĩa mới, nghĩa chuyên ngành hoặc ngữ cảnh thực tế của từ <strong>${kanji}</strong>:</p>
-                <div style="display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box;">
-                    <textarea id="suggest-input" class="auth-input" placeholder="Nhập ý nghĩa đóng góp..." style="min-height: 80px; resize: vertical; margin-bottom: 0; padding: 10px; width: 100%; box-sizing: border-box; font-family: inherit; font-size: 0.9em;"></textarea>
-                    <button id="btn-submit-suggest" class="btn-fill" style="align-self: flex-end; background: #6c5ce7; color: white; border: none; border-radius: 8px; padding: 8px 16px; cursor: pointer; font-weight: 600; font-size: 0.9em;">Gửi đóng góp</button>
+                <p class="community-note">Đóng góp nghĩa mới, nghĩa chuyên ngành hoặc ngữ cảnh thực tế của từ <strong lang="ja">${escapeHtml(kanji)}</strong>:</p>
+                <div class="suggest-compose">
+                    <textarea id="suggest-input" class="auth-input" placeholder="Nhập ý nghĩa đóng góp..." aria-label="Ý nghĩa đóng góp"></textarea>
+                    <button type="button" id="btn-submit-suggest" class="btn-fill">Gửi đóng góp</button>
                 </div>
             `;
 
@@ -606,8 +595,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } else {
             const loginPrompt = `
-                <p style="text-align: center; color: #747d8c; font-size: 0.9em; padding: 12px; background: #f1f2f6; border-radius: 8px; margin: 0; box-sizing: border-box; width: 100%;">
-                    Vui lòng <a href="#" class="com-login-trigger" style="color: #6c5ce7; font-weight: bold; text-decoration: none;">Đăng nhập</a> để bình luận hoặc đóng góp ngữ nghĩa.
+                <p class="community-login">
+                    Vui lòng <a href="#" class="com-login-trigger">Đăng nhập</a> để bình luận hoặc đóng góp ngữ nghĩa.
                 </p>
             `;
             commentFormContainer.innerHTML = loginPrompt;
@@ -624,6 +613,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     lookupForm.addEventListener('submit', (event) => {
         event.preventDefault();
+        handwriting?.close(false);
         performSearch();
     });
 
@@ -716,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             clearBtn.style.display = query.length > 0 ? 'flex' : 'none';
 
+            if (handwriting?.isOpen()) return;
             if (query.length === 0) {
                 window.loadSearchHistory(); // Đã đẩy lên Object Window để gọi từ đâu cũng được
                 return;
@@ -754,6 +745,7 @@ document.addEventListener('DOMContentLoaded', () => {
         searchInput.addEventListener('compositionend', onSearchInput);
 
         searchInput.addEventListener('focus', () => {
+            if (handwriting?.isOpen()) return;
             const query = searchInput.value.trim();
             if (query.length === 0) {
                 if (suggestDropdown) suggestDropdown.style.display = 'none';
@@ -782,24 +774,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Biến loadSearchHistory thành biến global để global-util có thể gọi khi đăng xuất
     window.loadSearchHistory = async function () {
-        const token = localStorage.getItem('token');
+        const token = window.authSession.isSignedIn();
         let historyData = [];
 
         if (token) {
             try {
-                const response = await fetchWithAuth('/api/history', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                const response = await fetchWithAuth('/api/history');
 
                 if (response.ok) {
                     historyData = await response.json();
                 } else {
-                    // Xử lý token hết hạn (xóa dữ liệu ảo và dùng offline)
-                    localStorage.removeItem('token');
-                    localStorage.removeItem('username');
-                    localStorage.removeItem('avatar');
-                    if (typeof checkLoginStatus === 'function') checkLoginStatus();
-                    refreshPracticeRecommendations();
                     cleanupLocalHistory();
                     historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
                 }
@@ -811,7 +795,7 @@ document.addEventListener('DOMContentLoaded', () => {
             historyData = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
         }
 
-        if (searchInput.value.trim()) return;
+        if (searchInput.value.trim() || handwriting?.isOpen()) return;
         if (!historyData || historyData.length === 0) {
             if (historyDropdown) historyDropdown.style.display = 'none';
             return;
@@ -842,7 +826,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (suggestDropdown) suggestDropdown.style.display = 'none';
             }
 
-            setupHistoryEvents(!!localStorage.getItem('token'));
+            setupHistoryEvents(!!window.authSession.isSignedIn());
         } catch (error) {
             if (historyDropdown) historyDropdown.style.display = 'none';
         }
@@ -863,8 +847,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (isLoggedIn) {
                     await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                        method: 'DELETE'
                     });
                 } else {
                     deleteLocalHistoryItem(word);
@@ -915,7 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const practice = window.NihongoPractice;
     const practicePanel = document.querySelector('.dictionary-practice');
     let recommendationRequest;
-    let recommendationToken;
+    let recommendationRevision;
     let renderedRecommendation;
 
     function renderPractice({ featured, topics }) {
@@ -978,14 +961,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function refreshPracticeRecommendations() {
         if (!practice || !practicePanel) return;
-        const token = localStorage.getItem('token');
+        const revision = window.authSession.revision();
         recommendationRequest?.abort();
         recommendationRequest = null;
-        if (token !== recommendationToken) {
-            recommendationToken = token;
+        if (revision !== recommendationRevision) {
+            recommendationRevision = revision;
             renderPractice(practice.buildRecommendations());
         }
-        if (!token) {
+        if (!window.authSession.isSignedIn()) {
             renderGuestPractice();
             return;
         }
@@ -997,9 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetchWithAuth('/api/dictionary/recommendations', options);
             if (!response.ok) return;
             const recommendation = await response.json();
-            const currentToken = localStorage.getItem('token');
-            if (!request.signal.aborted && currentToken && options.headers.Authorization === `Bearer ${currentToken}`) {
-                recommendationToken = currentToken;
+            if (!request.signal.aborted && revision === window.authSession.revision()) {
                 renderPractice(recommendation);
             }
         } catch {
@@ -1007,7 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } finally {
             if (recommendationRequest === request) {
                 recommendationRequest = null;
-                if (recommendationToken !== localStorage.getItem('token')) refreshPracticeRecommendations();
+                if (revision !== window.authSession.revision()) refreshPracticeRecommendations();
             }
         }
     }
@@ -1020,9 +1001,183 @@ document.addEventListener('DOMContentLoaded', () => {
         if (event.persisted) refreshPracticeRecommendations();
     });
     window.addEventListener('storage', (event) => {
-        if (event.key === 'token' || event.key === LOCAL_HISTORY_KEY || event.key === null) refreshPracticeRecommendations();
+        if (event.key === LOCAL_HISTORY_KEY || event.key === null) refreshPracticeRecommendations();
     });
     refreshPracticeRecommendations();
+
+    // =========================================================
+    // ÔN TẬP HÔM NAY: the desk calendar between the lookup and the tools (index.html #home-review, style.css 2b).
+    // The queue comes from Global/review-due.js (shared with the set list); a visitor sees a labelled example.
+    // =========================================================
+    function setupHomeReview() {
+        const block = document.getElementById('home-review');
+        if (!block || !window.NihongoReviewDue) return;
+        const byId = id => document.getElementById(id);
+        const cards = [...block.querySelectorAll('.home-review-card')];
+        const seal = block.querySelector('.home-review-seal');
+        const sample = block.querySelector('.home-review-sample');
+        const number = byId('home-review-number');
+        const go = byId('home-review-go');
+        const login = byId('home-review-login');
+        const sets = byId('home-review-sets');
+        const reviewHref = go.getAttribute('href');
+        const setsHref = sets.getAttribute('href');
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const fx = window.SakugaFX;
+        const STAMPED_KEY = 'nihongo.homeReview.stamped';
+        const EXAMPLE = [['猫', 'Ví dụ · N5'], ['水', 'Ví dụ · N5'], ['山', 'Ví dụ · N5']];
+        let request = 0;
+        let shown = false;
+        let counting = 0;
+        let sparkAt = 0;
+
+        // A card's word: its front sanitized as on review.html, in an inert template, then the first field's text only.
+        function frontWord(html) {
+            const template = document.createElement('template');
+            template.innerHTML = window.safeFlashcardHtml(html || '');
+            const root = template.content;
+            return (root.firstElementChild?.textContent ?? root.textContent).trim().split(/\s*\n\s*/)[0];
+        }
+        const sizeOf = word => { const length = Array.from(word).length; return length <= 3 ? '' : length <= 6 ? 'md' : 'sm'; };
+
+        function fill(list) {
+            cards.forEach((card, i) => {
+                const [word = '', deck = ''] = list[i] || [];
+                const face = card.querySelector('.home-review-word');
+                face.textContent = word;
+                face.dataset.size = sizeOf(word);
+                card.querySelector('.home-review-deck').textContent = deck;
+            });
+        }
+
+        // The number counts up from 0 the first time it appears (the screen reader gets the sentence, not the digits).
+        function countTo(target) {
+            cancelAnimationFrame(counting);
+            const start = performance.now();
+            const tick = now => {
+                const k = Math.min(1, (now - start) / 700);
+                number.textContent = Math.round(target * (1 - (1 - k) ** 3));
+                if (k < 1) counting = requestAnimationFrame(tick);
+            };
+            number.textContent = '0';
+            counting = requestAnimationFrame(tick);
+        }
+
+        function stampOnce() {
+            let stamped = true;
+            try { stamped = sessionStorage.getItem(STAMPED_KEY) === '1'; sessionStorage.setItem(STAMPED_KEY, '1'); } catch { /* storage blocked: no stamp */ }
+            seal.classList.toggle('is-stamping', !stamped && !reduce.matches);
+        }
+
+        function render(state, { due = 0, tomorrow = 0, list = [] } = {}) {
+            const minutes = window.NihongoReviewDue.minutes(due);
+            const copy = {
+                due: { heading: 'Ôn tập hôm nay', number: due, what: 'thẻ đang chờ bạn ôn hôm nay', note: `Ước lượng khoảng ${minutes} phút`,
+                    summary: `${due} thẻ cần ôn hôm nay, khoảng ${minutes} phút.`, go: 'Ôn ngay', href: reviewHref },
+                done: { heading: 'Đã ôn xong hôm nay', number: tomorrow, what: 'thẻ hẹn ôn vào ngày mai', note: 'Ôn đúng hẹn giúp bạn nhớ lâu hơn.',
+                    summary: `Đã ôn xong hôm nay. Ngày mai có ${tomorrow} thẻ cần ôn.`, go: 'Học bộ thẻ mới', href: setsHref },
+                // also what a reader sees whose next cards fall after tomorrow: the API counts only today and tomorrow
+                empty: { heading: 'Ôn tập hôm nay', number: 0, what: 'thẻ cần ôn hôm nay', note: 'Thẻ bạn học sẽ được hẹn ngày ôn lại, đúng lúc sắp quên.',
+                    summary: 'Chưa có thẻ nào cần ôn hôm nay. Thẻ bạn học sẽ được hẹn ngày ôn lại, đúng lúc sắp quên.', go: 'Tạo hoặc học bộ thẻ', href: setsHref },
+                guest: { heading: 'Ôn tập hôm nay', number: 12, what: 'thẻ đến hạn, ví dụ minh họa', note: 'Đăng nhập để thẻ bạn học được hẹn ngày ôn.',
+                    summary: 'Ví dụ minh họa: 12 thẻ đến hạn. Đăng nhập để ôn tập theo lịch của bạn.' },
+                error: { heading: 'Ôn tập hôm nay', number: '–', what: 'Chưa tải được lịch ôn', note: 'Mở trang ôn tập để xem lại.',
+                    summary: 'Chưa tải được lịch ôn. Mở trang ôn tập để xem lại.', go: 'Mở trang ôn tập', href: reviewHref }
+            }[state];
+            const first = !shown;
+            const moving = first && !reduce.matches && (state === 'due' || state === 'guest');
+            shown = true;
+            block.dataset.state = state;
+            block.removeAttribute('aria-busy');
+            byId('home-review-heading').textContent = copy.heading;
+            byId('home-review-what').textContent = copy.what;
+            block.querySelector('.home-review-note > span').textContent = copy.note;
+            byId('home-review-summary').textContent = copy.summary;
+            number.dataset.digits = String(copy.number).length;
+            cancelAnimationFrame(counting);
+            if (moving && typeof copy.number === 'number') countTo(copy.number);
+            else number.textContent = copy.number;
+            go.hidden = state === 'guest';
+            login.hidden = state !== 'guest';
+            if (copy.go) {
+                go.firstElementChild.textContent = copy.go;
+                go.setAttribute('href', copy.href);
+            }
+            sets.hidden = state !== 'due' && state !== 'guest';   // one way forward when there is nothing to review, or the queue failed to load
+            sample.hidden = state !== 'guest';
+            seal.hidden = state !== 'done';
+            if (state === 'done') stampOnce();
+            fill(state === 'due' ? list : state === 'guest' ? EXAMPLE : state === 'empty' ? [['?', '']] : []);
+            block.classList.toggle('is-entering', moving);
+            if (first) block.classList.toggle('is-peeking', moving && state === 'due');
+        }
+
+        async function load() {
+            const mine = ++request;
+            try {
+                const data = await window.NihongoReviewDue.load(3);
+                if (mine !== request) return;
+                if (!data.signedIn) return render('guest');
+                const list = data.cards.map(card => [frontWord(card.frontHTML), String(card.setTitle ?? '')]);
+                render(data.due ? 'due' : data.tomorrow ? 'done' : 'empty', { ...data, list });
+            } catch {
+                if (mine === request) render('error');
+            }
+        }
+
+        // A small sakuga glint at the corner of "Ôn ngay" when the pointer or the keyboard reaches it.
+        function spark(button) {
+            if (!fx || fx.calm || !['due', 'guest'].includes(block.dataset.state)) return;
+            const now = performance.now();
+            if (now - sparkAt < 1200) return;
+            sparkAt = now;
+            const token = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            Object.assign(fx.P, { fill: token('--ds-surface'), shade: token('--ds-paper-grid'), line: token('--ds-ink'), accent: token('--ds-shu'), ink: token('--ds-ink') });
+            const corner = fx.at(button, 1, 0);
+            fx.kira(corner.x - 8, corner.y + 4, { r: 9, life: 0.5 });
+            fx.ticks(corner.x - 8, corner.y + 4, { n: 3, r: 12, len: 10, dir: -0.8, life: 0.34 });
+        }
+        for (const button of [go, login]) {
+            button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') spark(button); });
+            button.addEventListener('focus', () => { if (button.matches(':focus-visible')) spark(button); });
+        }
+
+        login.addEventListener('click', () => window.openAuthModal?.(true));
+
+        // "Ôn ngay": the cards fly into the button, then the review page opens (all within 300 ms).
+        go.addEventListener('click', event => {
+            if (block.dataset.state !== 'due' || reduce.matches || event.button !== 0
+                || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const target = go.getBoundingClientRect();
+            cards.forEach((card, i) => {
+                const box = card.getBoundingClientRect();
+                const dx = target.left + target.width / 2 - (box.left + box.width / 2);
+                const dy = target.top + target.height / 2 - (box.top + box.height / 2);
+                card.animate([
+                    { transform: getComputedStyle(card).transform },
+                    { transform: `translate(${dx}px, ${dy}px) rotate(${12 - i * 8}deg) scale(0.2)` }
+                ], { duration: 220, delay: (cards.length - 1 - i) * 20, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' });
+            });
+            setTimeout(() => {
+                if (fx && !fx.calm) {
+                    const middle = fx.at(go);
+                    fx.ticks(middle.x, middle.y, { n: 4, r: 18, len: 12, dir: -Math.PI / 2, fan: 0.5, life: 0.3 });
+                }
+            }, 240);
+            setTimeout(() => window.location.assign(go.href), 280);
+        });
+
+        // Back from the review page: the flown cards come home and the count is fresh.
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) return;
+            cards.forEach(card => card.getAnimations().forEach(animation => animation.cancel()));
+            load();
+        });
+        document.addEventListener('nihongo:auth-changed', load);
+        load();
+    }
+    setupHomeReview();
 
     // Xử lý ẩn bảng khi nhấp ra ngoài (Áp dụng chung)
     document.addEventListener('click', (e) => {

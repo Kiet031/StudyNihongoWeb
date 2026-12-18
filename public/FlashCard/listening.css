@@ -1,239 +1,448 @@
-/* Listening Practice is deliberately scoped so existing study modes keep their layout. */
+/* Luyện nghe. Genkō: ink frames, hard offset shadows, washi sheet, marker, son seal, moss ring.
+   Mobile first; 48rem / 64rem. Motion lives at the end, only under prefers-reduced-motion: no-preference. */
+.listening-view.is-fitting, .listening-view.is-fitting * { transition: none !important; }   /* measure final sizes, not a transition's first frame */
 .listening-view {
-    --listening-primary: #6c5ce7;
-    --listening-surface: #ffffff;
-    --listening-ink: #273043;
-    --listening-muted: #64748b;
-    --listening-border: #dce3ee;
-    --listening-success: #158467;
-    --listening-danger: #c2415c;
-    --listening-auto-advance-duration: 2.6s;
-    --listening-space: clamp(0.875rem, 3vw, 1.5rem);
+    --ls-fibre: var(--ds-fibre);
+    --ls-auto-advance: 2.6s;
+    /* --fit is set by listening.js: the largest scale (0.7–1.5) at which the view still fits one screen. Sizes multiply by it;
+       tap targets never drop below --ds-touch and text never below 1rem. */
+    --fit: 1;
+    --ls-gap: calc(clamp(0.75rem, 2.5vw, 1.25rem) * var(--fit));
     width: 100%;
     min-width: 0;
-    min-height: 100vh;
-    min-height: 100dvh;
-    padding: var(--listening-space);
-    padding-bottom: calc(var(--listening-space) + max(5rem, env(safe-area-inset-bottom)));
-    scroll-padding-bottom: max(5rem, env(safe-area-inset-bottom));
+    padding: var(--ls-gap) var(--ls-gap) calc(var(--ls-gap) + env(safe-area-inset-bottom));
     box-sizing: border-box;
+    color: var(--ds-ink);
     overflow-wrap: anywhere;
 }
 
-.listening-shell {
-    width: min(100%, 64rem);
-    margin-inline: auto;
-    display: grid;
-    gap: var(--listening-space);
-}
+/* The view no longer fills a screen of its own (it ended in a scroll); the page keeps its grid paper below it. */
+body.listening-active-page { background-color: var(--ds-paper); background-image: linear-gradient(var(--ds-paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px); background-size: var(--ds-grid-cell) var(--ds-grid-cell); }
 
+.listening-shell { width: min(100%, 46rem); margin-inline: auto; display: grid; gap: var(--ls-gap); }
+
+/* ── Head: "Câu 3/12", the bar, the tally of right answers ── */
+.ls-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-3); }
+.ls-count, .ls-score { margin: 0; font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ls-count strong { font-size: var(--ds-text-lg); }
+.ls-score { display: inline-flex; align-items: center; gap: var(--ds-space-1); }
+.ls-score-mark { display: grid; place-items: center; inline-size: 1.6rem; aspect-ratio: 1; border: 2px solid var(--ds-shu); border-radius: 50%; color: var(--ds-shu); font-family: var(--ds-font-kanji); font-size: 0.8rem; font-weight: var(--ds-weight-kanji); rotate: -8deg; }
+.ls-score strong { font-size: var(--ds-text-lg); }
+.listening-progress {
+    appearance: none;
+    inline-size: 100%;
+    block-size: 0.75rem;
+    border: 2px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    overflow: hidden;
+}
+.listening-progress::-webkit-progress-bar { background: var(--ds-surface); }
+.listening-progress::-webkit-progress-value { background: var(--ds-ink); }
+.listening-progress::-moz-progress-bar { background: var(--ds-ink); }
+
+/* ── The sheet: washi paper, ink frame, hard stack ── */
 .listening-exercise,
 .listening-state {
+    position: relative;
     min-width: 0;
-    border: 1px solid var(--listening-border);
-    border-radius: 1rem;
-    background: var(--listening-surface);
-    box-shadow: 0 0.5rem 1.25rem rgba(39, 48, 67, 0.08);
+    display: grid;
+    gap: calc(var(--ds-space-3) * var(--fit));
+    padding: calc(clamp(0.875rem, 4vw, 2rem) * min(var(--fit), 1.2));
+    border: 2px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface) var(--ls-fibre);
+    box-shadow: var(--ds-shadow-stack);
+}
+.listening-state { justify-items: center; text-align: center; }
+.listening-state h1 { margin: 0; font-size: var(--ds-text-xl); }
+.listening-state > p { margin: 0; color: var(--ds-ink-soft); }
+.ls-task { margin: 0; color: var(--ds-ink-soft); font-size: max(0.875rem, var(--ds-text-sm) * var(--fit)); font-weight: var(--ds-weight-semibold); text-align: center; }
+
+/* ── Audio → meaning: the big speaker in the middle ── */
+.listening-prompt { display: grid; justify-items: center; gap: calc(var(--ds-space-3) * var(--fit)); }
+.listening-speaker {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: max(3.25rem, 4.75rem * var(--fit));
+    aspect-ratio: 1;
+    border: 2px solid var(--ds-edge);
+    border-radius: 50%;
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+    font-size: max(1.4rem, 2rem * var(--fit));
+    /* Round on its own: a paper gap and a ring, never an offset stack shadow (under a disc it merges into a lopsided blob).
+       States only change --ring / --ring-w, so hover, playing and focus never wipe each other out. */
+    --ring: var(--ds-ink);
+    --ring-w: 6px;
+    box-shadow: 0 0 0 4px var(--ds-surface), 0 0 0 var(--ring-w) var(--ring);
+    cursor: var(--ds-cursor-pointer, pointer);
+    transition: box-shadow 180ms var(--ds-ease-out), transform 180ms var(--ds-ease-out);
+}
+.ls-speaker-ic { inline-size: 1.15em; block-size: 1.15em; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ls-speaker-ic .ls-cone { fill: currentColor; }
+.ls-arc { transform-box: fill-box; transform-origin: left center; }
+.listening-speaker.is-playing { --ring: var(--ds-shu); }
+.listening-view .listening-speaker:focus-visible { outline: 3px solid var(--ds-ink); outline-offset: 12px; box-shadow: 0 0 0 4px var(--ds-surface), 0 0 0 var(--ring-w) var(--ring); }
+.ls-speaker-row { display: flex; align-items: center; justify-content: center; gap: var(--ds-space-4); flex-wrap: wrap; }
+.ls-rate { padding: 0 0.25rem; border-radius: var(--ds-radius-sm); background: var(--ds-marker-wash); font-variant-numeric: tabular-nums; }
+.ls-slow {
+    display: inline-flex; align-items: center; gap: var(--ds-space-2);
+    min-height: var(--ds-touch); padding: 0 var(--ds-space-3);
+    border: 2px solid var(--ds-edge); border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface); color: var(--ds-ink); font: inherit; font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold);
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.listening-state h1,
-.listening-meaning,
-.listening-feedback-answer { overflow-wrap: anywhere; }
-.listening-eyebrow { margin: 0 0 0.125rem; color: var(--listening-primary); font-size: 0.875rem; font-weight: 700; }
+/* Sound wave: still bars at rest, they dance only while that sound plays. */
+.ls-wave { display: flex; align-items: center; gap: 3px; block-size: 2rem; }
+.ls-wave i { inline-size: 4px; block-size: 100%; border-radius: 2px; background: var(--ds-ink-faint); transform: scaleY(var(--h, 0.4)); }
+.ls-wave i:nth-child(6n + 1) { --h: 0.35; } .ls-wave i:nth-child(6n + 2) { --h: 0.7; } .ls-wave i:nth-child(6n + 3) { --h: 0.5; }
+.ls-wave i:nth-child(6n + 4) { --h: 0.9; } .ls-wave i:nth-child(6n + 5) { --h: 0.45; } .ls-wave i:nth-child(6n) { --h: 0.6; }
+.is-playing .ls-wave i { background: var(--ds-shu); }
+.listening-prompt .ls-wave { block-size: calc(2.25rem * var(--fit)); }
+.listening-prompt .ls-wave i { inline-size: 5px; }
 
-.listening-progress {
-    width: 100%;
-    height: 0.5rem;
-    accent-color: var(--listening-primary);
-}
-
-.listening-exercise { padding: clamp(1rem, 4vw, 2rem); display: grid; gap: 1rem; }
-.listening-prompt { display: grid; place-items: center; min-height: 8rem; }
-.listening-meaning { margin: 0; color: var(--listening-ink); font-size: clamp(1.25rem, 5vw, 2rem); font-weight: 700; line-height: 1.35; text-align: center; }
-
-.listening-speaker,
-.listening-answer,
-.listening-button,
-.listening-replay-text {
-    min-height: 2.75rem;
-    border: 1px solid transparent;
-    border-radius: 0.75rem;
+/* ── Answer cards (meaning) ── */
+.listening-answer-grid { display: grid; gap: calc(var(--ds-space-2) * var(--fit)); min-width: 0; }
+.listening-answer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    min-width: 0;
+    min-height: max(var(--ds-touch), 3rem * var(--fit));
+    padding: calc(var(--ds-space-3) * var(--fit)) var(--ds-space-4);
+    border: 2px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
     font: inherit;
-    font-size: max(0.875rem, 1em);
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+    font-size: max(1rem, var(--ds-text-lg) * var(--fit));
+    font-weight: var(--ds-weight-semibold);
+    text-align: start;
+    box-shadow: var(--ds-shadow-stack-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out), box-shadow var(--ds-duration-fast) var(--ds-ease-out);
 }
+.ls-key {
+    flex: none;
+    display: none;
+    place-items: center;
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+    border: 1.5px solid var(--ds-ink-soft);
+    border-bottom-width: 3px;
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink-soft);
+    font: 600 0.75rem/1 var(--ds-font-ui);
+}
+.ls-answer-text { min-width: 0; }
+.listening-answer.is-correct:not(.listening-audio-answer) { padding-inline-end: 3.75rem; }   /* room for the 正 seal, so it never sits on the words */
 
-.listening-speaker { display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem; padding: 1rem 1.25rem; color: #fff; background: var(--listening-primary); }
-.listening-speaker.is-playing,
-.listening-audio-answer.is-playing { box-shadow: 0 0 0 0.25rem rgba(108, 92, 231, 0.2); }
-
-.listening-answer-grid { display: grid; gap: 0.75rem; min-width: 0; }
-.listening-answer-grid--text { grid-template-columns: minmax(0, 1fr); }
+/* ── Meaning → audio: the prompt and four cassette tapes ── */
+.listening-meaning { margin: 0; display: grid; justify-items: center; gap: calc(var(--ds-space-1) * var(--fit)); text-align: center; }
+.listening-meaning small { color: var(--ds-ink-soft); font-size: max(0.875rem, var(--ds-text-sm) * var(--fit)); font-weight: var(--ds-weight-semibold); }
+.listening-meaning strong {
+    font-size: max(1.375rem, clamp(1.75rem, 1.3rem + 2vw, 2.6rem) * min(var(--fit), 1.15));   /* the prompt grows less than the tiles: a long meaning stays on two lines */
+    line-height: 1.2;
+    text-wrap: balance;
+}
+/* The marker runs under each line of a wrapped meaning, not as one block behind the last. */
+.listening-meaning strong > span {
+    padding-inline: 0.2em;
+    background: linear-gradient(transparent calc(62% + var(--ds-band-shift)), var(--ds-marker) calc(62% + var(--ds-band-shift)) min(100%, calc(92% + var(--ds-band-shift))), transparent min(100%, calc(92% + var(--ds-band-shift))));
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+}
 .listening-answer-grid--audio { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.listening-answer { min-width: 0; padding: 0.875rem 1rem; color: var(--listening-ink); text-align: left; overflow-wrap: anywhere; background: #f8fafc; border-color: var(--listening-border); }
-.listening-audio-answer { display: grid; place-items: center; gap: 0.4rem; text-align: center; color: var(--listening-primary); }
-.listening-audio-answer > span { color: var(--listening-muted); font-size: 0.875rem; }
-.listening-audio-answer > i { font-size: 1.25rem; }
-.listening-audio-answer strong,
-.listening-state-label { display: block; margin-top: 0.5rem; font-size: 0.875rem; }
-.listening-answer.is-selected { border-color: var(--listening-primary); background: #f2efff; }
-.listening-answer.is-correct,
-.listening-answer.is-revealed-correct { border-color: var(--listening-success); background: #ecfdf5; color: #116149; }
-.listening-answer.is-incorrect { border-color: var(--listening-danger); background: #fff1f2; color: #9f1239; }
-.listening-answer:disabled { cursor: not-allowed; opacity: 1; }
-
-.listening-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; padding: 0.75rem 1rem; color: #fff; background: var(--listening-primary); }
-.listening-button:disabled { cursor: not-allowed; opacity: 0.5; }
-.listening-button--secondary { color: var(--listening-primary); background: #f5f3ff; border-color: #ddd6fe; }
-.listening-confirm { margin-top: 0.25rem; }
-.listening-replay-text { justify-self: start; padding: 0.5rem 0; color: var(--listening-primary); background: transparent; }
-
-.listening-feedback-screen { display: grid; gap: 1rem; min-width: 0; padding-block: clamp(0.5rem, 3vw, 1.5rem); }
-.listening-feedback-status { display: grid; justify-items: center; gap: 0.5rem; text-align: center; }
-.listening-feedback-status > i { font-size: clamp(2.5rem, 9vw, 4rem); }
-.listening-feedback-status h2 { margin: 0; color: var(--listening-ink); font-size: clamp(1.4rem, 5vw, 2rem); overflow-wrap: anywhere; }
-.listening-feedback-screen.is-correct .listening-feedback-status > i { color: var(--listening-success); }
-.listening-feedback-screen.is-incorrect .listening-feedback-status > i { color: #ff9f43; }
-.listening-feedback-label { margin: 0; color: var(--listening-muted); font-size: 0.875rem; font-weight: 700; text-align: center; }
-.listening-feedback-answer { display: grid; gap: 0.375rem; min-width: 0; padding: 1rem; border: 0.125rem solid var(--listening-border); border-radius: 0.875rem; text-align: center; }
-.listening-feedback-answer > span { color: var(--listening-ink); font-size: clamp(1.25rem, 5vw, 1.85rem); font-weight: 800; overflow-wrap: anywhere; }
-.listening-feedback-answer > small { color: var(--listening-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
-.listening-feedback-answer > strong { color: var(--listening-ink); overflow-wrap: anywhere; }
-.listening-feedback-answer.is-correct { border-color: var(--listening-success); background: #ecfdf5; }
-.listening-feedback-answer.is-incorrect { border-color: var(--listening-danger); background: #fff1f2; }
-.listening-feedback-answer .listening-replay-text { justify-self: center; }
-.listening-auto-advance-message { margin: 0; color: var(--listening-muted); font-size: 0.875rem; font-weight: 700; text-align: center; }
-.listening-auto-advance-track { width: 100%; height: 0.5rem; overflow: hidden; border-radius: 999rem; background: #e5e7eb; }
-.listening-auto-advance-fill { display: block; width: 100%; height: 100%; transform-origin: left; background: var(--listening-success); animation: listening-auto-advance var(--listening-auto-advance-duration) linear forwards; }
-
-@keyframes listening-auto-advance {
-    to { transform: scaleX(0); }
+.listening-audio-answer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: calc(var(--ds-space-2) * var(--fit)) var(--ds-space-3);
+    min-height: calc(6rem * var(--fit));
+    padding: calc(0.6rem * var(--fit));
+    font-size: var(--ds-text-base);
 }
-.listening-live { min-height: 1.25rem; margin: 0; color: var(--listening-muted); font-size: 0.875rem; }
+.ls-tape-letter {
+    display: grid; place-items: center;
+    inline-size: max(2rem, 2.25rem * var(--fit)); block-size: max(2rem, 2.25rem * var(--fit));
+    border: 2px solid var(--ds-edge); border-radius: var(--ds-radius-sm);
+    background: var(--ds-marker-wash);
+    font-size: max(1rem, 1.125rem * var(--fit)); font-weight: var(--ds-weight-bold);
+}
+.ls-tape-label {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: var(--ds-space-2);
+    min-width: 0;
+    padding: calc(0.35rem * var(--fit)) 0.5rem;
+    border: 1.5px solid var(--ds-line-soft);
+    border-radius: var(--ds-radius-sm);
+    background: repeating-linear-gradient(to bottom, transparent 0 7px, var(--ds-paper-grid) 7px 8px);
+    overflow: hidden;
+}
+.ls-tape-label > .fa-solid { flex: none; font-size: max(1rem, 1rem * var(--fit)); }
+.ls-tape-label .ls-wave { block-size: calc(1.5rem * var(--fit)); flex: 1; min-width: 0; justify-content: space-between; }
+.ls-tape-reels { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); min-height: 1.25rem; }
+.ls-reels { display: none; gap: 0.6rem; }   /* decoration: only where the tape has room */
+.ls-reels span { inline-size: 1.05rem; aspect-ratio: 1; border: 2px dashed var(--ds-ink-soft); border-radius: 50%; }
+.ls-heard { display: inline-flex; align-items: center; gap: 0.3rem; margin-inline-start: auto; white-space: nowrap; color: var(--ds-ink-soft); font-size: 0.75rem; font-weight: var(--ds-weight-semibold); }
+.ls-heard[hidden] { display: none; }
+.is-answered .ls-heard { visibility: hidden; }   /* after grading it no longer matters, and the seal/tab sit on that corner */
 
-.listening-state { padding: clamp(1.25rem, 6vw, 3rem); text-align: center; }
-.listening-state h1 { margin: 0.25rem 0 1rem; font-size: clamp(1.5rem, 7vw, 2.5rem); color: var(--listening-ink); }
-.listening-state > p { color: var(--listening-muted); overflow-wrap: anywhere; }
-.listening-state dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 1.25rem 0; }
-.listening-state dl div { padding: 0.75rem; border-radius: 0.75rem; background: #f8fafc; }
-.listening-state dt { color: var(--listening-muted); font-size: 0.875rem; }
-.listening-state dd { margin: 0.25rem 0 0; color: var(--listening-ink); font-size: 1.5rem; font-weight: 800; }
-.listening-actions { display: grid; gap: 0.75rem; }
+/* Chosen ≠ playing. Chosen: thick frame, pressed into the paper, an ink tab "Đã chọn". Playing: the wave dances, the reels turn. */
+.listening-answer.is-selected {
+    border-width: 3px;
+    background-color: var(--ds-marker-wash);
+    transform: translate(0.15rem, 0.15rem);
+    box-shadow: 0.1rem 0.1rem 0 var(--ds-stack-color);
+}
+.ls-picked {
+    position: absolute;
+    inset-block-start: -0.85rem;
+    inset-inline-end: 0.6rem;
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+    font-size: 0.75rem;
+    font-weight: var(--ds-weight-bold);
+}
+.listening-answer:not(.is-selected) .ls-picked { display: none; }
+.listening-audio-answer.is-playing .ls-reels span { border-color: var(--ds-shu); }
+.listening-audio-answer.is-playing .ls-tape-label { border-color: var(--ds-shu); }
 
-.listening-view :focus-visible { outline: 0.1875rem solid #1d4ed8; outline-offset: 0.1875rem; }
-.listening-view button:active:not(:disabled) { filter: brightness(0.94); }
+/* ── Result marks on the tiles: same size as before grading, only the frame and a small tab change ── */
+.ls-seal {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: 0.6rem;
+    z-index: 2;
+    display: grid; place-items: center;
+    inline-size: 2.6rem; aspect-ratio: 1;
+    border: 3px solid var(--ds-shu);
+    border-radius: 50%;
+    background: var(--ds-surface);
+    box-shadow: 0 0 0 0.15rem var(--ds-shu-wash);
+    color: var(--ds-shu);
+    font-family: var(--ds-font-kanji);
+    font-size: 1.25rem;
+    font-weight: var(--ds-weight-kanji);
+    translate: 0 -50%;
+    rotate: -10deg;
+}
+.listening-audio-answer .ls-seal { inset-block-start: -0.9rem; inset-inline-end: -0.5rem; translate: none; }   /* stamped over the tape's corner, clear of its marks */
+.listening-answer:disabled { cursor: default; }
+.listening-answer.is-dim { border-color: var(--ds-line-soft); box-shadow: none; color: var(--ds-ink-soft); }
+.listening-answer.is-dim .ls-tape-letter { border-color: var(--ds-line-soft); background: transparent; }
+.listening-answer.is-correct, .listening-answer.is-revealed-correct { border: 3px solid var(--ds-moss); box-shadow: 0.2rem 0.2rem 0 var(--ds-moss); background-color: var(--ds-moss-wash); }
+.listening-answer.is-incorrect { border: 3px solid var(--ds-shu); box-shadow: 0.2rem 0.2rem 0 var(--ds-shu); background-color: var(--ds-shu-wash); }
+.listening-answer.is-incorrect .ls-answer-text { text-decoration: line-through 2px var(--ds-shu); }
+.ls-flag {
+    position: absolute;
+    inset-block-start: -0.8rem;
+    inset-inline-end: 0.6rem;
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-surface);
+    font-size: 0.75rem;
+    font-weight: var(--ds-weight-bold);
+}
+.ls-flag--right { background: var(--ds-moss); }
+.ls-flag--wrong { background: var(--ds-shu-deep); }
 
+/* ── The answer card: takes the prompt's place, so grading adds no height ── */
+.ls-answer-card {
+    display: grid;
+    border: 2px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    overflow: hidden;
+}
+.ls-verdict { margin: 0; display: flex; align-items: center; gap: var(--ds-space-2); padding: calc(0.3rem * var(--fit)) var(--ds-space-3); font-size: max(0.875rem, var(--ds-text-sm) * var(--fit)); font-weight: var(--ds-weight-bold); border-block-end: 2px solid var(--ds-edge); }
+.ls-answer-card.is-correct .ls-verdict { background: var(--ds-moss-wash); color: var(--ds-moss); }
+.ls-answer-card.is-incorrect .ls-verdict { background: var(--ds-shu-wash); color: var(--ds-shu-deep); }
+.ls-answer-body { display: flex; align-items: center; gap: var(--ds-space-3); min-width: 0; padding: calc(0.6rem * var(--fit)) var(--ds-space-3); }
+.ls-word { margin: 0; flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem var(--ds-space-3); }
+.ls-word b { font-family: var(--ds-font-kanji); font-size: max(1.25rem, clamp(1.5rem, 1.25rem + 1.2vw, 2.1rem) * var(--fit)); font-weight: var(--ds-weight-kanji); line-height: 1.15; }
+.ls-word small { color: var(--ds-ink-soft); font-size: max(0.875rem, var(--ds-text-sm) * var(--fit)); }
+.ls-word span { font-size: max(1rem, 1rem * var(--fit)); font-weight: var(--ds-weight-semibold); }
+.ls-answer-tools { flex: none; display: flex; gap: var(--ds-space-2); }
+.ls-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+    min-inline-size: var(--ds-touch); block-size: var(--ds-touch); padding: 0 0.6rem;
+    border: 2px solid var(--ds-edge); border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface); color: var(--ds-ink);
+    font: inherit; font-weight: var(--ds-weight-bold);
+    box-shadow: var(--ds-shadow-stack-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.ls-icon-btn--wide { color: var(--ds-shu-deep); }
+.ls-icon-btn.is-playing, .ls-play-word.is-playing { border-color: var(--ds-shu); color: var(--ds-shu-deep); box-shadow: 0 0 0 0.2rem var(--ds-shu-wash); }
+
+/* "Câu tiếp theo" in the confirm's place; after a right answer a thin bar under its label runs out, then the next question opens. */
+.ls-next { position: relative; overflow: hidden; }
+.ls-next-timer { position: absolute; inset: auto 0 0 0; block-size: 0.3rem; background: var(--ds-marker); transform-origin: left; }
+.ls-key-hint { display: none; padding: 0 0.3rem; border: 1px solid currentColor; border-bottom-width: 2px; border-radius: 3px; font: 600 0.7rem var(--ds-font-ui); opacity: 0.8; }
+
+/* ── Buttons ── */
+.listening-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2);
+    inline-size: 100%;
+    min-height: max(var(--ds-touch), 3rem * var(--fit));
+    padding: 0 var(--ds-space-4);
+    font-size: max(1rem, 1rem * min(var(--fit), 1.25));
+    border: 2px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+    font: inherit; font-weight: var(--ds-weight-bold);
+    box-shadow: var(--ds-shadow-stack-sm);
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.listening-button--secondary { background: var(--ds-surface); color: var(--ds-ink); }
+.listening-button:disabled { border-color: var(--ds-line-soft); background: var(--ds-paper); color: var(--ds-ink-faint); box-shadow: none; cursor: not-allowed; }
+.ls-confirm-bar { display: grid; position: sticky; inset-block-end: calc(env(safe-area-inset-bottom) + 0.75rem); z-index: 3; }
+.ls-keys { display: none; margin: 0; color: var(--ds-ink-soft); font-size: 0.8125rem; text-align: center; }
+.ls-keys-inline { display: none; }
+.ls-keys kbd { padding: 0 0.3rem; border: 1px solid var(--ds-ink-faint); border-bottom-width: 2px; border-radius: 3px; font: 600 0.75rem var(--ds-font-ui); }
+
+/* ── Complete ── */
+.listening-complete { justify-items: center; text-align: center; gap: var(--ds-space-3); }
+.listening-complete h1 { margin: 0; font-size: var(--ds-text-xl); }
+.ls-score-frame { position: relative; display: grid; place-items: center; padding: 0.35rem 1.25rem 0.5rem; border: 2px solid var(--ds-edge); box-shadow: inset 0 0 0 3px var(--ds-surface), inset 0 0 0 4.5px var(--ds-edge); }
+.ls-score-frame strong { font-size: clamp(3rem, 2.2rem + 4vw, 5rem); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ls-score-frame small { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.ls-score-frame .ls-seal { inset-block-start: 50%; inset-inline-end: -3.6rem; inline-size: 3.5rem; font-size: 1.7rem; translate: 0 -50%; }
+.ls-tally { margin: 0; display: flex; gap: var(--ds-space-4); font-weight: var(--ds-weight-semibold); }
+.ls-tally span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.ls-tally .fa-circle-check { color: var(--ds-moss); } .ls-tally .fa-circle-xmark { color: var(--ds-shu-deep); }
+.ls-missed { inline-size: 100%; text-align: start; }
+.ls-missed ul { display: grid; max-block-size: clamp(5.5rem, 100dvh - 34rem, 11.5rem); margin: 0; padding: 0; overflow-y: auto; list-style: none; border-block: 1px solid var(--ds-line-soft); scrollbar-width: thin; }   /* a long list scrolls inside, the page stays put */
+.ls-missed h2 { margin: 0 0 var(--ds-space-1); font-size: var(--ds-text-base); }
+.ls-missed li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-3); padding: var(--ds-space-2) var(--ds-space-2) var(--ds-space-2) var(--ds-space-3); border-block-end: 1px solid var(--ds-line-soft); }
+.ls-missed li .ls-word b { font-size: 1.35rem; }
+.ls-play-word { display: grid; place-items: center; inline-size: var(--ds-touch); block-size: var(--ds-touch); border: 2px solid var(--ds-edge); border-radius: 50%; background: var(--ds-surface); color: var(--ds-ink); cursor: var(--ds-cursor-pointer, pointer); }
+.listening-actions { inline-size: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-2); }
+.listening-actions > :first-child { grid-column: 1 / -1; }
+.listening-actions > :first-child:nth-last-child(2) { grid-column: auto; }   /* no wrong answers: two buttons side by side */
+.listening-actions > :not(:first-child) { padding-inline: var(--ds-space-2); font-size: var(--ds-text-sm); }
+
+.listening-live { margin: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+.listening-live:empty { display: none; }   /* only takes room when it has something to say */
+
+/* ── Focus, press, hover ── */
+.listening-view :focus-visible { outline: 3px solid var(--ds-ink); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ds-focus-halo); }
+.listening-answer:not(:disabled):active { transform: translate(0.15rem, 0.15rem); box-shadow: 0.1rem 0.1rem 0 var(--ds-stack-color); }
 @media (hover: hover) {
-    .listening-answer:not(:disabled):hover { border-color: var(--listening-primary); background: #f5f3ff; }
-    .listening-button:not(:disabled):hover,
-    .listening-speaker:hover { background: #5546cf; }
-    .listening-button--secondary:not(:disabled):hover { color: #fff; }
+    .listening-answer:not(:disabled):not(.is-selected):hover { transform: translate(-0.1rem, -0.1rem); box-shadow: var(--ds-shadow-stack); }
+    .listening-answer:not(:disabled):not(.is-selected):hover .ls-answer-text { text-decoration: underline 0.3em var(--ds-marker); text-underline-offset: calc(-0.15em + var(--ds-underline-shift)); text-decoration-skip-ink: none; }
+    .listening-button:not(:disabled):hover { transform: translate(-0.1rem, -0.1rem); box-shadow: var(--ds-shadow-stack); }
+    /* Hover: the ring turns marker and thickens (a colour change only, so reduced motion keeps it). Playing keeps its shu ring. */
+    .listening-speaker:hover:not(.is-playing) { --ring: var(--ds-marker); --ring-w: 8px; }
+    .ls-icon-btn:hover, .ls-slow:hover, .ls-play-word:hover { background: var(--ds-marker-wash); }
 }
 
-@media (min-width: 30rem) {
-    .listening-exercise { gap: 1.25rem; }
-    .listening-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 48rem) {
-    body.listening-active-page .qz-top-nav {
-        align-items: start !important;
-        gap: 0.5rem !important;
-    }
-
-    body.listening-active-page .qz-modes-tabs {
-        display: grid !important;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        width: 100%;
-        min-width: 0 !important;
-        gap: 0.25rem !important;
-        flex: 1 1 0 !important;
-    }
-
-    body.listening-active-page .qz-mode-tab {
-        display: flex !important;
-        flex: 1 1 auto !important;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center !important;
-        gap: 0;
-        min-width: 0 !important;
-        min-height: 2.75rem;
-        padding: 0.5rem 0.25rem !important;
-        font-size: 0.875rem !important;
-        line-height: 1.15;
-        text-align: center;
-        white-space: normal !important;
-        overflow-wrap: anywhere;
-    }
-
-    body.listening-active-page .qz-mode-tab i {
-        flex: 0 0 auto;
-    }
-
-    .listening-exercise {
-        padding: clamp(0.875rem, 4vw, 1.25rem);
-    }
-
-    .listening-feedback-screen {
-        gap: 0.625rem;
-        padding-block: 0.5rem;
-    }
-
-    .listening-feedback-answer {
-        gap: 0.25rem;
-        padding: 0.75rem;
-    }
-
-    .listening-feedback-screen.is-incorrect {
-        padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-feedback-status {
-        gap: 0.25rem;
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-feedback-status > i {
-        font-size: 2.25rem;
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-feedback-status h2 {
-        font-size: clamp(1.25rem, 6vw, 1.65rem);
-        line-height: 1.2;
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-feedback-answer > span {
-        font-size: clamp(1.125rem, 5vw, 1.35rem);
-        line-height: 1.25;
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-replay-text {
-        min-height: 2.75rem;
-        font-size: 0.875rem;
-    }
-
-    .listening-feedback-screen.is-incorrect .listening-button {
-        position: sticky;
-        bottom: max(4.5rem, calc(env(safe-area-inset-bottom) + 0.75rem));
-        z-index: 1;
-        box-shadow: 0 0.5rem 1rem rgba(39, 48, 67, 0.2);
-    }
-}
-
+/* ── Wider ── */
 @media (min-width: 48rem) {
     .listening-answer-grid--text { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .listening-answer-grid--audio { gap: 1rem; }
+    .listening-audio-answer { min-height: calc(7rem * var(--fit)); padding: calc(var(--ds-space-4) * var(--fit)); }
+    .listening-speaker { inline-size: max(3.25rem, 6.5rem * var(--fit)); font-size: max(1.4rem, 2.4rem * var(--fit)); }
+    .listening-answer { min-height: max(var(--ds-touch), 3.5rem * var(--fit)); }
+    .ls-reels { display: flex; }
     .listening-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .listening-actions > :first-child { grid-column: auto; }
+    .listening-exercise, .listening-state { gap: calc(var(--ds-space-4) * var(--fit)); }
+    .listening-answer-grid { gap: calc(var(--ds-space-3) * var(--fit)); }
+    .ls-confirm-bar { position: static; }
+    .ls-confirm-bar .listening-button { inline-size: auto; min-inline-size: 14rem; justify-self: center; }
+}
+/* Desktop: the page frame clips; if even the smallest fit is too tall (a very short window), scroll instead of cutting it off. */
+@media (min-width: 769px) {
+    body.listening-active-page.page-flashcard .main-content:has(.qz-wrapper) { overflow-y: auto !important; }
+}
+@media (min-width: 64rem) and (hover: hover) {
+    .ls-key { display: grid; }
+    .ls-keys { display: block; }
+    .ls-keys-inline { display: inline; }
+    .ls-key-hint { display: inline-block; }
 }
 
-@media (min-width: 64rem) {
-    .listening-exercise { padding: 2.25rem; }
-    .listening-prompt { min-height: 10rem; }
-}
 
+/* ── Motion: decoration only. Every state above reads without it; reduced motion sees the states and nothing moves. ── */
+.listening-speaker, .listening-audio-answer { isolation: isolate; }
 @media (prefers-reduced-motion: reduce) {
-    .listening-view *, .listening-view *::before, .listening-view *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
-    .listening-auto-advance-fill { animation: none; }
+    .listening-view *, .listening-view *::before, .listening-view *::after { transition: none !important; }
+    .ls-next-timer { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    /* A new question slides in, its answers settle one after another. */
+    .listening-exercise.is-entering { animation: ls-in 280ms var(--ds-ease-out) backwards; }
+    .listening-exercise.is-entering .listening-answer { animation: ls-rise 240ms var(--ds-ease-out) backwards; }
+    .listening-exercise.is-entering .listening-answer:nth-child(2) { animation-delay: 50ms; }
+    .listening-exercise.is-entering .listening-answer:nth-child(3) { animation-delay: 100ms; }
+    .listening-exercise.is-entering .listening-answer:nth-child(4) { animation-delay: 150ms; }
+
+    /* Speaker hover: the disc lifts 2px, its two arcs come out one after the other, and one marker ripple spreads and fades. Once. */
+    @media (hover: hover) {
+        .listening-speaker:hover { transform: translateY(-2px); }
+        .listening-speaker:hover:not(.is-playing) .ls-arc { animation: ls-arc 180ms var(--ds-ease-out) backwards; }
+        .listening-speaker:hover:not(.is-playing) .ls-arc-2 { animation-delay: 70ms; }
+        .listening-speaker:hover:not(.is-playing)::before {
+            content: ''; position: absolute; inset: -8px; z-index: -1;
+            border: 2px solid var(--ds-marker); border-radius: 50%;
+            pointer-events: none; animation: ls-ripple 460ms var(--ds-ease-out) forwards;
+        }
+    }
+    .listening-speaker:active { transform: scale(0.96); }
+    /* Playing: the arcs throb with the voice (beside the dancing bars). */
+    .listening-speaker.is-playing:not(.is-loading) .ls-arc { animation: ls-arc-pulse 700ms ease-in-out infinite alternate; }
+    .listening-speaker.is-playing:not(.is-loading) .ls-arc-2 { animation-delay: -350ms; }
+
+    /* Waiting for the voice: a dashed ring turns until the first sound. */
+    .listening-speaker.is-loading::after, .listening-audio-answer.is-loading .ls-tape-letter::after {
+        content: ''; position: absolute; inset: -0.6rem; z-index: -1;
+        border: 2px dashed var(--ds-shu); border-radius: 50%;
+        pointer-events: none; animation: ls-spin 1.6s linear infinite;
+    }
+    .listening-audio-answer.is-loading .ls-tape-letter { position: relative; }
+    .listening-audio-answer.is-loading .ls-tape-letter::after { inset: -0.3rem; border-radius: var(--ds-radius-sm); animation: ls-blink 700ms ease-in-out infinite alternate; }
+
+    /* Speaking: the bars dance, the reels turn. Only while that sound plays. */
+    .is-playing:not(.is-loading) .ls-wave i { animation: ls-wave 640ms ease-in-out infinite alternate; }
+    .is-playing:not(.is-loading) .ls-wave i:nth-child(3n + 2) { animation-duration: 520ms; animation-delay: -180ms; }
+    .is-playing:not(.is-loading) .ls-wave i:nth-child(3n) { animation-duration: 760ms; animation-delay: -360ms; }
+    .is-playing:not(.is-loading) .ls-wave i:nth-child(4n) { animation-delay: -90ms; }
+    .listening-audio-answer.is-playing .ls-reels span { animation: ls-spin 1.4s linear infinite; }
+
+    /* Graded: the answer card rises in, 正 is stamped on the right tile, a wrong pick shakes once. */
+    .listening-exercise.is-answered .ls-answer-card { animation: ls-rise 220ms var(--ds-ease-out) backwards; }
+    .listening-exercise.is-answered .ls-seal { --ds-stamp-angle: 0deg; animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) 80ms backwards; }
+    .listening-exercise.is-answered .listening-answer.is-incorrect { animation: ls-shake 320ms var(--ds-ease-out); }
+    .listening-exercise.is-answered .ls-flag { animation: ls-rise 200ms var(--ds-ease-out) 260ms backwards; }
+    .ls-next-timer { animation: ls-timer var(--ls-auto-advance) linear forwards; }
+
+    /* Complete: the score settles, then 完 comes down. */
+    .listening-complete .ls-score-frame { animation: ls-rise 280ms var(--ds-ease-out) backwards; }
+    .listening-complete .ls-seal { --ds-stamp-angle: 0deg; animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) 320ms backwards; }
+}
+@keyframes ls-in { from { opacity: 0; transform: translateX(1.5rem); } }
+@keyframes ls-rise { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes ls-spin { to { transform: rotate(360deg); } }
+@keyframes ls-arc { from { opacity: 0; transform: translateX(-2px) scale(0.6); } }
+@keyframes ls-arc-pulse { from { opacity: 0.35; } }
+@keyframes ls-ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes ls-blink { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes ls-wave { from { transform: scaleY(0.15); } to { transform: scaleY(var(--h, 0.6)); } }
+@keyframes ls-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes ls-shake {
+    20% { transform: translateX(-0.375rem); }
+    40% { transform: translateX(0.3125rem); }
+    60% { transform: translateX(-0.1875rem); }
+    80% { transform: translateX(0.125rem); }
 }

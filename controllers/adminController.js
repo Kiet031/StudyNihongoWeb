@@ -1,4 +1,6 @@
 const db = require('../config/db');
+const { withTransaction } = require('../services/authSessions');
+const { readGoogleIdentity, verifyDeletionProof, deletionError, deleteUserData } = require('../services/accountDeletionAuth');
 const { rankedVocabularyFilter } = require('../services/vocabularySearch');
 
 // ==========================================
@@ -76,40 +78,33 @@ exports.updateUser = async (req, res) => {
 };
 
 exports.deleteUser = async (req, res) => {
-    const { id } = req.params;
-
-    // Ngăn chặn admin tự xóa tài khoản của chính mình
-    if (parseInt(id) === req.user.id) {
-        return res.status(400).json({ error: "Bạn không thể tự xóa tài khoản của chính mình." });
+    const targetId = Number(req.params.id);
+    const { password, googleCredential } = req.body || {};
+    if (!Number.isSafeInteger(targetId) || targetId <= 0 || targetId === req.user.id) {
+        return res.status(400).json({ error: 'Chọn tài khoản khác để xóa.' });
     }
 
     try {
-        // 🛠️ BƯỚC 1: DỌN DẸP "DI SẢN" CỦA NGƯỜI DÙNG TRƯỚC KHI XÓA TÀI KHOẢN
-
-        // 1.1. Xóa các thẻ flashcards (con) nằm bên trong bộ thẻ (cha) của người dùng này
-        await db.query(
-            'DELETE FROM flashcards WHERE set_id IN (SELECT id FROM flashcard_sets WHERE user_id = ?)',
-            [id]
-        );
-
-        // 1.2. Xóa các bộ thẻ do người dùng này tạo ra
-        await db.query('DELETE FROM flashcard_sets WHERE user_id = ?', [id]);
-
-        // 1.3. Xóa các đề xuất ngữ nghĩa đang chờ duyệt hoặc đã duyệt của người dùng
-        await db.query('DELETE FROM vocab_suggestions WHERE user_id = ?', [id]);
-
-        // 1.4. Xóa bình luận và lịch sử tra cứu (Bọc trong try-catch để bỏ qua an toàn nếu bảng không tồn tại)
-        try { await db.query('DELETE FROM comments WHERE user_id = ?', [id]); } catch (e) { }
-        try { await db.query('DELETE FROM vocab_comments WHERE user_id = ?', [id]); } catch (e) { }
-        try { await db.query('DELETE FROM search_history WHERE user_id = ?', [id]); } catch (e) { }
-
-        // 🛠️ BƯỚC 2: XÓA TÀI KHOẢN NGƯỜI DÙNG (Lúc này không còn bị MySQL chặn nữa)
-        await db.query('DELETE FROM users WHERE id = ?', [id]);
-
-        res.json({ success: true, message: "Đã xóa tài khoản và dọn sạch dữ liệu liên quan thành công." });
-    } catch (err) {
-        console.error("Lỗi xóa người dùng:", err);
-        res.status(500).json({ error: "Lỗi máy chủ khi xóa người dùng. Vui lòng kiểm tra log backend." });
+        const identity = req.user.googleId ? await readGoogleIdentity(googleCredential) : null;
+        const status = await withTransaction(db, async (connection) => {
+            const [[actor]] = await connection.execute(
+                'SELECT password, google_id, role FROM users WHERE id = ? FOR UPDATE', [req.user.id]
+            );
+            if (actor?.role !== 'admin') return 403;
+            const result = await verifyDeletionProof(connection, actor, req.user, targetId, { password, identity });
+            if (result !== 200) return result;
+            const [[target]] = await connection.execute('SELECT id FROM users WHERE id = ? FOR UPDATE', [targetId]);
+            if (!target) return 404;
+            await deleteUserData(connection, targetId);
+            return 200;
+        });
+        if (status === 401) return res.status(status).json({ error: 'SessionRevoked' });
+        if (status === 403) return res.status(status).json({ error: deletionError });
+        if (status === 404) return res.status(status).json({ error: 'Không tìm thấy tài khoản.' });
+        return res.json({ success: true, message: 'Đã xóa tài khoản và dữ liệu liên quan.' });
+    } catch (error) {
+        console.error('Không thể xóa người dùng:', error.code || error.name);
+        return res.status(500).json({ error: 'Lỗi máy chủ khi xóa người dùng.' });
     }
 };
 

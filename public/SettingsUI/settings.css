@@ -1,0 +1,347 @@
+/* Trang Cài đặt: mục lục danh mục (thanh cuộn ngang trên điện thoại, cột dính bên trái từ 48rem) và các tờ cài đặt. */
+.settings {
+    --settings-gap: var(--ds-space-5);
+    /* Giữ dòng thông báo ẩn (position: absolute) trong vùng cuộn; nếu không nó kéo dài .main-body và cả khung trang bị cuộn theo khi nhảy tới danh mục. */
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--settings-gap);
+    inline-size: min(100%, 64rem);
+    margin-inline: auto;
+    padding-block-end: var(--ds-space-7);
+    color: var(--ds-ink);
+    font-family: var(--ds-font-ui);
+}
+
+.settings > * { min-inline-size: 0; }
+
+.settings-heading h1 {
+    margin: 0;
+    font-size: var(--ds-text-display);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    letter-spacing: var(--ds-tracking-display);
+}
+
+.settings-heading p {
+    max-inline-size: var(--ds-measure);
+    margin: var(--ds-space-2) 0 0;
+    color: var(--ds-ink-soft);
+    line-height: var(--ds-leading-body);
+}
+
+/* Mục lục: một hàng cuộn ngang có chủ đích trên màn hẹp. */
+.settings-index ul {
+    display: flex;
+    gap: var(--ds-space-1);
+    margin: 0;
+    padding: 0 0 var(--ds-space-2);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    list-style: none;
+}
+
+.settings-index li { flex: none; scroll-snap-align: start; }
+
+.settings-index a {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-touch);
+    padding-inline: var(--ds-space-3);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink-soft);
+    font-weight: var(--ds-weight-medium);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.settings-index a i { inline-size: 1.25em; text-align: center; }
+
+.settings-index a[aria-current="location"] {
+    color: var(--ds-ink);
+    font-weight: var(--ds-weight-semibold);
+    box-shadow: inset 0 calc(-0.5em + var(--ds-underline-shift)) 0 var(--ds-marker);
+}
+
+.settings-groups { display: grid; gap: var(--settings-gap); min-inline-size: 0; }
+
+.settings-group {
+    container-type: inline-size;
+    padding: var(--ds-space-4) var(--ds-space-4) var(--ds-space-2);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    scroll-margin-block-start: var(--ds-space-4);
+}
+
+.settings-group h2 {
+    margin: 0 0 var(--ds-space-2);
+    font-size: var(--ds-text-xl);
+    line-height: var(--ds-leading-snug);
+}
+
+/* Một dòng cài đặt: tên + mô tả, rồi điều khiển. */
+.setting {
+    display: grid;
+    gap: var(--ds-space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: var(--ds-space-4) 0;
+    border: 0;
+    border-block-start: 1px solid var(--ds-line-soft);
+}
+
+fieldset.setting { display: block; }
+fieldset.setting > legend { float: inline-start; inline-size: 100%; padding: 0; }
+fieldset.setting > legend + * { clear: both; }
+fieldset.setting > .setting-control { margin-block-start: var(--ds-space-3); }
+
+.setting-text { min-inline-size: 0; }
+
+.setting-name {
+    display: block;
+    margin: 0;
+    font-size: var(--ds-text-base);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-snug);
+    overflow-wrap: anywhere;
+}
+
+.setting-desc {
+    max-inline-size: 60ch;
+    margin: var(--ds-space-1) 0 0;
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    line-height: 1.55;
+}
+
+.setting-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-inline-size: 0;
+}
+
+.choice-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+
+/* Lựa chọn dạng mép giấy: chọn thì nền bút dạ nhạt và viền mực. */
+.choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-touch);
+    padding-inline: var(--ds-space-3);
+    border: var(--ds-border-width) solid var(--ds-line-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+
+.choice input { flex: none; inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--ds-ink); }
+.choice:has(:checked) { border-color: var(--ds-ink); background: var(--ds-marker-wash); font-weight: var(--ds-weight-semibold); }
+/* The samples keep their own face whatever is chosen: gloabal.css forces --ds-font-jp on every [lang="ja"] with
+   !important, so these need !important and a stronger selector to win. */
+.setting-control [lang="ja"].sample-mincho { font-family: var(--ds-font-mincho) !important; }
+.setting-control [lang="ja"].sample-gothic { font-family: var(--ds-font-gothic) !important; }
+
+/* Kiểu chữ kanji preview: each cell sets the two font tokens of its style, so the page-wide rules draw it that way. */
+.font-preview { display: grid; gap: var(--ds-space-2); margin: 0; min-inline-size: 0; }
+.font-preview[hidden] { display: none; }
+.font-preview-title { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.font-preview-table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.font-preview-table :is(th, td) { padding: var(--ds-space-2); border: var(--ds-border-soft); text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+.font-preview-table thead th { background: var(--ds-paper); font-size: var(--ds-text-sm); }
+.font-preview-table thead th:first-child, .font-preview-table tbody th { inline-size: 5.5rem; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.font-preview-table td { font-size: var(--ds-text-base); line-height: 1.7; }
+.font-preview-kanji { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem); line-height: 1.2; }
+.font-preview [data-font="default"] { --ds-font-jp: var(--ds-font-gothic); --ds-font-kanji: var(--ds-font-mincho); }
+.font-preview [data-font="mincho"] { --ds-font-jp: var(--ds-font-mincho-text); --ds-font-kanji: var(--ds-font-mincho); }
+.font-preview [data-font="gothic"] { --ds-font-jp: var(--ds-font-gothic); --ds-font-kanji: var(--ds-font-gothic); }
+
+/* Công tắc: rãnh mực 2px, nút vuông như mép giấy; vùng bấm cao 2.75rem. Rãnh và nút là ::before/::after để nút trượt bằng transform. */
+.switch-input {
+    --switch-track: var(--ds-surface);
+    --switch-knob: var(--ds-ink);
+    --switch-edge: var(--ds-ink);
+    --switch-travel: calc(3.25rem - 0.8rem - 1.0625rem);
+    position: relative;
+    flex: none;
+    inline-size: 3.25rem;
+    block-size: var(--ds-touch);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    appearance: none;
+    background: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+
+.switch-input::before,
+.switch-input::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    box-sizing: border-box;
+}
+
+.switch-input::before {
+    inset-inline: 0;
+    block-size: 1.875rem;
+    border: var(--ds-border-width) solid var(--switch-edge);
+    border-radius: var(--ds-radius-sm);
+    background: var(--switch-track);
+    transform: translateY(-50%);
+}
+
+.switch-input::after {
+    inset-inline-start: 0.4rem;
+    inline-size: 1.0625rem;
+    block-size: 1.0625rem;
+    border-radius: 0.125rem;
+    background: var(--switch-knob);
+    transform: translate(0, -50%);
+}
+
+.switch-input:checked {
+    --switch-track: var(--ds-ink);
+    --switch-knob: var(--ds-marker);
+}
+
+.switch-input:checked::after { transform: translate(var(--switch-travel), -50%); }
+
+/* Nhấn giữ: nút hơi lún xuống như ấn vào giấy. */
+.switch-input:active:not(:disabled)::after { transform: translate(0, -50%) scale(0.82); }
+.switch-input:checked:active:not(:disabled)::after { transform: translate(var(--switch-travel), -50%) scale(0.82); }
+
+input[type="range"] { inline-size: min(100%, 14rem); min-block-size: var(--ds-touch); accent-color: var(--ds-ink); }
+.range-value { min-inline-size: 3ch; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+
+.setting-control :is(select, input[type="number"], input[type="time"]) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    inline-size: min(100%, 14rem);
+    min-block-size: var(--ds-touch);
+    padding-inline: var(--ds-space-3);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.settings-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-touch);
+    padding-inline: var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-weight: var(--ds-weight-semibold);
+    text-decoration: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+
+.settings-button.is-danger { border-color: var(--ds-shu-deep); color: var(--ds-shu-deep); }
+
+/* Phím tắt: tra cứu nhanh, không phải điều khiển. */
+.key-list { display: grid; gap: var(--ds-space-2); margin: 0; }
+.key-list div { display: grid; grid-template-columns: minmax(7.5rem, max-content) minmax(0, 1fr); align-items: center; gap: var(--ds-space-3); }
+.key-list dt, .key-list dd { margin: 0; }
+.key-list dd { color: var(--ds-ink-soft); }
+
+kbd {
+    display: inline-block;
+    min-inline-size: 1.75rem;
+    padding: 0 var(--ds-space-2);
+    border: 1px solid var(--ds-edge);
+    border-block-end-width: 2px;
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    font: inherit;
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    text-align: center;
+}
+
+/* "Đang phát triển": vẫn đọc rõ (mực nhạt ~6.3:1), viền nét đứt như bản nháp. */
+.dev-tag {
+    display: inline-block;
+    margin-inline-start: var(--ds-space-1);
+    padding: 0 var(--ds-space-2);
+    border: 1px dashed var(--ds-ink-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-medium);
+    line-height: 1.6;
+    vertical-align: 0.1em;
+    white-space: nowrap;
+}
+
+.is-dev .setting-name { color: var(--ds-ink-soft); }
+.is-dev :is(.choice, select, input:not(.switch-input), .settings-button) { border-style: dashed; border-color: var(--ds-ink-faint); background: var(--ds-paper); color: var(--ds-ink-soft); }
+.is-dev .switch-input { --switch-edge: var(--ds-ink-faint); --switch-knob: var(--ds-ink-faint); --switch-track: var(--ds-paper); }
+.is-dev .switch-input::before { border-style: dashed; }
+.is-dev .choice:has(:checked) { font-weight: var(--ds-weight-medium); }
+
+/* Phản hồi "Đã lưu" ngay cạnh tên cài đặt vừa đổi. */
+.setting-saved {
+    margin-inline-start: var(--ds-space-2);
+    color: var(--ds-moss);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    white-space: nowrap;
+}
+
+.setting-saved.is-error { color: var(--ds-shu-deep); white-space: normal; }
+.setting-saved.is-fading { opacity: 0; }
+
+:is(.choice:has(:focus-visible), .switch-input:focus-visible, .settings-button:focus-visible, .settings-index a:focus-visible, .setting-control :is(select, input):focus-visible) {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--ds-focus-halo);
+}
+
+.settings-button:active:not(:disabled) { transform: scale(var(--ds-press-scale)); }
+
+@media (hover: hover) {
+    .settings-index a:hover { color: var(--ds-ink); background: var(--ds-marker-wash); }
+    .choice:not(:has(:disabled)):hover { border-color: var(--ds-ink); }
+    .settings-button:not(:disabled):hover { transform: translateY(-0.125rem); box-shadow: var(--ds-shadow-stack-sm); }
+}
+
+@container (min-width: 34rem) {
+    div.setting { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--ds-space-5); }
+    div.setting .setting-control { justify-content: end; }
+    .setting-info { align-items: start; }
+    .key-list { min-inline-size: 16rem; }
+}
+
+@media (min-width: 48rem) {
+    .settings { grid-template-columns: 13.5rem minmax(0, 1fr); align-items: start; }
+    .settings-heading { grid-column: 1 / -1; }
+    .settings-index { position: sticky; inset-block-start: var(--ds-space-4); }
+    .settings-index ul { display: grid; padding: 0; overflow: visible; }
+    .settings-index a { white-space: normal; padding-block: var(--ds-space-2); }
+    .settings-group { padding: var(--ds-space-5) var(--ds-space-5) var(--ds-space-3); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Bấm danh mục thì trượt dần tới mục đó thay vì nhảy ngay. */
+    /* Công tắc: nút trượt có nảy nhẹ, rãnh đổ mực dần. */
+    .switch-input::after { transition: transform var(--ds-duration-base) var(--ds-ease-stamp), background-color var(--ds-duration-fast) var(--ds-ease-out); }
+    .switch-input::before { transition: background-color var(--ds-duration-base) var(--ds-ease-out), border-color var(--ds-duration-base) var(--ds-ease-out); }
+    :is(html, .main-content):has(.settings) { scroll-behavior: smooth; }
+    .setting-saved { transition: opacity var(--ds-duration-slow) var(--ds-ease-exit); }
+    .settings-button { transition: transform var(--ds-duration-fast) var(--ds-ease-out), box-shadow var(--ds-duration-fast) var(--ds-ease-out); }
+}

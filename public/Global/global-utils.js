@@ -6,6 +6,117 @@
 // Trạng thái Auth Form
 let isLoginMode = true;
 let authReturnFocus;
+let accessToken = null;
+let accessExpiresAt = 0;
+let sessionId = null;
+let sessionProfile = null;
+let authRevision = 0;
+let refreshRequest = null;
+
+// Dọn khóa đăng nhập cũ; khi trình duyệt chặn bộ nhớ thì bỏ qua để phần còn lại của trang vẫn chạy.
+try {
+    for (const key of ['token', 'refreshToken', 'username', 'avatar', 'role']) localStorage.removeItem(key);
+} catch { /* storage blocked */ }
+
+const sessionEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('nihongo-session') : null;
+sessionEvents?.addEventListener('message', ({ data }) => {
+    if (data && data === sessionId) forgetSession();
+});
+
+function withSessionCookie(operation) {
+    return navigator.locks ? navigator.locks.request('nihongo-session-cookie', operation) : operation();
+}
+
+function cookieRequest(path, body, expectedSessionId, token) {
+    const headers = { 'X-Nihongo-Session': '1' };
+    if (expectedSessionId) headers['X-Nihongo-Session-Id'] = expectedSessionId;
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (body) headers['Content-Type'] = 'application/json';
+    return fetch(path, {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store', headers,
+        body: body ? JSON.stringify(body) : undefined
+    });
+}
+
+function setAccessToken(data) {
+    accessToken = data.accessToken;
+    accessExpiresAt = data.accessExpiresAt;
+    sessionId = data.sessionId;
+}
+
+function notifyAuthChange() {
+    window.checkLoginStatus();
+    document.dispatchEvent(new Event('nihongo:auth-changed'));
+}
+
+function forgetSession({ notifyTabs = false } = {}) {
+    if (notifyTabs && sessionId) sessionEvents?.postMessage(sessionId);
+    authRevision += 1;
+    accessToken = null;
+    accessExpiresAt = 0;
+    sessionId = null;
+    sessionProfile = null;
+    if (document.readyState !== 'loading') notifyAuthChange();
+}
+
+function refreshSession() {
+    if (refreshRequest) return refreshRequest;
+    const revision = authRevision;
+    const expectedSession = sessionId;
+    refreshRequest = withSessionCookie(async () => {
+        if (authRevision !== revision) return false;
+        const res = await cookieRequest('/api/auth/refresh-token', undefined, expectedSession);
+        if (!res.ok) {
+            if (res.status === 401 && expectedSession && authRevision === revision) forgetSession();
+            return false;
+        }
+        const data = await res.json();
+        if (authRevision !== revision) return false;
+        setAccessToken(data);
+        if (expectedSession) return true;
+        const profile = await fetch('/api/auth/me', {
+            headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+        });
+        if (!profile.ok) {
+            if (authRevision === revision) forgetSession();
+            return false;
+        }
+        const user = await profile.json();
+        if (authRevision !== revision) return false;
+        sessionProfile = user;
+        return true;
+    }).catch(() => {
+        if (!expectedSession && authRevision === revision && accessToken) forgetSession();
+        return false;
+    }).finally(() => { refreshRequest = null; });
+    return refreshRequest;
+}
+
+function signIn(path, credentials) {
+    return withSessionCookie(async () => {
+        const res = await cookieRequest(path, credentials);
+        const data = await res.json();
+        if (res.ok) {
+            authRevision += 1;
+            setAccessToken(data);
+            sessionProfile = { username: data.username, avatar: data.avatar, role: data.role };
+            notifyAuthChange();
+        }
+        return { ok: res.ok, data };
+    });
+}
+
+window.authSession = {
+    ready: refreshSession(),
+    isSignedIn: () => Boolean(accessToken && sessionProfile),
+    getProfile: () => sessionProfile,
+    revision: () => authRevision,
+    updateProfile(user) {
+        sessionProfile = user;
+        window.checkLoginStatus();
+    },
+    clear: forgetSession
+};
 
 // Hàm hỗ trợ tìm basePath để link không bị lỗi khi ở thư mục con
 function getBasePath() {
@@ -14,11 +125,13 @@ function getBasePath() {
         currentPath.includes('/FlashCard/') ||
         currentPath.includes('/HistoryUI/') ||
         currentPath.includes('/AdminUI/') ||
+        currentPath.includes('/JLPTUI/') ||
         currentPath.includes('/RssNews/') ||
         currentPath.includes('/MatchGame/') ||
         currentPath.includes('/ProfileUI/') ||
         currentPath.includes('/ReportUI/') ||
         currentPath.includes('/AboutUI/') ||
+        currentPath.includes('/SettingsUI/') ||
         currentPath.includes('/TranslateUI/');
     return isSubFolder ? '../' : './';
 }
@@ -26,18 +139,19 @@ function getBasePath() {
 // ==========================================
 // 1. KHỞI CHẠY KHI TẢI TRANG
 // ==========================================
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
     renderLayout(); // Bơm Header & Sidebar
     renderPopups(); // Bơm Auth Modal, Confirm, Toast
 
-    checkLoginStatus(); // Cập nhật Avatar/User Menu
-    if (localStorage.getItem('token')) {
-        window.fetchUserProfile();
-    }
+    await window.authSession.ready;
+    checkLoginStatus();
 
     // Tự động mở Auth Modal nếu URL chứa action=login và chưa đăng nhập
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'login' && !localStorage.getItem('token')) {
+    if (urlParams.get('action') === 'login' && !window.authSession.isSignedIn()) {
+        if (urlParams.get('reason') === 'password-changed') {
+            window.showToast('Đã đổi mật khẩu và đăng xuất mọi phiên. Vui lòng đăng nhập lại.');
+        }
         setTimeout(() => openAuthModal(true), 200);
     }
 
@@ -66,7 +180,7 @@ function renderLayout() {
                     <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="Menu Nihongo" aria-controls="app-sidebar" aria-expanded="false">
                         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>
                     </button>
-                    <a class="brand" href="${basePath}index.html"><span class="brand-mark" aria-hidden="true" lang="ja">日</span><span>Nihongo</span></a>
+                    <a class="brand" href="${basePath}index.html"><span class="brand-mark ds-kanji" aria-hidden="true" lang="ja">日</span><span>Nihongo</span></a>
                 </div>
 
                 <nav class="top-navigation" aria-label="Lối tắt học tập">
@@ -74,6 +188,7 @@ function renderLayout() {
                     <a href="${basePath}AIUI/aiChat.html" data-path="aiChat.html">AI Sensei</a>
                     <a href="${basePath}FlashCard/flashcard.html" data-path="flashcard.html">Thẻ ghi nhớ</a>
                     <a href="${basePath}RssNews/news.html" data-path="news.html">Luyện đọc</a>
+                    <a href="${basePath}JLPTUI/jlpt.html" data-path="jlpt.html">Ôn/thi JLPT</a>
                 </nav>
 
                 <div class="header-right">
@@ -92,7 +207,8 @@ function renderLayout() {
                             <hr style="border-top: 1px solid var(--border-color); width: 100%; height=1px;">
 
                             <a href="${basePath}ProfileUI/profile.html" class="dropdown-item" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-user"></i> Thông tin tài khoản</a>
-                            <button class="dropdown-item"><i class="fa-solid fa-gear"></i> Cài đặt</button>
+                            <a href="${basePath}SettingsUI/settings.html" class="dropdown-item" id="btn-open-settings" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-gear" aria-hidden="true"></i> Cài đặt</a>
+                            <button type="button" class="dropdown-item" id="btn-toggle-theme" aria-pressed="false"><i class="fa-regular fa-moon" aria-hidden="true"></i> Giao diện tối</button>
                             <button class="dropdown-item text-danger" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> Đăng xuất</button>
                         </div>
                     </div>
@@ -108,68 +224,82 @@ function renderLayout() {
             <div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
             <aside class="sidebar" id="app-sidebar" inert>
                 <nav class="sidebar-nav" aria-label="Điều hướng chính">
-                    <a href="${basePath}index.html" class="nav-item" data-path="index.html" style="text-decoration: none;">
+                    <a href="${basePath}index.html" class="nav-item" data-path="index.html">
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
                         <span class="nav-label">Tra cứu</span>
                     </a>
-                    <a href="${basePath}AIUI/aiChat.html" class="nav-item" data-path="aiChat.html" style="text-decoration: none;">
-                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-robot"></i></span>
+                    <a href="${basePath}AIUI/aiChat.html" class="nav-item" data-path="aiChat.html">
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-chalkboard-user"></i></span>
                         <span class="nav-label">AI Sensei</span>
                     </a>
-                    <a href="${basePath}TranslateUI/translate.html" class="nav-item" data-path="translate.html" style="text-decoration: none;">
+                    <a href="${basePath}TranslateUI/translate.html" class="nav-item" data-path="translate.html">
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-language"></i></span>
                         <span class="nav-label">AI Dịch thuật</span>
                     </a>
                     
-                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    <hr class="nav-divider">
                     
                     <div class="nav-group">
                         <button class="nav-item nav-parent" type="button" aria-controls="practice-navigation" aria-expanded="false">
-                            <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-book"></i></span>
+                            <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-book-open-reader"></i></span>
                             <span class="nav-label">Góc Ôn Luyện</span>
                             <i aria-hidden="true" class="fa-solid fa-chevron-down nav-chevron"></i>
                         </button>
                         
                         <div class="nav-submenu" id="practice-navigation" hidden>
-                            <a href="${basePath}FlashCard/flashcard.html" class="nav-item sub-item" data-path="flashcard.html" style="text-decoration: none;">
-                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-sticky-note"></i></span>
+                          <div class="nav-submenu-inner">
+                            <a href="${basePath}FlashCard/flashcard.html" class="nav-item sub-item" data-path="flashcard.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-clone"></i></span>
                                 <span class="nav-label">Thẻ Ghi Nhớ</span>
                             </a>
-                            <a href="${basePath}MatchGame/matchword.html" class="nav-item sub-item" data-path="matchword.html" style="text-decoration: none;">
-                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-puzzle-piece"></i></span>
+                            <a href="${basePath}FlashCard/explore.html" class="nav-item sub-item" data-path="explore.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-globe"></i></span>
+                                <span class="nav-label">Khám phá bộ thẻ</span>
+                            </a>
+                            <a href="${basePath}MatchGame/matchword.html" class="nav-item sub-item" data-path="matchword.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-table-cells-large"></i></span>
                                 <span class="nav-label">Ghép Thẻ</span>
                             </a>
-                            <a href="${basePath}RssNews/news.html" class="nav-item sub-item" data-path="news.html" style="text-decoration: none;">
+                            <a href="${basePath}RssNews/news.html" class="nav-item sub-item" data-path="news.html">
                                 <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-newspaper"></i></span>
                                 <span class="nav-label">Đọc báo</span>
                             </a>
+                            <a href="${basePath}JLPTUI/jlpt.html" class="nav-item sub-item" data-path="jlpt.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-clipboard-check"></i></span>
+                                <span class="nav-label">Ôn/thi JLPT</span>
+                            </a>
+                          </div>
                         </div>
                     </div>
                     
-                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    <hr class="nav-divider">
                     
-                    <div class="sidebar-folders-section" style="padding: 0 5px; font-size: 16px; font-weight: 500; color: var(--text-muted);">
-                        <div id="sidebar-folders-list" class="sidebar-folders-list" style="display: flex; flex-direction: column; gap: 5px; padding-left: 15px;">
+                    <div class="sidebar-folders-section">
+                        <div id="sidebar-folders-list" class="sidebar-folders-list">
                             <!-- Thư mục của tôi sẽ render động ở đây -->
                         </div>
-                        <button id="btn-sidebar-create-folder" class="nav-item sub-item" style="width: 100%; margin-top: 15px;">
-                            <span aria-hidden="true" class="nav-icon" style="margin-right: 8px;"><i class="fa-solid fa-folder-plus"></i></span>
-                            <span class="nav-label" style="font-size: 16px;">Thư mục mới</span>
+                        <button id="btn-sidebar-create-folder" class="nav-item sub-item" type="button">
+                            <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-folder-plus"></i></span>
+                            <span class="nav-label">Thư mục mới</span>
                         </button>
                     </div>
                     
-                    <a href="${basePath}AdminUI/admin.html" class="nav-item" id="nav-admin-link" data-path="admin.html" style="text-decoration: none; display: none;">
+                    <a href="${basePath}AdminUI/admin.html" class="nav-item" id="nav-admin-link" data-path="admin.html" style="display: none;">
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-user-shield"></i></span>
                         <span class="nav-label">Quản trị viên</span>
                     </a>
                     
-                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 5px 15px;">
+                    <hr class="nav-divider">
                     
-                    <a href="${basePath}ReportUI/report.html" class="nav-item" data-path="report.html" style="text-decoration: none;">
-                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-flag"></i></span>
+                    <a href="${basePath}SettingsUI/settings.html" class="nav-item" data-path="settings.html">
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-gear"></i></span>
+                        <span class="nav-label">Cài đặt</span>
+                    </a>
+                    <a href="${basePath}ReportUI/report.html" class="nav-item" data-path="report.html">
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-comment-dots"></i></span>
                         <span class="nav-label">Báo cáo</span>
                     </a>
-                    <a href="${basePath}AboutUI/about.html" class="nav-item" data-path="about.html" style="text-decoration: none;">
+                    <a href="${basePath}AboutUI/about.html" class="nav-item" data-path="about.html">
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-circle-info"></i></span>
                         <span class="nav-label">Giới thiệu</span>
                     </a>
@@ -183,12 +313,15 @@ function renderLayout() {
     const urlParams = new URLSearchParams(window.location.search);
     const hasFolderId = urlParams.get('folderId');
     const page = currentPath.split('/').pop() || 'index.html';
+    // Pages inside a section light up that section's link: an article under Luyện đọc, the review under Thẻ ghi nhớ.
+    const sectionPage = { 'article.html': 'news.html', 'review.html': 'flashcard.html', 'explore.html': 'flashcard.html' }[page];
     document.querySelectorAll('.sidebar-nav [data-path], .top-navigation [data-path]').forEach(item => {
         const dataPath = item.dataset.path;
+        const currentReadingSection = sectionPage === dataPath;
 
-        if (page === dataPath && !(hasFolderId && dataPath === 'flashcard.html')) {
+        if (currentReadingSection || (page === dataPath && !(hasFolderId && dataPath === 'flashcard.html'))) {
             item.classList.add('active');
-            item.setAttribute('aria-current', 'page');
+            item.setAttribute('aria-current', currentReadingSection ? 'location' : 'page');
             const parentGroup = item.closest('.nav-group');
             if (parentGroup) {
                 parentGroup.classList.add('active-group');
@@ -218,34 +351,58 @@ function setSidebarOpen(open, restoreFocus = false) {
     if (restoreFocus) toggle.focus();
 }
 
+// Bottom sheet below 64rem (CSS in nihongo.css shows the same content inline on desktop).
+// Opens from the toggle, closes on its close button, Escape, a tap outside or a switch to desktop.
+// Returns setOpen so the page can close it after a pick.
+window.initBottomSheet = function (sheet, toggle, inertTargets = []) {
+    if (!sheet || !toggle) return () => {};
+    const closeButton = sheet.querySelector('.ds-sheet-close');
+    function setOpen(open, returnFocus = false) {
+        if (sheet.classList.contains('is-open') === open) return;
+        sheet.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        for (const node of inertTargets) if (node) node.inert = open;
+        if (open) (sheet.querySelector('[aria-current="step"]') || sheet.querySelector('input, select, button:not(.ds-sheet-close)') || closeButton)?.focus();
+        else if (returnFocus) toggle.focus();
+    }
+    toggle.addEventListener('click', () => setOpen(!sheet.classList.contains('is-open')));
+    closeButton?.addEventListener('click', () => setOpen(false, true));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') setOpen(false, true); });
+    document.addEventListener('click', event => {
+        if (!sheet.contains(event.target) && !toggle.contains(event.target)) setOpen(false);
+    });
+    matchMedia('(min-width: 64rem)').addEventListener('change', event => { if (event.matches) setOpen(false); });
+    return setOpen;
+};
+
 function renderPopups() {
     if (!document.getElementById('toast-container')) {
-        document.body.insertAdjacentHTML('beforeend', `<div id="toast-container" class="toast-container"></div>`);
+        document.body.insertAdjacentHTML('beforeend', `<div id="toast-container" class="toast-container" role="status"></div>`);
     }
 
     if (!document.getElementById('confirm-modal')) {
         document.body.insertAdjacentHTML('beforeend', `
             <div id="confirm-modal" class="confirm-modal-overlay">
-                <div class="confirm-box">
-                    <div class="confirm-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+                    <div class="confirm-icon"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i></div>
                     <h3 id="confirm-title">Xác nhận</h3>
                     <p id="confirm-message">Bạn có chắc chắn không?</p>
                     <div class="confirm-buttons">
-                        <button id="confirm-cancel-btn" class="btn-cancel">Hủy bỏ</button>
-                        <button id="confirm-ok-btn" class="btn-ok">Đồng ý</button>
+                        <button type="button" id="confirm-cancel-btn" class="btn-cancel">Hủy bỏ</button>
+                        <button type="button" id="confirm-ok-btn" class="btn-ok">Đồng ý</button>
                     </div>
                 </div>
             </div>
             
             <div id="input-modal" class="confirm-modal-overlay">
                 <div class="confirm-box">
-                    <div class="confirm-icon" style="color: #6c5ce7;"><i class="fa-solid fa-file-signature"></i></div>
+                    <div class="confirm-icon" style="color: var(--ds-ink);"><i class="fa-solid fa-file-signature"></i></div>
                     <h3 id="input-modal-title">Nhập thông tin</h3>
                     <p id="input-modal-message">Vui lòng nhập:</p>
                     <input type="text" id="custom-prompt-input" class="auth-input" style="width: 100%; margin-bottom: 20px; text-align: center;" autocomplete="off">
                     <div class="confirm-buttons">
                         <button id="input-cancel-btn" class="btn-cancel">Hủy</button>
-                        <button id="input-ok-btn" class="btn-ok" style="background: #6c5ce7;">Hoàn tất</button>
+                        <button id="input-ok-btn" class="btn-ok" style="background: var(--ds-ink); color: var(--ds-surface);">Hoàn tất</button>
                     </div>
                 </div>
             </div>
@@ -282,7 +439,7 @@ function renderPopups() {
                     
                     <div style="text-align: center; margin: 20px 0; position: relative;">
                         <hr style="border: 0; border-top: 1px solid var(--border-color); position: absolute; width: 100%; top: 50%; z-index: 1;">
-                        <span style="color: var(--text-muted); font-size: 14px; background: white; padding: 0 10px; position: relative; z-index: 2;">HOẶC</span>
+                        <span style="color: var(--text-muted); font-size: 14px; background: var(--ds-surface); padding: 0 10px; position: relative; z-index: 2;">HOẶC</span>
                     </div>
                     
                     <div id="google-btn-container" style="display: flex; justify-content: center; width: 100%;"></div>
@@ -352,18 +509,26 @@ document.addEventListener('click', (e) => {
         setAccountMenuOpen(false);
     }
 
+    // Chuyển nhanh sáng/tối; menu giữ mở để thấy ngay kết quả.
+    if (e.target.closest('#btn-toggle-theme')) {
+        window.nihongoTheme?.set(window.nihongoTheme.isDark() ? 'light' : 'dark');
+    }
+
     // 3. ĐĂNG XUẤT (ĐÃ SỬA LẠI ĐỂ GỌI API LOGOUT BẰNG FETCH_WITH_AUTH)
     if (e.target.closest('#btn-logout')) {
         const btnLogout = e.target.closest('#btn-logout');
         btnLogout.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
-
-        // Gọi lên server để xóa Refresh Token
-        window.fetchWithAuth('/api/auth/logout', { method: 'POST' })
-            .catch(err => console.error("Lỗi logout server", err))
-            .finally(() => {
-                localStorage.clear(); // Xóa sạch sẽ toàn bộ token và thông tin user
-                window.location.href = getBasePath() + 'index.html'; // Đẩy về trang chủ an toàn
-            });
+        btnLogout.disabled = true;
+        withSessionCookie(async () => {
+            const res = await cookieRequest('/api/auth/logout', undefined, sessionId, accessToken);
+            if (!res.ok) throw new Error('Logout failed');
+            forgetSession({ notifyTabs: true });
+            window.location.href = getBasePath() + 'index.html'; // Đẩy về trang chủ an toàn
+        }).catch(() => {
+            btnLogout.disabled = false;
+            btnLogout.textContent = 'Đăng xuất';
+            window.showToast('Chưa thể đăng xuất. Vui lòng thử lại.', 'error');
+        });
     }
 
     // --- CÁC NÚT CỦA FORM AUTH ---
@@ -510,7 +675,7 @@ async function handleGetOTP(btn) {
         if (res.ok) {
             otpMessage.style.display = 'block';
             otpMessage.innerText = data.message;
-            otpMessage.style.color = '#2ed573';
+            otpMessage.style.color = 'var(--ds-moss)';
             let countdown = 60;
             const timer = setInterval(() => {
                 btn.innerText = `Chờ ${countdown}s`;
@@ -561,27 +726,21 @@ async function handleSubmitAuth(btn) {
     const bodyData = isLoginMode ? { username, password } : { username, password, email, otp };
 
     try {
-        const response = await fetch(`${endpoint}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(bodyData)
-        });
-        const data = await response.json();
+        const { ok, data } = isLoginMode
+            ? await signIn(endpoint, bodyData)
+            : await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bodyData)
+            }).then(async (response) => ({ ok: response.ok, data: await response.json() }));
 
-        if (response.ok) {
+        if (ok) {
             if (isLoginMode) {
-                localStorage.setItem('token', data.accessToken);
-                localStorage.setItem('refreshToken', data.refreshToken);
-                localStorage.setItem('username', data.username);
-                if (data.avatar) localStorage.setItem('avatar', data.avatar);
-                checkLoginStatus();
-                document.dispatchEvent(new Event('nihongo:auth-changed'));
                 closeAuthModal();
                 if (typeof loadSearchHistory === 'function') loadSearchHistory();
-                window.fetchUserProfile();
             } else {
                 authMessage.innerText = 'Đăng ký thành công! Vui lòng đăng nhập.';
-                authMessage.style.color = '#2ed573';
+                authMessage.style.color = 'var(--ds-moss)';
                 setTimeout(() => document.getElementById('auth-switch-link').click(), 1500);
             }
         } else {
@@ -600,8 +759,8 @@ async function handleSubmitAuth(btn) {
 // 5. CÁC HÀM GLOBAL (TOAST, CONFIRM, CHECK LOGIN)
 // ==========================================
 window.checkLoginStatus = function () {
-    const token = localStorage.getItem('token');
-    const username = localStorage.getItem('username');
+    const signedIn = window.authSession.isSignedIn();
+    const username = sessionProfile?.username;
     const authButtons = document.getElementById('header-auth-buttons');
     const userMenu = document.getElementById('header-user-menu');
     const dropdownUsername = document.getElementById('dropdown-username');
@@ -609,23 +768,29 @@ window.checkLoginStatus = function () {
     const dropdownRole = document.getElementById('user-dropdown-role');
     const adminLink = document.getElementById('nav-admin-link');
 
-    if (token && username && authButtons && userMenu) {
+    if (signedIn && authButtons && userMenu) {
         authButtons.style.display = 'none';
         userMenu.style.display = 'block';
         if (dropdownUsername) dropdownUsername.innerText = username;
 
-        const avatarUrl = localStorage.getItem('avatar');
-        if (avatarUrl && avatarUrl !== 'undefined' && avatarUrl !== 'null') {
-            avatarBtn.innerHTML = `<img src="${avatarUrl}" alt="Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
+        const avatarUrl = safeMediaUrl(sessionProfile.avatar);
+        if (avatarUrl) {
+            const image = document.createElement('img');
+            image.src = avatarUrl;
+            image.alt = '';
+            image.className = 'user-avatar-image';
+            image.width = 36;
+            image.height = 36;
+            avatarBtn.replaceChildren(image);
         } else {
-            avatarBtn.innerText = username.charAt(0).toUpperCase();
+            avatarBtn.textContent = username?.charAt(0).toUpperCase() || '?';
         }
 
-        const userRole = localStorage.getItem('role') || 'user';
+        const userRole = sessionProfile.role || 'user';
         if (userRole === 'admin') {
             if (dropdownRole) {
                 dropdownRole.innerText = 'Quản trị viên';
-                dropdownRole.style.color = '#ff4757';
+                dropdownRole.style.color = 'var(--ds-shu-deep)';
                 dropdownRole.style.fontWeight = 'bold';
             }
             if (adminLink) adminLink.style.display = 'flex';
@@ -641,7 +806,7 @@ window.checkLoginStatus = function () {
         if (adminLink) adminLink.style.display = 'none';
     }
 
-    if (token) {
+    if (signedIn) {
         window.loadSidebarFolders();
     } else {
         const folderListContainer = document.getElementById('sidebar-folders-list');
@@ -649,52 +814,88 @@ window.checkLoginStatus = function () {
     }
 };
 
-window.fetchUserProfile = async function () {
-    const token = localStorage.getItem('token');
-    if (!token) return;
+function safeMediaUrl(value) {
+    if (typeof value !== 'string' || !value) return '';
     try {
-        const res = await window.fetchWithAuth('/api/auth/me');
-        if (res.ok) {
-            const data = await res.json();
-            localStorage.setItem('role', data.role);
-            if (data.avatar) localStorage.setItem('avatar', data.avatar);
-            window.checkLoginStatus();
-        }
-    } catch (err) {
-        console.error("❌ Lỗi lấy thông tin vai trò cá nhân:", err);
+        const url = new URL(value, window.location.origin);
+        return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+    } catch {
+        return '';
     }
+}
+window.safeMediaUrl = safeMediaUrl;
+
+window.escapeHtml = function (value) {
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+};
+
+window.textFromHtml = function (html) {
+    const template = document.createElement('template');
+    template.innerHTML = String(html ?? '');
+    return template.content.textContent.trim();
+};
+
+window.safeFlashcardHtml = function (html) {
+    if (!window.DOMPurify) return window.escapeHtml(html);
+    return window.DOMPurify.sanitize(String(html ?? ''), {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['form', 'input', 'textarea', 'button', 'select', 'iframe']
+    });
 };
 
 window.showToast = function (message, type = 'success') {
     const container = document.getElementById('toast-container');
     if (!container) return;
     const toast = document.createElement('div');
-    toast.className = `toast ${type}`;
-    let icon = type === 'error' ? 'fa-circle-xmark' : (type === 'warning' ? 'fa-triangle-exclamation' : 'fa-check-circle');
-    toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+    const kind = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    toast.className = 'toast ' + kind;
+    const icon = document.createElement('i');
+    icon.className = 'fa-solid ' + ({ error: 'fa-circle-xmark', warning: 'fa-triangle-exclamation' }[kind] || 'fa-circle-check');
+    icon.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('span');
+    text.textContent = message;
+    toast.append(icon, text);
     container.appendChild(toast);
     setTimeout(() => toast.remove(), 3000);
 };
 
-window.showConfirm = function (title, message) {
+// options: { okLabel, cancelLabel } name the buttons after the action ("Xóa câu" rather than "Đồng ý").
+// Focus starts on Hủy, stays inside the box (Tab), Esc cancels, and goes back where it was when the box closes.
+window.showConfirm = function (title, message, options = {}) {
     return new Promise((resolve) => {
         const modal = document.getElementById('confirm-modal');
         if (!modal) return resolve(false);
+        const ok = document.getElementById('confirm-ok-btn');
+        const cancel = document.getElementById('confirm-cancel-btn');
+        const returnFocus = document.activeElement;
         document.getElementById('confirm-title').innerText = title || "Xác nhận";
         document.getElementById('confirm-message').innerText = message || "Bạn có chắc chắn không?";
+        ok.textContent = options.okLabel || 'Đồng ý';
+        cancel.textContent = options.cancelLabel || 'Hủy bỏ';
         modal.style.display = 'flex';
+        cancel.focus();
+
+        const onKey = (event) => {
+            if (event.key === 'Escape') { event.preventDefault(); cleanup(false); }
+            if (event.key === 'Tab') { event.preventDefault(); (document.activeElement === ok ? cancel : ok).focus(); }
+        };
+        document.addEventListener('keydown', onKey, true);
 
         const cleanup = (value) => {
             modal.style.display = 'none';
             modal.onclick = null;
             modal.ontouchend = null;
-            document.getElementById('confirm-ok-btn').onclick = null;
-            document.getElementById('confirm-cancel-btn').onclick = null;
+            ok.onclick = null;
+            cancel.onclick = null;
+            document.removeEventListener('keydown', onKey, true);
+            if (returnFocus?.isConnected) returnFocus.focus();
             resolve(value);
         };
 
-        document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
-        document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+        ok.onclick = () => cleanup(true);
+        cancel.onclick = () => cleanup(false);
 
         modal.onclick = (e) => {
             if (e.target === modal) cleanup(false);
@@ -751,6 +952,8 @@ window.showPrompt = function (title, message, defaultValue = "") {
 window.addEventListener('load', () => { setTimeout(renderGoogleButton, 500); });
 
 async function renderGoogleButton() {
+    const container = document.getElementById('google-btn-container');
+    if (!container || !window.google?.accounts?.id || window.authSession.isSignedIn()) return;
     try {
         const configRes = await fetch('/api/config');
         const configData = await configRes.json();
@@ -760,7 +963,6 @@ async function renderGoogleButton() {
                 client_id: configData.googleClientId,
                 callback: handleGoogleLogin
             });
-            const container = document.getElementById("google-btn-container");
             if (container) {
                 google.accounts.id.renderButton(container, { theme: "outline", size: "large", type: "standard", shape: "rectangular", text: "signin_with", logo_alignment: "left" });
             }
@@ -770,115 +972,148 @@ async function renderGoogleButton() {
 
 async function handleGoogleLogin(response) {
     try {
-        const res = await fetch('/api/auth/google', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ credential: response.credential })
-        });
-        const data = await res.json();
-
-        if (res.ok) {
-            localStorage.setItem('token', data.accessToken);
-            localStorage.setItem('refreshToken', data.refreshToken);
-            localStorage.setItem('username', data.username);
-            if (data.avatar) localStorage.setItem('avatar', data.avatar);
-            window.location.reload();
-        } else {
-            showToast('Đăng nhập Google thất bại: ' + data.error, 'error');
-        }
-    } catch (error) { showToast('Lỗi kết nối tới máy chủ', 'error'); }
+        const { ok, data } = await signIn('/api/auth/google', { credential: response.credential });
+        if (ok) window.location.reload();
+        else showToast('Đăng nhập Google thất bại: ' + data.error, 'error');
+    } catch {
+        showToast('Lỗi kết nối tới máy chủ', 'error');
+    }
 }
 
-// =========================================================
-// HÀM FETCH THÔNG MINH (CÓ KHÓA HÀNG ĐỢI CHỐNG VĂNG TÀI KHOẢN)
-// =========================================================
-let isRefreshing = false; // Cờ theo dõi xem có đang lấy token mới không
-let refreshSubscribers = []; // Hàng đợi chứa các API bị kẹt cần chờ token mới
+let googleSdkRequest;
+function loadGoogleSdk() {
+    if (window.google?.accounts?.id) return Promise.resolve();
+    if (!googleSdkRequest) {
+        googleSdkRequest = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.addEventListener('load', resolve, { once: true });
+            script.addEventListener('error', () => {
+                script.remove();
+                googleSdkRequest = null;
+                reject(new Error('Chưa tải được xác thực Google. Vui lòng thử lại.'));
+            }, { once: true });
+            document.head.append(script);
+        });
+    }
+    return googleSdkRequest;
+}
 
-// Hàm lưu các request đang chờ refresh token
-const subscribeTokenRefresh = (cb) => {
-    refreshSubscribers.push(cb);
-};
+async function renderGoogleDeletionButton(container, onCredential, targetUserId) {
+    const response = await fetchWithAuth('/api/auth/account/delete-challenge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(targetUserId ? { targetUserId } : {})
+    });
+    if (!response.ok) throw new Error('Chưa thể chuẩn bị xác thực Google.');
+    const { nonce, googleClientId } = await response.json();
+    await loadGoogleSdk();
+    if (!container.isConnected) return;
+    const google = window.google.accounts.id;
+    google.initialize({
+        client_id: googleClientId,
+        nonce,
+        auto_select: false,
+        callback: ({ credential }) => {
+            if (container.isConnected && credential) onCredential(credential);
+        }
+    });
+    container.replaceChildren();
+    google.renderButton(container, { theme: 'outline', size: 'large', type: 'standard', text: 'signin_with' });
+}
 
-// Hàm chạy lại toàn bộ các request đang chờ sau khi có token mới
-const onRefreshed = (token) => {
-    refreshSubscribers.forEach((cb) => cb(token));
-    refreshSubscribers = [];
+window.requestAccountDeletion = function (message, targetUserId) {
+    if (document.querySelector('.account-deletion-dialog')) return Promise.resolve(null);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'account-deletion-dialog';
+    dialog.setAttribute('aria-labelledby', 'account-deletion-title');
+    dialog.setAttribute('aria-describedby', 'account-deletion-message');
+    dialog.innerHTML = `
+        <form>
+            <h2 id="account-deletion-title">Xác thực để xóa tài khoản</h2>
+            <p id="account-deletion-message"></p>
+            <label class="account-deletion-password" hidden>
+                Mật khẩu hiện tại
+                <input type="password" autocomplete="current-password" maxlength="100">
+            </label>
+            <div class="account-deletion-google" hidden></div>
+            <p class="account-deletion-status" role="status"></p>
+            <div class="account-deletion-actions">
+                <button type="button" class="btn-outline" data-cancel autofocus>Hủy</button>
+                <button type="submit" class="btn-fill" disabled>Xóa tài khoản</button>
+            </div>
+        </form>`;
+    dialog.querySelector('#account-deletion-message').textContent = message;
+    const passwordInput = dialog.querySelector('input');
+    const confirm = dialog.querySelector('[type=submit]');
+    const googleContainer = dialog.querySelector('.account-deletion-google');
+    const status = dialog.querySelector('.account-deletion-status');
+    let proof = null;
+    let googleCredential;
+
+    document.body.append(dialog);
+    dialog.showModal();
+    if (window.authSession.getProfile()?.google_id) {
+        googleContainer.hidden = false;
+        status.textContent = 'Đang tải xác thực Google…';
+        renderGoogleDeletionButton(googleContainer, (credential) => {
+            googleCredential = credential;
+            status.textContent = 'Đã nhận xác thực Google. Bấm Xóa tài khoản để tiếp tục.';
+            confirm.disabled = false;
+        }, targetUserId).then(() => {
+            if (!googleCredential) status.textContent = 'Xác thực lại bằng tài khoản Google đã liên kết.';
+        }).catch((error) => { status.textContent = error.message; });
+    } else {
+        passwordInput.closest('label').hidden = false;
+        passwordInput.required = true;
+        passwordInput.addEventListener('input', () => { confirm.disabled = !passwordInput.value; });
+    }
+
+    return new Promise((resolve) => {
+        dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close());
+        dialog.querySelector('form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            if (confirm.disabled) return;
+            proof = googleCredential ? { googleCredential } : { password: passwordInput.value };
+            dialog.close();
+        });
+        dialog.addEventListener('close', () => {
+            dialog.remove();
+            resolve(proof);
+        }, { once: true });
+    });
 };
 
 async function fetchWithAuth(url, options = {}) {
-    let token = localStorage.getItem('token');
+    const target = new URL(url, window.location.href);
+    if (target.origin !== window.location.origin) throw new TypeError('Yêu cầu xác thực phải cùng origin.');
+    await window.authSession.ready;
+    const revision = authRevision;
+    if (accessToken && accessExpiresAt <= Date.now()) await refreshSession();
+    if (revision !== authRevision) return Response.json({ error: 'SessionRevoked' }, { status: 401 });
 
-    if (!options.headers) options.headers = {};
-    if (token) options.headers['Authorization'] = `Bearer ${token}`;
+    const headers = new Headers(options.headers);
+    const send = (token) => {
+        if (token) headers.set('Authorization', `Bearer ${token}`);
+        else headers.delete('Authorization');
+        return fetch(target, { ...options, headers });
+    };
 
-    let response = await fetch(url, options);
+    const sentToken = accessToken;
+    let response = await send(sentToken);
+    if (revision !== authRevision) return Response.json({ error: 'SessionRevoked' }, { status: 401 });
+    if (!sentToken || response.status !== 401) return response;
 
-    if (response.status === 401) {
-        // Clone response để đọc lỗi an toàn
-        const errorData = await response.clone().json().catch(() => ({}));
-
-        if (errorData.error === "TokenExpired") {
-
-            // BƯỚC 1: Nếu đang có 1 request khác đi đổi token rồi, thì request này phải vào hàng đợi xếp hàng
-            if (isRefreshing) {
-                return new Promise((resolve) => {
-                    subscribeTokenRefresh((newToken) => {
-                        options.headers['Authorization'] = `Bearer ${newToken}`;
-                        resolve(fetch(url, options)); // Chạy lại API gốc khi có token mới
-                    });
-                });
-            }
-
-            // BƯỚC 2: Nếu chưa có ai đổi, khóa cửa lại (bật cờ) và đi đổi Token
-            isRefreshing = true;
-            const refreshToken = localStorage.getItem('refreshToken');
-
-            if (refreshToken) {
-                try {
-                    const refreshRes = await fetch('/api/auth/refresh-token', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ refreshToken })
-                    });
-
-                    if (refreshRes.ok) {
-                        const newData = await refreshRes.json();
-
-                        // Cập nhật Token mới vào kho lưu trữ
-                        localStorage.setItem('token', newData.accessToken);
-                        localStorage.setItem('refreshToken', newData.refreshToken);
-
-                        // Mở khóa và gọi lại TẤT CẢ các API đang xếp hàng
-                        isRefreshing = false;
-                        onRefreshed(newData.accessToken);
-
-                        // Chạy lại API gốc của chính hàm này
-                        options.headers['Authorization'] = `Bearer ${newData.accessToken}`;
-                        return await fetch(url, options);
-                    }
-                } catch (err) {
-                    console.error("Lỗi khi refresh token:", err);
-                }
-            }
-
-            // BƯỚC 3: Nếu Refresh Token thất bại (Do hết hạn 7 ngày hoặc bị revoke thật)
-            isRefreshing = false;
-            localStorage.clear();
-            window.showToast("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!", "warning");
-
-            // XÓA ĐOẠN CŨ: setTimeout(() => window.location.reload(), 1500);
-
-            // THAY BẰNG ĐOẠN NÀY:
-            setTimeout(() => {
-                // Đẩy user về đúng trang hiện tại nhưng XÓA tham số ?deckId=... 
-                // và THÊM tham số ?action=login để tự động bật popup Đăng nhập
-                window.location.href = window.location.pathname + '?action=login';
-            }, 1500);
-            return response;
+    let error = await response.clone().json().catch(() => ({}));
+    if (error.error === 'TokenExpired') {
+        const renewed = sentToken !== accessToken || await refreshSession();
+        if (renewed && revision === authRevision && accessToken) {
+            response = await send(accessToken);
+            if (response.status === 401) error = await response.clone().json().catch(() => ({}));
         }
     }
-
+    if (response.status === 401 && error.error === 'SessionRevoked' && revision === authRevision) forgetSession();
     return response;
 }
 
@@ -894,16 +1129,17 @@ window.showAuthRedirectModal = function (message) {
     const modalHTML = `
         <div id="auth-redirect-modal" class="confirm-modal-overlay" style="display: flex; z-index: 9999;">
             <div class="confirm-box" style="animation: scaleUp 0.3s ease;">
-                <div class="confirm-icon" style="color: #ff4757;"><i class="fa-solid fa-circle-exclamation"></i></div>
+                <div class="confirm-icon" style="color: var(--ds-shu);"><i class="fa-solid fa-circle-exclamation"></i></div>
                 <h3>Yêu cầu đăng nhập</h3>
-                <p>${message}</p>
+                <p id="auth-redirect-message"></p>
                 <div class="confirm-buttons" style="justify-content: center;">
-                    <button id="auth-redirect-close-btn" class="btn-ok" style="background: #6c5ce7; border: none; padding: 10px 20px; color: white; border-radius: 8px; font-weight: bold; cursor: pointer;">Đăng nhập ngay</button>
+                    <button id="auth-redirect-close-btn" class="btn-ok" style="background: var(--ds-ink); border: none; padding: 10px 20px; color: var(--ds-surface); border-radius: 8px; font-weight: bold; cursor: var(--ds-cursor-pointer, pointer);">Đăng nhập ngay</button>
                 </div>
             </div>
         </div>
     `;
     document.body.insertAdjacentHTML('beforeend', modalHTML);
+    document.getElementById('auth-redirect-message').textContent = message;
 
     let redirected = false;
     const redirectToLogin = () => {
@@ -925,27 +1161,66 @@ window.showAuthRedirectModal = function (message) {
 // =========================================================
 // 7. HỆ THỐNG PHÁT ÂM TỰ ĐỘNG (WEB SPEECH API CORE ENGINE)
 // =========================================================
+// Tiếng Nhật ưu tiên giọng Azure của máy chủ (/api/tts). Khi máy chủ từ chối (hết hạn mức tháng,
+// chưa cấu hình, lỗi mạng) trang dùng Web Speech và chỉ thử lại Azure sau một phút.
+let serverSpeech = null;
+let serverSpeechRetryAt = 0;
+
+// Tốc độ đọc do người học chọn ở trang Cài đặt (SettingsUI), lưu trên trình duyệt này.
+const SPEECH_RATE_KEY = 'nihongo.speechRate';
+const SPEECH_RATES = [
+    { value: '0.7', label: 'Chậm · 0,7×' },
+    { value: '0.9', label: 'Vừa · 0,9× (mặc định)' },
+    { value: '1', label: 'Tự nhiên · 1×' }
+];
+function speechRate() {
+    try {
+        const saved = localStorage.getItem(SPEECH_RATE_KEY);
+        if (SPEECH_RATES.some(rate => rate.value === saved)) return Number(saved);
+    } catch { /* storage blocked: use the default */ }
+    return 0.9;
+}
+
 window.speakText = function (text, langCode, lifecycle = {}) {
+    window.stopSpeaking();
+    if (!text || !text.trim()) return null;
+
+    // Loại bỏ các thẻ HTML
+    const cleanText = window.textFromHtml(text).trim();
+    const japanese = langCode === 'ja' || langCode === 'ja-JP';
+    if (japanese && cleanText && [...cleanText].length <= 500 && Date.now() >= serverSpeechRetryAt) {
+        const audio = new Audio('/api/tts?text=' + encodeURIComponent(cleanText));
+        serverSpeech = audio;
+        audio.playbackRate = lifecycle.rate ?? speechRate();
+        audio.addEventListener('playing', () => lifecycle.onstart?.(), { once: true });
+        audio.addEventListener('ended', () => {
+            if (serverSpeech === audio) serverSpeech = null;
+            lifecycle.onend?.();
+        });
+        audio.addEventListener('error', () => {
+            if (serverSpeech !== audio) return;
+            serverSpeech = null;
+            serverSpeechRetryAt = Date.now() + 60000;
+            if (!speakWithBrowser(cleanText, 'ja-JP', lifecycle)) lifecycle.onerror?.();
+        });
+        audio.play().catch(error => {
+            if (error.name !== 'NotAllowedError' || serverSpeech !== audio) return;
+            serverSpeech = null;
+            lifecycle.onerror?.();
+        });
+        return audio;
+    }
+    return speakWithBrowser(cleanText, langCode, lifecycle);
+};
+
+function speakWithBrowser(cleanText, langCode, lifecycle) {
     if (!window.speechSynthesis) {
         console.warn("Speech Synthesis không được hỗ trợ trên trình duyệt này.");
         return null;
     }
 
-    // Ngắt toàn bộ âm thanh đang phát trước đó
-    window.speechSynthesis.cancel();
-
-    if (!text || !text.trim()) return null;
-
-    // Loại bỏ các thẻ HTML
-    const tempDiv = document.createElement("div");
-    tempDiv.innerHTML = text;
-    const cleanText = tempDiv.textContent || tempDiv.innerText || "";
-
     const utterance = new SpeechSynthesisUtterance(cleanText);
-
-    // 🛠️ FIX 1: GIẢM TỐC ĐỘ ĐỌC (Rate)
-    // Mặc định là 1. Đặt 0.85 để âm thanh phát ra rõ ràng, tròn vành rõ chữ hơn
-    utterance.rate = 0.6;
+    utterance.rate = lifecycle.rate ?? speechRate();
 
     // Thiết lập thuộc tính ngôn ngữ
     let lang = 'ja-JP';
@@ -967,10 +1242,9 @@ window.speakText = function (text, langCode, lifecycle = {}) {
     const langVoices = voices.filter(v => v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase());
 
     if (langVoices.length > 0) {
-        selectedVoice = langVoices.find(v => {
-            const name = v.name.toLowerCase();
-            return name.includes('google') || name.includes('natural') || name.includes('haruka') || name.includes('ichiro') || name.includes('an') || name.includes('standard');
-        }) || langVoices[0];
+        // Giọng neural (Microsoft "Online (Natural)") tự nhiên hơn giọng Google cài sẵn trong Chrome.
+        selectedVoice = ['natural', 'online', 'google'].map(word => langVoices.find(v => v.name.toLowerCase().includes(word)))
+            .find(Boolean) || langVoices[0];
         utterance.voice = selectedVoice;
     } else {
         // Fallback: Tìm giọng có mã ngôn ngữ tương tự
@@ -981,15 +1255,19 @@ window.speakText = function (text, langCode, lifecycle = {}) {
             console.warn(`Không tìm thấy gói giọng nói nào cho ngôn ngữ: ${lang}. Trình duyệt sẽ dùng giọng mặc định (có thể đọc sai).`);
         }
     }
-    console.log(lang);
     if (typeof lifecycle.onstart === 'function') utterance.onstart = lifecycle.onstart;
     if (typeof lifecycle.onend === 'function') utterance.onend = lifecycle.onend;
     if (typeof lifecycle.onerror === 'function') utterance.onerror = lifecycle.onerror;
     window.speechSynthesis.speak(utterance);
     return utterance;
-};
+}
 
 window.stopSpeaking = function () {
+    if (serverSpeech) {
+        const audio = serverSpeech;
+        serverSpeech = null;
+        audio.pause();
+    }
     if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
     }
@@ -1014,7 +1292,8 @@ window.isLangSupported = function (langCode) {
 window.checkTtsLanguagesSupport = function () {
     if (!window.speechSynthesis) return;
 
-    const jaSupported = window.isLangSupported('ja-JP');
+    // Máy chủ phát được tiếng Nhật kể cả khi trình duyệt không có giọng tiếng Nhật.
+    const jaSupported = true;
     const viSupported = window.isLangSupported('vi-VN');
 
     window.ttsSupportedLanguages.ja = jaSupported;
@@ -1054,20 +1333,21 @@ if (window.speechSynthesis) {
 // HỆ THỐNG QUẢN LÝ THƯ MỤC SIDEBAR (FOLDERS CORE LOGIC)
 // =========================================================
 window.loadSidebarFolders = async function () {
-    const token = localStorage.getItem('token');
     const folderListContainer = document.getElementById('sidebar-folders-list');
     if (!folderListContainer) return;
 
-    if (!token) {
+    if (!window.authSession.isSignedIn()) {
         folderListContainer.innerHTML = '';
         return;
     }
 
     try {
+        const revision = window.authSession.revision();
         const basePath = getBasePath();
         const response = await window.fetchWithAuth('/api/folders');
         if (response.ok) {
             const data = await response.json();
+            if (revision !== window.authSession.revision()) return;
             const urlParams = new URLSearchParams(window.location.search);
             const currentFolderId = urlParams.get('folderId');
 
@@ -1078,9 +1358,9 @@ window.loadSidebarFolders = async function () {
                     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
                 })[char]);
                 return `
-                    <a href="${basePath}FlashCard/flashcard.html?folderId=${folder.id}" class="nav-item sub-item ${activeClass}" style="text-decoration: none; padding: 10px 15px; border-radius: 8px; display: flex; align-items: center; justify-content: flex-start;">
-                        <span aria-hidden="true" class="nav-icon" style="margin-right: 8px; font-size: 14px;"><i class="fa-solid fa-folder"></i></span>
-                        <span class="nav-label" style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeName}</span>
+                    <a href="${basePath}FlashCard/flashcard.html?folderId=${folder.id}" class="nav-item sub-item ${activeClass}"${isActive ? ' aria-current="page"' : ''} title="${safeName}">
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid ${isActive ? 'fa-folder-open' : 'fa-folder'}"></i></span>
+                        <span class="nav-label nav-label--truncate">${safeName}</span>
                     </a>
                 `;
             }).join('');
@@ -1114,3 +1394,14 @@ async function handleCreateFolderFromSidebar() {
     }
 }
 
+
+// Nút "Giao diện tối" trong menu tài khoản luôn khớp giao diện đang hiển thị.
+function syncThemeToggle() {
+    const button = document.getElementById('btn-toggle-theme');
+    if (!button || !window.nihongoTheme) return;
+    const dark = window.nihongoTheme.isDark();
+    button.setAttribute('aria-pressed', String(dark));
+    button.querySelector('i').className = dark ? 'fa-solid fa-moon' : 'fa-regular fa-moon';
+}
+window.addEventListener('nihongo-theme', syncThemeToggle);
+document.addEventListener('DOMContentLoaded', syncThemeToggle);

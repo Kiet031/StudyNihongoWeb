@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <title>Ôn tập hôm nay · Nihongo</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="review.css">
+</head>
+<body class="page-flashcard">
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="review-page">
+                    <header class="review-header">
+                        <a class="review-link" href="flashcard.html">
+                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> <span class="review-link-text">Bộ thẻ</span>
+                        </a>
+                        <details class="review-help">
+                            <summary aria-label="Ôn tập ngắt quãng hoạt động thế nào?"><i class="fa-solid fa-question" aria-hidden="true"></i></summary>
+                            <div class="review-help-body">
+                                <p><strong>Ôn tập ngắt quãng</strong>: mỗi thẻ bạn đã học được hẹn ngày ôn lại. Chấm <strong>Nhớ</strong> hoặc <strong>Dễ</strong> thì lần sau cách xa hơn; chấm <strong>Quên</strong> thì thẻ được kẹp lại, quay về cuối buổi và bắt đầu lại từ một ngày.</p>
+                                <p>Thẻ mới vào lịch ôn từ lần đầu bạn quẹt nó trong bộ thẻ. Phím tắt: <kbd>Space</kbd> viết hoặc xoá đáp án, <kbd>1</kbd>–<kbd>4</kbd> chấm, <kbd>←</kbd> <kbd>→</kbd> lật lại các thẻ vừa ôn (trên máy tính: bấm vào trang bên trái để lật lại).</p>
+                                <p>Lật lại một thẻ đã chấm trong hôm nay, bạn có thể <strong>chấm lại</strong>: chọn mức khác, lịch ôn được tính lại như thể bạn đã chấm mức đó ngay từ đầu.</p>
+                            </div>
+                        </details>
+                        <h1>Ôn tập hôm nay</h1>
+                        <p class="review-status" id="review-status" role="status">Đang tải thẻ cần ôn…</p>
+                        <p class="review-sr" id="review-live" aria-live="polite"></p>
+                    </header>
+
+                    <!-- The session is a book: each card due is a page. The word is on the left page; the answer is written
+                         on the right page, which has the grading box (評価欄) printed at its foot. On a phone it is one page. -->
+                    <section class="review-card" id="review-card" aria-labelledby="review-set" hidden>
+                        <div class="review-book" id="review-deck">
+                            <!-- one index tab per graded card, in its grade's colour; a son slip per Quên waiting to come back -->
+                            <ol class="review-tabs" id="review-cells" aria-hidden="true" hidden></ol>
+                            <span class="review-slips" id="review-notes" aria-hidden="true"></span>
+                            <div class="review-spread">
+                                <div class="review-leaf review-leaf-front">
+                                    <div class="review-leaf-head">
+                                        <p class="review-set" id="review-set"></p>
+                                    </div>
+                                    <div class="review-front-body">
+                                        <div class="review-face" id="review-front"></div>
+                                        <p class="review-hint">Nhớ nghĩa và cách đọc rồi chạm vào trang</p>
+                                    </div>
+                                    <p class="review-folio" id="review-count" aria-hidden="true"><b>1</b> / <span>1</span></p>
+                                </div>
+                                <div class="review-leaf review-leaf-back">
+                                    <div class="review-leaf-head">
+                                        <p class="review-set review-set-copy" aria-hidden="true"></p>
+                                        <button class="review-button review-speak" type="button" id="review-speak" hidden>
+                                            <i class="fa-solid fa-volume-high" aria-hidden="true"></i> Nghe
+                                        </button>
+                                    </div>
+                                    <!-- the answer, written like a dictionary entry; the whole area turns the answer on and off -->
+                                    <div class="review-sheet" id="review-sheet" role="button" tabindex="0" aria-label="Viết đáp án">
+                                        <div class="review-answer" id="review-answer">
+                                            <p class="review-entry"><span class="review-term" id="review-term" aria-hidden="true"></span><span class="review-reading" id="review-reading" lang="ja" hidden></span></p>
+                                            <div class="review-face review-back" id="review-back"></div>
+                                        </div>
+                                        <p class="review-wait"><strong>Đáp án sẽ được viết vào trang này</strong><span>Chạm vào trang hoặc nhấn <kbd>Space</kbd></span></p>
+                                    </div>
+                                    <div class="review-grades" id="review-grades" role="group" aria-labelledby="review-grades-title">
+                                        <p class="review-grades-cap"><span lang="ja" aria-hidden="true">評価</span><span id="review-grades-title">Bạn nhớ thẻ này thế nào?</span></p>
+                                        <div class="review-grades-row">
+                                            <button class="review-grade" type="button" data-grade="again" disabled><span class="review-ring" aria-hidden="true">忘</span><b>Quên</b><span class="review-when"></span><kbd>1</kbd></button>
+                                            <button class="review-grade" type="button" data-grade="hard" disabled><span class="review-ring" aria-hidden="true">難</span><b>Khó</b><span class="review-when"></span><kbd>2</kbd></button>
+                                            <button class="review-grade" type="button" data-grade="good" disabled><span class="review-ring" aria-hidden="true">覚</span><b>Nhớ</b><span class="review-when"></span><kbd>3</kbd></button>
+                                            <button class="review-grade" type="button" data-grade="easy" disabled><span class="review-ring" aria-hidden="true">易</span><b>Dễ</b><span class="review-when"></span><kbd>4</kbd></button>
+                                        </div>
+                                    </div>
+                                    <p class="review-folio review-folio-copy" aria-hidden="true"></p>
+                                    <!-- the teacher's red-pen marks (the circle round the grade) -->
+                                    <svg class="review-marks" id="review-stamp" aria-hidden="true" focusable="false"></svg>
+                                </div>
+                            </div>
+                            <span class="review-ribbon" aria-hidden="true"></span>
+                        </div>
+                        <!-- a phone's notebook binding; outside the book so a page turning over goes under it -->
+                        <span class="review-rings" aria-hidden="true"></span>
+                        <!-- back through the cards graded this session, and forward again to the card in play -->
+                        <nav class="review-nav" aria-label="Các thẻ vừa ôn">
+                            <button class="review-button review-nav-back" type="button" id="review-turnback" hidden><span aria-hidden="true">‹</span> Thẻ trước <kbd>←</kbd></button>
+                            <button class="review-button review-button-primary review-nav-forward" type="button" id="review-turnforward" hidden>Về thẻ đang ôn <kbd>→</kbd><span aria-hidden="true"> ›</span></button>
+                        </nav>
+                        <!-- under the book, so the book does not move when it shows: what a card looked at again got -->
+                        <p class="review-history-note" id="review-history" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span></span></p>
+                        <progress class="review-progress" id="review-progress" max="1" value="0" aria-label="Tiến độ ôn hôm nay" hidden></progress>
+                    </section>
+
+                    <!-- done: the summary (the shut book, 完 on it, beside the title; how well, how many, how long), then the
+                         details: each grade's words and when the cards come back. A phone folds the details behind "Chi tiết". -->
+                    <section class="rd" id="review-done" aria-labelledby="review-done-title" hidden>
+                        <div class="rd-sheet">
+                            <div class="rd-head">
+                                <span class="rd-book" id="review-book" aria-hidden="true"><b id="review-done-seal">完</b></span>
+                                <div>
+                                    <h2 id="review-done-title" tabindex="-1">Xong phần ôn hôm nay</h2>
+                                    <p class="rd-remark" id="review-remark"></p>
+                                </div>
+                            </div>
+                            <div class="rd-hero" id="review-hero">
+                                <figure class="rd-donut">
+                                    <svg viewBox="0 0 120 120" role="img" id="review-donut">
+                                        <defs><pattern id="review-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="rd-hatch-a"/><rect width="1.6" height="5" class="rd-hatch-b"/></pattern></defs>
+                                        <circle class="rd-track-ring" r="48" cx="60" cy="60"/>
+                                        <g id="review-arcs"></g>
+                                    </svg>
+                                    <figcaption class="rd-donut-mid" aria-hidden="true"><strong><span id="review-pct">0</span><small>%</small></strong><span>nhớ tốt</span></figcaption>
+                                </figure>
+                                <dl class="rd-figs">
+                                    <div class="rd-fig"><i aria-hidden="true">枚</i><dt>đã ôn</dt><dd><b><span id="review-fig-cards">0</span><small>thẻ</small></b></dd></div>
+                                    <div class="rd-fig"><i aria-hidden="true">分</i><dt>thời gian</dt><dd><b><span id="review-fig-time">0</span><small id="review-fig-unit">phút</small></b></dd></div>
+                                    <div class="rd-fig"><i aria-hidden="true">連</i><dt>liền không Quên</dt><dd><b><span id="review-fig-run">0</span><small>thẻ</small></b></dd></div>
+                                </dl>
+                            </div>
+                            <p class="rd-lead" id="review-done-text" hidden></p>
+                            <p class="rd-all" id="review-all" hidden><i class="fa-regular fa-calendar" aria-hidden="true"></i><span></span></p>
+                            <div class="rd-actions">
+                                <button class="rd-btn rd-btn--quiet rd-more" id="review-more" type="button" aria-expanded="false" aria-controls="review-detail">Chi tiết <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                                <a class="rd-btn" href="flashcard.html">Về bộ thẻ</a>
+                            </div>
+                        </div>
+                        <div class="rd-sheet rd-detail" id="review-detail">
+                            <section class="rd-sec" aria-labelledby="review-dist-title">
+                                <div class="rd-cap"><h3 id="review-dist-title">Lần đầu gặp, bạn nhớ thế nào</h3><span lang="ja" aria-hidden="true">評価</span></div>
+                                <ul class="rd-grades" id="review-dist"></ul>
+                            </section>
+                            <section class="rd-sec" aria-labelledby="review-sched-title">
+                                <div class="rd-cap"><h3 id="review-sched-title"></h3><span lang="ja" aria-hidden="true">予定</span></div>
+                                <ol class="rd-line" id="review-line"></ol>
+                                <p class="rd-note" id="review-sched-note"></p>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+    <!-- the pens and the eraser: drawn flat, positioned by their tip while they write, rub out and circle -->
+    <div class="review-tools" aria-hidden="true">
+        <span class="review-tool review-pen" id="review-pen"><svg width="22" height="124" viewBox="0 0 22 124"><path d="M11 124 5.5 106h11z" class="review-tool-paper"/><path d="M11 123v-9" class="review-tool-line"/><rect x="5" y="90" width="12" height="17" rx="2" class="review-tool-grip"/><rect x="4" y="22" width="14" height="70" rx="3" class="review-tool-body"/><path d="M13.5 23.5h3v67h-3z" class="review-tool-shade"/><rect x="4" y="3" width="14" height="21" rx="4" class="review-tool-cap"/><path d="M15.5 6v26" class="review-tool-clip"/></svg></span>
+        <span class="review-tool review-pen review-pen-red" id="review-redpen"><svg width="22" height="124" viewBox="0 0 22 124"><path d="M11 124 5.5 106h11z" class="review-tool-paper"/><path d="M11 123v-9" class="review-tool-line"/><rect x="5" y="90" width="12" height="17" rx="2" class="review-tool-grip"/><rect x="4" y="22" width="14" height="70" rx="3" class="review-tool-body"/><path d="M13.5 23.5h3v67h-3z" class="review-tool-shade"/><rect x="4" y="3" width="14" height="21" rx="4" class="review-tool-cap"/><path d="M15.5 6v26" class="review-tool-clip"/></svg></span>
+        <span class="review-tool review-eraser" id="review-eraser"><svg width="60" height="30" viewBox="0 0 60 30"><rect x="1" y="4" width="58" height="22" rx="3" class="review-tool-paper"/><path d="M22 4.75h36.25v20.5H22z" class="review-tool-sleeve"/><path d="M22 4v22" class="review-tool-line"/><path d="M27 15h26" class="review-tool-stripe"/><path d="M2.5 22.5h18" class="review-tool-worn"/></svg></span>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="/api/assets/purify.js"></script>
+    <script src="../Global/card-speech.js"></script>
+    <script src="../vendor/sakuga-vfx/core.js"></script>
+    <script src="fc-sakuga.js"></script>
+    <script src="review.js"></script>
+    <script type="module" src="review-turn3d.js"></script>
+</body>
+</html>

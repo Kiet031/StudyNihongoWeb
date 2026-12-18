@@ -2,13 +2,14 @@
    ADMIN.JS - XỬ LÝ LOGIC TRANG QUẢN TRỊ VIÊN (ADMIN DASHBOARD)
    ========================================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
     // ==========================================
     // HÀM HỖ TRỢ: LÀM SẠCH KÝ TỰ ĐẶC BIỆT CHỐNG VỠ HTML
     // ==========================================
-    function escapeHtmlAttr(str) {
-        if (!str) return '';
-        return String(str)
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;')
             .replace(/</g, '&lt;')
@@ -16,43 +17,73 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // 1. KIỂM TRA BẢO MẬT BAN ĐẦU
-    const token = localStorage.getItem('token');
-    const role = localStorage.getItem('role');
+    const signedIn = window.authSession.isSignedIn();
+    const role = window.authSession.getProfile()?.role;
 
-    if (!token || role !== 'admin') {
+    if (!signedIn || role !== 'admin') {
         window.showToast("Quyền truy cập bị từ chối. Chỉ dành cho Quản trị viên!", "error");
         setTimeout(() => window.location.href = '../index.html', 1500);
         return;
     }
 
-    // 2. CHUYỂN TAB QUẢN TRỊ
-    const tabs = document.querySelectorAll('.admin-tab');
+    const tabs = document.querySelectorAll('.admin-rail .admin-tab');
     const tabContents = document.querySelectorAll('.admin-tab-content');
+    const heading = document.getElementById('admin-title');
+    const description = document.getElementById('admin-description');
+    const railToggle = document.querySelector('.admin-rail-toggle');
+    const descriptions = {
+        'tab-overview': 'Theo dõi hoạt động học tập và tra cứu trên Nihongo.',
+        'tab-users': 'Xem tài khoản và quản lý quyền truy cập.',
+        'tab-sets': 'Xem các bộ thẻ và tài khoản sở hữu.',
+        'tab-public-sets': 'Xử lý báo cáo và gỡ bộ thẻ khỏi trang Khám phá.',
+        'tab-suggestions': 'Duyệt đóng góp từ học viên và bản dịch từ AI.',
+        'tab-vocabularies': 'Tìm kiếm và chỉnh sửa mục từ trong từ điển.',
+        'tab-jlpt': 'Nhập, duyệt và công khai bộ đề cho học viên.',
+        'tab-settings': 'Quản lý các liên kết hiển thị trên Nihongo.'
+    };
 
+    function selectTab(id, focus = false) {
+        const tab = Array.from(tabs).find(button => button.dataset.tab === id);
+        if (!tab) return;
+        tabs.forEach(button => {
+            button.classList.toggle('active', button === tab);
+            button.setAttribute('aria-pressed', String(button === tab));
+        });
+        tabContents.forEach(panel => panel.classList.toggle('active', panel.id === id));
+        heading.textContent = tab.querySelector('span').textContent;
+        description.textContent = descriptions[id];
+        railToggle.setAttribute('aria-expanded', 'false');
+        if (focus) heading.focus();
+
+        if (id === 'tab-overview') loadAnalytics();
+        if (id === 'tab-users') loadUsers();
+        if (id === 'tab-sets') loadFlashcardSets();
+        if (id === 'tab-public-sets') loadPublicSets();
+        if (id === 'tab-suggestions') loadSuggestions();
+        if (id === 'tab-vocabularies') {
+            vocabCurrentPage = 1;
+            loadVocabularies(vocabCurrentPage, vocabSearchQuery);
+        }
+        if (id === 'tab-settings') loadSettings();
+        if (id === 'tab-jlpt') window.initJlptImport();
+    }
+
+    function selectFromLocation(focus) {
+        const hash = location.hash.slice(1).split('/')[0];   // #tab-public-sets/<id> opens one set inside that tab
+        const initial = new URLSearchParams(location.search).has('jlpt') ? 'tab-jlpt' : 'tab-overview';
+        selectTab(Object.hasOwn(descriptions, hash) ? hash : initial, focus);
+    }
+    railToggle.addEventListener('click', () => {
+        railToggle.setAttribute('aria-expanded', String(railToggle.getAttribute('aria-expanded') === 'false'));
+    });
     tabs.forEach(tab => {
         tab.addEventListener('click', () => {
-            tabs.forEach(t => t.classList.remove('active'));
-            tabContents.forEach(c => c.classList.remove('active'));
-
-            tab.classList.add('active');
-            const targetTabId = tab.getAttribute('data-tab');
-            const targetPanel = document.getElementById(targetTabId);
-            if (targetPanel) targetPanel.classList.add('active');
-
-            if (targetTabId === 'tab-overview') loadAnalytics();
-            if (targetTabId === 'tab-users') loadUsers();
-            if (targetTabId === 'tab-sets') loadFlashcardSets();
-            if (targetTabId === 'tab-suggestions') loadSuggestions();
-            if (targetTabId === 'tab-vocabularies') {
-                vocabCurrentPage = 1;
-                loadVocabularies(vocabCurrentPage, vocabSearchQuery);
-            }
-            if (targetTabId === 'tab-settings') loadSettings();
+            const hash = `#${tab.dataset.tab}`;
+            if (location.hash === hash) selectTab(tab.dataset.tab, true);
+            else location.hash = hash;
         });
     });
-
-    loadAnalytics();
-    loadSuggestionsCount();
+    window.addEventListener('hashchange', () => selectFromLocation(true));
 
     async function loadSuggestionsCount() {
         try {
@@ -76,6 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // TAB 1: THỐNG KÊ TỔNG QUAN
     // ==========================================
     async function loadAnalytics() {
+        const metrics = document.getElementById('admin-metrics');
+        const status = document.getElementById('metrics-status');
+        metrics.setAttribute('aria-busy', 'true');
+        status.textContent = 'Đang tải số liệu…';
         try {
             const res = await window.fetchWithAuth('/api/admin/analytics');
             if (!res.ok) throw new Error();
@@ -86,21 +121,44 @@ document.addEventListener('DOMContentLoaded', () => {
             const elSets = document.getElementById('stat-sets');
             const elLookups = document.getElementById('stat-lookups');
 
-            if (elUsers) elUsers.innerText = stats.totalUsers;
-            if (elSets) elSets.innerText = stats.totalSets;
-            if (elLookups) elLookups.innerText = stats.totalLookups;
+            const number = new Intl.NumberFormat('vi-VN');
+            // Tallies count up from zero (ease-out, 0.9 s); reduced motion shows the final value at once.
+            const countUp = (el, value) => {
+                const target = Number(value) || 0;
+                if (!el) return;
+                if (target <= 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = number.format(target); return; }
+                const start = performance.now();
+                const step = (now) => {
+                    const t = Math.min(1, (now - start) / 900);
+                    el.textContent = number.format(Math.round(target * (1 - Math.pow(1 - t, 3))));
+                    if (t < 1) requestAnimationFrame(step);
+                };
+                requestAnimationFrame(step);
+            };
+            countUp(elUsers, stats.totalUsers);
+            countUp(elSets, stats.totalSets);
+            countUp(elLookups, stats.totalLookups);
 
             const hotList = document.getElementById('hot-keywords-list');
             if (hotList) {
                 if (stats.hotKeywords && stats.hotKeywords.length > 0) {
+                    const max = Math.max(1, ...stats.hotKeywords.map(item => Number(item.count) || 0));
                     hotList.innerHTML = stats.hotKeywords.map((item, index) => `
-                        <li><strong>#${index + 1}</strong> ${item.keyword} <span>${item.count} lượt</span></li>
+                        <li><span class="admin-rank">${index + 1}</span><strong lang="ja">${escapeHtml(item.keyword)}</strong>
+                            <meter min="0" max="${max}" value="${Number(item.count) || 0}" aria-hidden="true"></meter>
+                            <span class="admin-rank-count">${number.format(item.count)} lượt</span></li>
                     `).join('');
                 } else {
-                    hotList.innerHTML = `<li style="color: gray; font-style: italic; border: none; background: none;">Chưa có từ khóa tìm kiếm nào.</li>`;
+                    hotList.innerHTML = '<li class="admin-list-empty">Chưa có từ khóa tìm kiếm nào.</li>';
                 }
             }
-        } catch (err) { console.error(err); }
+            status.textContent = '';
+        } catch (err) {
+            status.textContent = 'Không tải được số liệu tổng quan.';
+            console.error(err);
+        } finally {
+            metrics.setAttribute('aria-busy', 'false');
+        }
     }
 
     // ==========================================
@@ -109,7 +167,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadUsers() {
         const tbody = document.getElementById('users-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status"><span role="status" class="admin-table-loading">Đang tải dữ liệu…</span></td></tr>';
 
         try {
             const res = await window.fetchWithAuth('/api/admin/users');
@@ -117,29 +175,32 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (data.users.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;">Chưa có người dùng nào.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status">Chưa có người dùng nào.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = data.users.map(u => {
-                const safeName = escapeHtmlAttr(u.username);
-                const safeEmail = escapeHtmlAttr(u.email || '');
+                const safeName = escapeHtml(u.username);
+                const safeEmail = escapeHtml(u.email || '');
                 return `
                     <tr>
-                        <td data-label="ID">${u.id}</td>
-                        <td data-label="Tên đăng nhập"><strong>${u.username}</strong></td>
-                        <td data-label="Email">${u.email || 'Chưa liên kết'}</td>
-                        <td data-label="Vai trò"><span class="tag-badge ${u.role}">${u.role === 'admin' ? 'Quản trị viên' : 'Học viên'}</span></td>
+                        <td data-label="ID">${escapeHtml(u.id)}</td>
+                        <td data-label="Tên đăng nhập"><strong data-user-name></strong></td>
+                        <td data-label="Email">${escapeHtml(u.email || 'Chưa liên kết')}</td>
+                        <td data-label="Vai trò"><span class="tag-badge ${u.role === 'admin' ? 'admin' : 'user'}">${u.role === 'admin' ? 'Quản trị viên' : 'Học viên'}</span></td>
                         <td data-label="Ngày tham gia">${new Date(u.created_at).toLocaleDateString('vi-VN')}</td>
                         <td data-label="Hành động">
-                            <button class="btn-action-edit btn-edit-user" data-id="${u.id}" data-username="${safeName}" data-email="${safeEmail}" data-role="${u.role}"><i class="fa-solid fa-user-pen"></i></button>
-                            <button class="btn-action-delete btn-delete-user" data-id="${u.id}"><i class="fa-solid fa-trash-can"></i></button>
+                            <button class="btn-action-edit btn-edit-user" aria-label="Sửa tài khoản" title="Sửa tài khoản" data-id="${escapeHtml(u.id)}" data-username="${safeName}" data-email="${safeEmail}" data-role="${escapeHtml(u.role)}"><i class="fa-solid fa-user-pen"></i></button>
+                            <button class="btn-action-delete btn-delete-user" aria-label="Xóa tài khoản" title="Xóa tài khoản" data-id="${escapeHtml(u.id)}"><i class="fa-solid fa-trash-can"></i></button>
                         </td>
                     </tr>
                 `;
             }).join('');
+            Array.from(tbody.rows).forEach((row, index) => {
+                row.querySelector('[data-user-name]').textContent = data.users[index].username;
+            });
         } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Không thể tải danh sách người dùng.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status admin-table-error">Không thể tải danh sách người dùng.</td></tr>';
         }
     }
 
@@ -155,22 +216,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('edit-user-role').value = btnEdit.getAttribute('data-role');
 
                 const userModal = document.getElementById('edit-user-modal');
-                userModal.classList.add('show');
-                userModal.style.display = 'flex';
+                userModal.showModal();
             }
 
             const btnDelete = e.target.closest('.btn-delete-user');
             if (btnDelete) {
-                const id = btnDelete.getAttribute('data-id');
-                const confirm = await window.showConfirm("Xóa tài khoản", "Xóa vĩnh viễn tài khoản này? Thao tác không thể thu hồi!");
-                if (!confirm) return;
+                const id = Number(btnDelete.dataset.id);
+                const proof = await window.requestAccountDeletion('Xóa vĩnh viễn tài khoản này? Thao tác không thể hoàn tác.', id);
+                if (!proof) return;
                 try {
-                    const res = await window.fetchWithAuth(`/api/admin/users/${id}`, { method: 'DELETE' });
+                    const res = await window.fetchWithAuth(`/api/admin/users/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(proof)
+                    });
                     if (res.ok) {
                         window.showToast("Đã xóa thành công!");
                         loadUsers();
                     } else {
-                        window.showToast("Xóa thất bại", "error");
+                        const data = await res.json();
+                        window.showToast(data.error || 'Xóa thất bại', 'error');
                     }
                 } catch (err) { window.showToast("Lỗi máy chủ", "error"); }
             }
@@ -181,8 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (editUserCancel) {
         editUserCancel.onclick = () => {
             const userModal = document.getElementById('edit-user-modal');
-            userModal.classList.remove('show');
-            userModal.style.display = 'none'; // 🛠️ ÉP ẨN
+            userModal.close();
         };
     }
 
@@ -204,10 +268,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (res.ok) {
                     window.showToast("Cập nhật thành công!");
 
-                    // 🛠️ THÊM 2 DÒNG NÀY ĐỂ ÉP ĐÓNG POPUP
                     const userModal = document.getElementById('edit-user-modal');
-                    userModal.classList.remove('show');
-                    userModal.style.display = 'none';
+                    userModal.close();
 
                     loadUsers();
                 } else {
@@ -223,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadFlashcardSets() {
         const tbody = document.getElementById('sets-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status"><span role="status" class="admin-table-loading">Đang tải dữ liệu…</span></td></tr>';
         // ... (Giữ nguyên logic load flashcard)
         try {
             const res = await window.fetchWithAuth('/api/admin/flashcard-sets');
@@ -231,27 +293,27 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (data.sets.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;">Chưa có bộ thẻ ghi nhớ nào.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status">Chưa có bộ thẻ ghi nhớ nào.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = data.sets.map(s => `
                 <tr>
-                    <td data-label="ID">${s.id}</td>
+                    <td data-label="ID">${escapeHtml(s.id)}</td>
                     <td data-label="Tiêu đề">
-                        <div class="fade-text-container" title="${s.title}">
-                            <strong>${s.title}</strong>
+                        <div class="fade-text-container" title="${escapeHtml(s.title)}">
+                            <strong>${escapeHtml(s.title)}</strong>
                         </div>
                     </td>
-                    <td data-label="Người sở hữu"><span style="color: #6c5ce7; font-weight: 500;">${s.owner_name}</span></td>
+                    <td data-label="Người sở hữu"><span>${escapeHtml(s.owner_name)}</span></td>
                     <td data-label="Ngày khởi tạo">${new Date(s.created_at).toLocaleDateString('vi-VN')}</td>
                     <td data-label="Hành động">
-                        <button class="btn-action-delete btn-delete-set" data-id="${s.id}"><i class="fa-solid fa-trash-can"></i></button>
+                        <button class="btn-action-delete btn-delete-set" aria-label="Xóa bộ thẻ" title="Xóa bộ thẻ" data-id="${escapeHtml(s.id)}"><i class="fa-solid fa-trash-can"></i></button>
                     </td>
                 </tr>
             `).join('');
         } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: red;">Lỗi tải danh sách bộ thẻ.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status admin-table-error">Lỗi tải danh sách bộ thẻ.</td></tr>';
         }
     }
 
@@ -275,12 +337,260 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
+    // TAB 3b: KIỂM DUYỆT BỘ THẺ CÔNG KHAI
+    // A one-line list (filter chips, search) and, at #tab-public-sets/<id>, one set on its own page.
+    // ==========================================
+    const REPORT_REASONS = { spam: 'Spam hoặc quảng cáo', inappropriate: 'Nội dung không phù hợp', copyright: 'Vi phạm bản quyền', other: 'Lý do khác' };
+    const REASON_ICONS = { spam: 'fa-bullhorn', inappropriate: 'fa-triangle-exclamation', copyright: 'fa-copyright', other: 'fa-circle-question' };
+    const PUBLIC_FILTERS = {
+        open: { test: s => s.openReports > 0, empty: 'Không có báo cáo nào cần xử lý 🎉', noun: ' cần xử lý' },
+        live: { test: s => s.isPublic, empty: 'Chưa có bộ thẻ nào đang công khai.', noun: ' đang công khai' },
+        off: { test: s => !!s.moderatedAt, empty: 'Chưa gỡ bộ thẻ nào.', noun: ' đã gỡ' },
+        all: { test: () => true, empty: 'Chưa có bộ thẻ nào được công khai hoặc bị báo cáo.', noun: '' }
+    };
+    const publicTab = document.getElementById('tab-public-sets');
+    const publicList = document.getElementById('public-sets-table-body');
+    const publicListView = document.getElementById('public-sets-list-view');
+    const publicDetail = document.getElementById('public-set-detail');
+    const publicSearch = document.getElementById('public-sets-search');
+    const publicStatus = document.getElementById('public-sets-status');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let publicSets = null;       // null until the first answer, so only the first load shows the skeleton
+    let publicFilter = null;     // picked on the first load: "Cần xử lý" when something waits, otherwise "Tất cả"
+    let publicFocus = null;      // where focus goes after the next render: 'detail' or a set id
+
+    const kindOf = s => (s.moderatedAt ? 'off' : s.openReports > 0 ? 'open' : s.isPublic ? 'live' : 'private');
+    const stateOf = s => (s.moderatedAt ? ['fa-ban ic-off', 'Đã gỡ'] : s.isPublic ? ['fa-globe ic-live', 'Công khai'] : ['fa-lock ic-private', 'Riêng tư']);
+    const rank = s => (s.openReports > 0 ? 0 : s.isPublic ? 1 : 2);   // open reports first (most first), then public, then the rest
+    const shortDate = d => new Date(d).toLocaleDateString('vi-VN');
+    const findPublicSet = id => publicSets?.find(s => String(s.id) === String(id));
+
+    function setPublicBadge(n) {
+        const badge = document.getElementById('public-sets-badge');
+        badge.textContent = n;
+        badge.hidden = !n;
+    }
+
+    async function loadPublicSetsCount() {
+        try {
+            const res = await window.fetchWithAuth('/api/admin/public-sets/open-count');
+            if (!res.ok) return;
+            const { sets } = await res.json();
+            setPublicBadge(sets);
+        } catch (err) { console.error(err); }
+    }
+
+    function publicActions(s, short) {
+        const id = escapeHtml(s.id);
+        const label = (full, brief) => (short ? `<span class="pub-txt">${brief}</span>` : full);
+        return [
+            s.isPublic ? `<button class="admin-button btn-public-unpublish" type="button" data-id="${id}" data-title="${escapeHtml(s.title)}" title="Gỡ công khai"><i class="fa-solid fa-eye-slash ic-open" aria-hidden="true"></i>${label('Gỡ công khai', 'Gỡ công khai')}</button>` : '',
+            s.openReports ? `<button class="admin-button btn-public-dismiss" type="button" data-id="${id}" title="Bỏ qua báo cáo"><i class="fa-solid fa-check" aria-hidden="true"></i>${label('Bỏ qua báo cáo', 'Bỏ qua')}</button>` : '',
+            s.moderatedAt ? `<button class="admin-button btn-public-allow" type="button" data-id="${id}" title="Cho phép lại"><i class="fa-solid fa-rotate-left ic-live" aria-hidden="true"></i>${label('Cho phép lại', 'Cho phép lại')}</button>` : ''
+        ].join('');
+    }
+
+    function publicRow(s) {
+        const id = escapeHtml(s.id);
+        const [icon, state] = stateOf(s);
+        return `
+            <li class="pub-row is-${kindOf(s)}" data-id="${id}">
+                <button type="button" class="pub-head" data-id="${id}" title="Xem chi tiết"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><span class="pub-title">${escapeHtml(s.title)}</span></button>
+                <span class="pub-state" title="${state}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span class="pub-txt">${state}</span></span>
+                ${s.openReports ? `<span class="pub-flag" title="${escapeHtml(s.openReports)} báo cáo"><i class="fa-solid fa-flag ic-open" aria-hidden="true"></i>${escapeHtml(s.openReports)}<span class="ds-visually-hidden"> báo cáo</span></span>` : ''}
+                <div class="pub-actions">${publicActions(s, true)}</div>
+            </li>`;
+    }
+
+    // A title that does not fit fades out at its end.
+    const markCutTitles = () => publicList.querySelectorAll('.pub-title').forEach(t => t.classList.toggle('is-cut', t.scrollWidth > t.clientWidth + 1));
+    new ResizeObserver(markCutTitles).observe(publicList);
+
+    function updatePublicCounts() {
+        publicTab.querySelectorAll('.pub-chip').forEach(chip => {
+            chip.setAttribute('aria-pressed', String(chip.dataset.filter === publicFilter));
+            chip.querySelector('.pub-chip-n').textContent = publicSets ? publicSets.filter(PUBLIC_FILTERS[chip.dataset.filter].test).length : '';
+        });
+        if (publicSets) setPublicBadge(publicSets.filter(PUBLIC_FILTERS.open.test).length);
+    }
+
+    function shownPublicSets() {
+        const q = publicSearch.value.trim().toLocaleLowerCase('vi');
+        return publicSets.filter(PUBLIC_FILTERS[publicFilter].test)
+            .filter(s => !q || `${s.title} ${s.owner}`.toLocaleLowerCase('vi').includes(q))
+            .sort((a, b) => rank(a) - rank(b) || b.openReports - a.openReports);
+    }
+
+    function renderPublicList() {
+        updatePublicCounts();
+        const query = publicSearch.value.trim();
+        const shown = shownPublicSets();
+        publicStatus.textContent = `${shown.length} bộ${PUBLIC_FILTERS[publicFilter].noun}${query ? ` khớp “${query}”` : ''}`;
+        publicList.innerHTML = shown.length ? shown.map(publicRow).join('')
+            : `<li class="pub-empty"><i class="fa-regular ${query ? 'fa-face-meh' : 'fa-circle-check'}" aria-hidden="true"></i>${query ? `Không có bộ nào khớp “${escapeHtml(query)}”.` : PUBLIC_FILTERS[publicFilter].empty}</li>`;
+        markCutTitles();
+    }
+
+    function renderPublicDetail(id) {
+        const s = findPublicSet(id);
+        const back = '<button type="button" class="pub-back"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i>Danh sách bộ thẻ</button>';
+        if (!s) {
+            publicDetail.innerHTML = `<article class="pub-detail">${back}<p class="pub-empty"><i class="fa-regular fa-folder-open" aria-hidden="true"></i>Không tìm thấy bộ thẻ này trong danh sách kiểm duyệt.</p></article>`;
+            return;
+        }
+        const [icon, state] = stateOf(s);
+        const tally = Object.entries(s.reports.reduce((m, r) => ({ ...m, [r.reason]: (m[r.reason] || 0) + 1 }), {}))
+            .sort((a, b) => b[1] - a[1])
+            .map(([reason, n]) => `<li>${escapeHtml(REPORT_REASONS[reason] || reason)} <b>${n}</b></li>`).join('');
+        const reports = s.reports.map(r => `
+            <li><details class="nihongo-disclosure pub-report"><summary><i class="fa-solid ${REASON_ICONS[r.reason] || 'fa-circle-question'} ic-open" aria-hidden="true"></i><strong>${escapeHtml(REPORT_REASONS[r.reason] || r.reason)}</strong><time datetime="${escapeHtml(r.createdAt)}">${shortDate(r.createdAt)}</time></summary>
+                <div class="pub-report-body"><p class="pub-report-by"><i class="fa-regular fa-user" aria-hidden="true"></i><span class="ds-visually-hidden">Người báo cáo:</span>${escapeHtml(r.reporter)}</p>${r.note ? `<p>${escapeHtml(r.note)}</p>` : '<p class="is-none">Không kèm ghi chú.</p>'}</div></details></li>`).join('');
+        publicDetail.innerHTML = `<article class="pub-detail" aria-labelledby="pub-detail-title">
+            ${back}
+            <header class="pub-detail-head is-${kindOf(s)}">
+                <h2 class="pub-detail-title" id="pub-detail-title" tabindex="-1">${escapeHtml(s.title)}</h2>
+                <div class="pub-detail-tags">
+                    <span class="pub-state"><i class="fa-solid ${icon}" aria-hidden="true"></i>${state}</span>
+                    ${s.openReports ? `<span class="pub-flag"><i class="fa-solid fa-flag ic-open" aria-hidden="true"></i>${escapeHtml(s.openReports)} báo cáo chờ xử lý</span>` : ''}
+                </div>
+                <div class="pub-detail-actions">
+                    ${publicActions(s, false)}
+                    ${s.isPublic ? `<a class="admin-button pub-open" href="../FlashCard/explore.html?id=${encodeURIComponent(s.id)}" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>Mở trên trang Khám phá<span class="ds-visually-hidden"> (mở tab mới)</span></a>` : ''}
+                </div>
+            </header>
+            <dl class="pub-facts-grid">
+                <div class="is-wide"><dt><i class="fa-regular fa-user" aria-hidden="true"></i>Người đăng</dt><dd>${escapeHtml(s.owner)}</dd></div>
+                <div><dt><i class="fa-regular fa-clone" aria-hidden="true"></i>Số thẻ</dt><dd>${escapeHtml(s.cards)}</dd></div>
+                <div><dt><i class="fa-regular fa-bookmark" aria-hidden="true"></i>Lượt lưu</dt><dd>${escapeHtml(s.copies)}</dd></div>
+                <div class="is-wide"><dt><i class="fa-regular fa-calendar" aria-hidden="true"></i>${s.moderatedAt ? 'Gỡ ngày' : 'Công khai ngày'}</dt><dd>${(s.moderatedAt || s.publishedAt) ? shortDate(s.moderatedAt || s.publishedAt) : '—'}</dd></div>
+            </dl>
+            <section class="pub-reports-section" aria-labelledby="pub-reports-title">
+                <h3 class="pub-section-title" id="pub-reports-title"><i class="fa-solid fa-flag ic-open" aria-hidden="true"></i>Báo cáo chờ xử lý (${s.reports.length})</h3>
+                ${reports ? `<ul class="pub-tally" aria-label="Theo lý do">${tally}</ul><ol class="pub-report-list">${reports}</ol>`
+                    : '<p class="pub-empty"><i class="fa-regular fa-circle-check" aria-hidden="true"></i>Không có báo cáo nào chờ xử lý.</p>'}
+            </section>
+        </article>`;
+    }
+
+    // Shows the list or the one set the address asks for, then puts focus where the last click asked.
+    function renderPublicView() {
+        const detailId = location.hash.startsWith('#tab-public-sets/') ? decodeURIComponent(location.hash.slice('#tab-public-sets/'.length)) : null;
+        const active = document.activeElement;
+        publicListView.hidden = !!detailId;
+        publicDetail.hidden = !detailId;
+        if (detailId) { updatePublicCounts(); renderPublicDetail(detailId); } else renderPublicList();
+        // a redraw must not drop focus to the page: go where the click asked, or back to the same set
+        const focus = publicFocus || (active && !active.isConnected && (detailId ? 'detail' : active.closest('[data-id]')?.dataset.id));
+        publicFocus = null;
+        if (focus === 'detail') document.getElementById('pub-detail-title')?.focus();
+        else if (focus) publicList.querySelector(`.pub-head[data-id="${CSS.escape(focus)}"]`)?.focus();
+    }
+
+    async function loadPublicSets({ quiet = false } = {}) {
+        if (publicSets) { if (!quiet) renderPublicView(); }   // show what we have at once; the answer below only redraws if something changed
+        else {
+            publicListView.hidden = false;
+            publicDetail.hidden = true;
+            publicStatus.textContent = 'Đang tải danh sách…';
+            publicList.innerHTML = Array.from({ length: 4 }, () => '<li class="pub-row pub-skeleton" aria-hidden="true"><span></span></li>').join('');
+        }
+        try {
+            const res = await window.fetchWithAuth('/api/admin/public-sets');
+            if (!res.ok) throw new Error();
+            const { sets } = await res.json();
+            const changed = JSON.stringify(sets) !== JSON.stringify(publicSets);
+            publicSets = sets;
+            publicFilter ??= sets.some(PUBLIC_FILTERS.open.test) ? 'open' : 'all';
+            if (changed) renderPublicView(); else updatePublicCounts();
+        } catch (err) {
+            if (publicSets) { window.showToast('Không tải lại được danh sách bộ thẻ công khai.', 'error'); return; }
+            publicStatus.textContent = '';
+            publicList.innerHTML = '<li class="pub-error" role="alert"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>Không tải được danh sách bộ thẻ. Kiểm tra kết nối rồi thử lại.<button type="button" class="admin-button pub-retry"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i>Thử lại</button></li>';
+        }
+    }
+
+    // After an action: change the set here at once (as the server just did), then let a quiet reload confirm it.
+    async function applyPublicAction(id, action) {
+        const s = findPublicSet(id);
+        if (!s) return;
+        if (action === 'unpublish') Object.assign(s, { isPublic: false, moderatedAt: new Date().toISOString(), openReports: 0, reports: [] });
+        if (action === 'dismiss') Object.assign(s, { openReports: 0, reports: [] });
+        if (action === 'allow') s.moderatedAt = null;
+        updatePublicCounts();
+        if (!publicDetail.hidden) {
+            publicFocus = 'detail';
+            renderPublicView();
+            return;
+        }
+        const row = publicList.querySelector(`.pub-row[data-id="${CSS.escape(String(id))}"]`);
+        if (!row) return renderPublicList();
+        row.outerHTML = publicRow(s);
+        const updated = publicList.querySelector(`.pub-row[data-id="${CSS.escape(String(id))}"]`);
+        markCutTitles();
+        if (PUBLIC_FILTERS[publicFilter].test(s)) { updated.querySelector('.pub-head').focus(); return; }
+        // The set no longer belongs to this filter: let it slide out, then close the gap.
+        const next = updated.nextElementSibling?.dataset.id || updated.previousElementSibling?.dataset.id;
+        if (!reduceMotion.matches) {
+            await updated.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(1.5rem)' }],
+                { duration: 260, delay: 220, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+        }
+        publicFocus = next || null;
+        renderPublicView();
+        if (!next) publicSearch.focus();
+    }
+
+    publicSearch.addEventListener('input', () => { if (publicSets) renderPublicList(); });
+    publicTab.addEventListener('click', async (e) => {
+        const chip = e.target.closest('.pub-chip');
+        if (chip) {
+            if (!publicSets) return;
+            publicFilter = chip.dataset.filter;
+            renderPublicList();
+            return;
+        }
+        const head = e.target.closest('.pub-head');
+        if (head) {
+            publicFocus = 'detail';
+            location.hash = `#tab-public-sets/${encodeURIComponent(head.dataset.id)}`;
+            return;
+        }
+        if (e.target.closest('.pub-back')) {
+            publicFocus = location.hash.slice('#tab-public-sets/'.length);
+            location.hash = '#tab-public-sets';
+            return;
+        }
+        if (e.target.closest('.pub-retry')) { loadPublicSets(); return; }
+
+        const button = e.target.closest('.btn-public-unpublish, .btn-public-dismiss, .btn-public-allow');
+        if (!button) return;
+        const id = button.dataset.id;
+        const action = button.classList.contains('btn-public-unpublish') ? 'unpublish'
+            : button.classList.contains('btn-public-dismiss') ? 'dismiss' : 'allow';
+        if (action === 'unpublish' && !await window.showConfirm('Gỡ công khai bộ thẻ?',
+            `"${button.dataset.title}" sẽ về chế độ riêng tư và biến khỏi trang Khám phá. Dữ liệu của người dùng không bị xóa; chủ bộ không tự công khai lại được cho tới khi bạn cho phép.`,
+            { okLabel: 'Gỡ công khai' })) return;
+        button.disabled = true;
+        try {
+            const res = await window.fetchWithAuth(`/api/admin/public-sets/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Không xử lý được bộ thẻ này.');
+            window.showToast({ unpublish: 'Đã gỡ bộ thẻ khỏi trang Khám phá.', dismiss: 'Đã bỏ qua các báo cáo.', allow: 'Chủ bộ có thể công khai lại bộ thẻ này.' }[action]);
+            await applyPublicAction(id, action);
+            loadPublicSetsCount();
+            loadPublicSets({ quiet: true });
+        } catch (err) {
+            window.showToast(err.message, 'error');
+            button.disabled = false;
+        }
+    });
+
+    // ==========================================
     // TAB 4: PHÊ DUYỆT GÓP Ý (Sử dụng Event Delegation)
     // ==========================================
     async function loadSuggestions() {
         const tbody = document.getElementById('suggestions-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status"><span role="status" class="admin-table-loading">Đang tải dữ liệu…</span></td></tr>';
 
         try {
             const res = await window.fetchWithAuth('/api/admin/suggestions');
@@ -290,33 +600,38 @@ document.addEventListener('DOMContentLoaded', () => {
             loadSuggestionsCount();
 
             if (data.suggestions.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: gray;">Chưa có đề xuất chờ duyệt.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status">Chưa có đề xuất chờ duyệt.</td></tr>';
             } else {
                 tbody.innerHTML = data.suggestions.map(s => `
                     <tr>
-                        <td data-label="Từ vựng"><strong>${s.word}</strong></td>
-                        <td data-label="Cách đọc">${s.reading}</td>
-                        <td data-label="Nghĩa mới" style="color: #6c5ce7; font-weight: 500;">${s.suggested_meaning}</td>
-                        <td data-label="Người đóng góp">${s.contributor_name}</td>
+                        <td data-label="Từ vựng"><strong>${escapeHtml(s.word)}</strong></td>
+                        <td data-label="Cách đọc">${escapeHtml(s.reading)}</td>
+                        <td data-label="Nghĩa mới" data-suggested-meaning></td>
+                        <td data-label="Người đóng góp" data-contributor></td>
                         <td data-label="Hành động">
-                            <button class="btn-action-approve btn-approve-sug" data-id="${s.id}"><i class="fa-solid fa-check"></i> Duyệt</button>
-                            <button class="btn-action-delete btn-reject-sug" data-id="${s.id}"><i class="fa-solid fa-xmark"></i> Từ chối</button>
+                            <button class="btn-action-approve btn-approve-sug" data-id="${escapeHtml(s.id)}"><i class="fa-solid fa-check"></i> Duyệt</button>
+                            <button class="btn-action-delete btn-reject-sug" data-id="${escapeHtml(s.id)}"><i class="fa-solid fa-xmark"></i> Từ chối</button>
                         </td>
                     </tr>
                 `).join('');
+                Array.from(tbody.rows).forEach((row, index) => {
+                    const suggestion = data.suggestions[index];
+                    row.querySelector('[data-suggested-meaning]').textContent = suggestion.suggested_meaning;
+                    row.querySelector('[data-contributor]').textContent = suggestion.contributor_name;
+                });
             }
 
             // Tải danh sách từ vựng AI Chờ duyệt
             loadAiPending();
         } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: red;">Lỗi tải đề xuất.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="admin-table-status admin-table-error">Lỗi tải đề xuất.</td></tr>';
         }
     }
 
     async function loadAiPending() {
         const tbody = document.getElementById('ai-pending-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status"><span role="status" class="admin-table-loading">Đang tải dữ liệu…</span></td></tr>';
 
         try {
             const res = await window.fetchWithAuth('/api/admin/ai-pending');
@@ -324,27 +639,27 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (data.pendingVocabularies.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: gray;">Chưa có từ vựng AI chờ duyệt.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status">Chưa có từ vựng AI chờ duyệt.</td></tr>';
                 return;
             }
 
             tbody.innerHTML = data.pendingVocabularies.map(v => {
-                const safeWord = escapeHtmlAttr(v.word);
-                const safeReading = escapeHtmlAttr(v.reading);
-                const safeVi = escapeHtmlAttr(v.meaning_vi || '');
-                const safeEn = escapeHtmlAttr(v.meaning_en || '');
-                const safeRoles = escapeHtmlAttr(v.roles || '');
+                const safeWord = escapeHtml(v.word);
+                const safeReading = escapeHtml(v.reading);
+                const safeVi = escapeHtml(v.meaning_vi || '');
+                const safeEn = escapeHtml(v.meaning_en || '');
+                const safeRoles = escapeHtml(v.roles || '');
 
                 return `
                     <tr>
-                        <td data-label="Từ vựng"><strong>${v.word}</strong></td>
-                        <td data-label="Cách đọc">${v.reading}</td>
-                        <td data-label="Nghĩa Việt" style="color: #10b981; font-weight: 500;">${v.meaning_vi || '-'}</td>
-                        <td data-label="Nghĩa Anh">${v.meaning_en || '-'}</td>
-                        <td data-label="Từ loại"><span class="tag-badge user">${v.roles || '-'}</span></td>
+                        <td data-label="Từ vựng"><strong>${escapeHtml(v.word)}</strong></td>
+                        <td data-label="Cách đọc">${escapeHtml(v.reading)}</td>
+                        <td data-label="Nghĩa Việt">${escapeHtml(v.meaning_vi || '-')}</td>
+                        <td data-label="Nghĩa Anh">${escapeHtml(v.meaning_en || '-')}</td>
+                        <td data-label="Từ loại"><span class="tag-badge user">${escapeHtml(v.roles || '-')}</span></td>
                         <td data-label="Hành động">
-                            <button class="btn-action-edit btn-edit-ai-vocab" 
-                                    data-id="${v.id}" 
+                            <button class="btn-action-edit btn-edit-ai-vocab" aria-label="Sửa từ vựng AI" title="Sửa từ vựng AI"
+                                    data-id="${escapeHtml(v.id)}"
                                     data-word="${safeWord}" 
                                     data-reading="${safeReading}" 
                                     data-vi="${safeVi}" 
@@ -352,7 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     data-roles="${safeRoles}">
                                 <i class="fa-regular fa-circle-check"></i>
                             </button>
-                            <button class="btn-action-delete btn-reject-ai-vocab" data-id="${v.id}">
+                            <button class="btn-action-delete btn-reject-ai-vocab" aria-label="Từ chối từ vựng AI" title="Từ chối từ vựng AI" data-id="${escapeHtml(v.id)}">
                                 <i class="fa-regular fa-circle-xmark"></i>
                             </button>
                         </td>
@@ -360,7 +675,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 `;
             }).join('');
         } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: red;">Lỗi tải từ vựng AI.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="admin-table-status admin-table-error">Lỗi tải từ vựng AI.</td></tr>';
         }
     }
 
@@ -376,7 +691,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         window.showToast("Đã duyệt góp ý thành công!");
                         loadSuggestions();
                     }
-                } catch (err) { }
+                } catch (err) {}
             }
 
             const btnReject = e.target.closest('.btn-reject-sug');
@@ -388,7 +703,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         window.showToast("Đã từ chối góp ý.");
                         loadSuggestions();
                     }
-                } catch (err) { }
+                } catch (err) {}
             }
         });
     }
@@ -407,8 +722,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const modal = document.getElementById('edit-ai-vocab-modal');
                 if (modal) {
-                    modal.classList.add('show');
-                    modal.style.display = 'flex';
+                    modal.showModal();
                 }
             }
 
@@ -435,8 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
         editAiVocabCancel.onclick = () => {
             const modal = document.getElementById('edit-ai-vocab-modal');
             if (modal) {
-                modal.classList.remove('show');
-                modal.style.display = 'none';
+                modal.close();
             }
         };
     }
@@ -468,8 +781,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.showToast("Đã duyệt từ vựng AI thành công!");
                     const modal = document.getElementById('edit-ai-vocab-modal');
                     if (modal) {
-                        modal.classList.remove('show');
-                        modal.style.display = 'none';
+                        modal.close();
                     }
                     loadSuggestions();
                 } else {
@@ -490,11 +802,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let vocabCurrentPage = 1;
     let vocabSearchQuery = "";
     let vocabTotalPages = 1;
+    const previewObserver = new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            target.classList.toggle('has-more', target.scrollHeight > target.clientHeight + 1);
+        }
+    });
 
     async function loadVocabularies(page = 1, search = "") {
         const tbody = document.getElementById('vocabularies-table-body');
         if (!tbody) return;
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: gray;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu...</td></tr>';
+        previewObserver.disconnect();
+        tbody.innerHTML = '<tr><td colspan="7" class="admin-table-status"><span role="status" class="admin-table-loading">Đang tải dữ liệu…</span></td></tr>';
 
         try {
             const url = `/api/admin/vocabularies?page=${page}&search=${encodeURIComponent(search)}`;
@@ -503,7 +821,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const data = await res.json();
 
             if (!data.vocabularies || data.vocabularies.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: gray;">Không tìm thấy từ vựng nào.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="admin-table-status">Không tìm thấy từ vựng nào.</td></tr>';
                 document.getElementById('vocab-page-info').innerText = `Trang ${page} / 1`;
                 vocabTotalPages = 1;
                 return;
@@ -521,36 +839,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 const roles = v.roles || '-';
 
                 // Tránh lỗi khi chuỗi chứa dấu nháy kép
-                const safeWord = escapeHtmlAttr(v.word);
-                const safeReading = escapeHtmlAttr(v.reading);
-                const safeEn = escapeHtmlAttr(meaningEn);
-                const safeVi = escapeHtmlAttr(meaningVi);
-                const safeRoles = escapeHtmlAttr(roles);
+                const safeWord = escapeHtml(v.word);
+                const safeReading = escapeHtml(v.reading);
+                const safeEn = escapeHtml(meaningEn);
+                const safeVi = escapeHtml(meaningVi);
+                const safeRoles = escapeHtml(roles);
 
                 return `
                     <tr>
-                        <td data-label="ID" style="font-family: monospace; font-size: 0.85em;">${v.id}</td>
-                        <td data-label="Từ vựng"><strong>${v.word}</strong></td>
-                        <td data-label="Cách đọc">${v.reading}</td>
-                        <td data-label="Nghĩa Anh" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #10b981; font-weight: 500;">${meaningEn}</td>
-                        <td data-label="Nghĩa Việt" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #10b981; font-weight: 500;">${meaningVi}</td>
-                        <td data-label="Từ loại"><span class="tag-badge user">${roles}</span></td>
-                        <td data-label="Hành động" style="text-align: center; white-space: nowrap; justify-content: right;">
-                            <div class="tooltip-wrapper" data-tooltip="Xem chi tiết">
-                                <button class="btn-action-approve btn-view-vocab" data-id="${v.id}" data-word="${safeWord}" data-reading="${safeReading}" data-en="${safeEn}" data-vi="${safeVi}" data-roles="${safeRoles}" style="min-height: 40px; min-width: 40px; border-radius: 50%;"><i class="fa-solid fa-eye"></i></button>
-                            </div>
-                            <div class="tooltip-wrapper" data-tooltip="Sửa từ vựng">
-                                <button class="btn-action-edit btn-edit-vocab" data-id="${v.id}" data-word="${safeWord}" data-reading="${safeReading}" data-en="${safeEn}" data-vi="${safeVi}" data-roles="${safeRoles}" style="min-height: 40px; min-width: 40px; border-radius: 50%;"><i class="fa-solid fa-pen-to-square"></i></button>
-                            </div>
-                            <div class="tooltip-wrapper" data-tooltip="Xóa từ vựng">
-                                <button class="btn-action-delete btn-delete-vocab" data-id="${v.id}" style="min-height: 40px; min-width: 40px; border-radius: 50%;"><i class="fa-solid fa-trash-can"></i></button>
+                        <td data-label="ID">${escapeHtml(v.id)}</td>
+                        <td data-label="Từ vựng"><strong>${escapeHtml(v.word)}</strong></td>
+                        <td data-label="Cách đọc">${escapeHtml(v.reading)}</td>
+                        <td data-label="Nghĩa Anh"><span class="vocab-meaning-preview">${safeEn}</span></td>
+                        <td data-label="Nghĩa Việt"><span class="vocab-meaning-preview">${safeVi}</span></td>
+                        <td data-label="Từ loại"><span class="tag-badge user">${escapeHtml(roles)}</span></td>
+                        <td data-label="Hành động">
+                            <div class="vocab-row-actions">
+                                <button class="btn-action-approve btn-view-vocab" aria-label="Xem chi tiết" title="Xem chi tiết" data-id="${escapeHtml(v.id)}" data-word="${safeWord}" data-reading="${safeReading}" data-en="${safeEn}" data-vi="${safeVi}" data-roles="${safeRoles}"><i class="fa-solid fa-eye"></i></button>
+                                <button class="btn-action-edit btn-edit-vocab" aria-label="Sửa từ vựng" title="Sửa từ vựng" data-id="${escapeHtml(v.id)}" data-word="${safeWord}" data-reading="${safeReading}" data-en="${safeEn}" data-vi="${safeVi}" data-roles="${safeRoles}"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button class="btn-action-delete btn-delete-vocab" aria-label="Xóa từ vựng" title="Xóa từ vựng" data-id="${escapeHtml(v.id)}"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+            tbody.querySelectorAll('.vocab-meaning-preview').forEach(preview => previewObserver.observe(preview));
         } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: red;">Lỗi tải danh sách từ vựng.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="admin-table-status admin-table-error">Lỗi tải danh sách từ vựng.</td></tr>';
         }
     }
 
@@ -567,13 +882,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('detail-vocab-meaning-en').innerText = btnView.getAttribute('data-en');
                 document.getElementById('detail-vocab-meaning-vi').innerText = btnView.getAttribute('data-vi');
                 document.getElementById('detail-vocab-roles').innerText = btnView.getAttribute('data-roles');
-                document.getElementById('vocab-detail-modal').classList.add('show');
+                document.getElementById('vocab-detail-modal').showModal();
             }
 
             // Nút Sửa
             const btnEdit = e.target.closest('.btn-edit-vocab');
             if (btnEdit) {
-                document.getElementById('vocab-modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square" style="color: #6c5ce7;"></i> Chỉnh sửa từ vựng';
+                document.getElementById('vocab-modal-title').innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa từ vựng';
                 document.getElementById('vocab-id').value = btnEdit.getAttribute('data-id');
                 document.getElementById('vocab-id').disabled = true;
 
@@ -589,7 +904,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const roleVal = btnEdit.getAttribute('data-roles');
                 document.getElementById('vocab-roles').value = roleVal === '-' ? '' : roleVal;
 
-                document.getElementById('vocab-modal').classList.add('show');
+                document.getElementById('vocab-modal').showModal();
             }
 
             // Nút Xóa
@@ -615,7 +930,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnAddVocab = document.getElementById('btn-add-vocab');
     if (btnAddVocab) {
         btnAddVocab.onclick = () => {
-            document.getElementById('vocab-modal-title').innerHTML = '<i class="fa-solid fa-plus" style="color: #6c5ce7;"></i> Thêm từ vựng mới';
+            document.getElementById('vocab-modal-title').innerHTML = '<i class="fa-solid fa-plus"></i> Thêm từ vựng mới';
             document.getElementById('vocab-id').value = '';
             document.getElementById('vocab-id').disabled = false;
             document.getElementById('vocab-word').value = '';
@@ -623,15 +938,15 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('vocab-meaning-en').value = '';
             document.getElementById('vocab-meaning-vi').value = '';
             document.getElementById('vocab-roles').value = '';
-            document.getElementById('vocab-modal').classList.add('show');
+            document.getElementById('vocab-modal').showModal();
         };
     }
 
     const vocabCancel = document.getElementById('vocab-cancel');
-    if (vocabCancel) vocabCancel.onclick = () => document.getElementById('vocab-modal').classList.remove('show');
+    if (vocabCancel) vocabCancel.onclick = () => document.getElementById('vocab-modal').close();
 
     const vocabDetailClose = document.getElementById('vocab-detail-close');
-    if (vocabDetailClose) vocabDetailClose.onclick = () => document.getElementById('vocab-detail-modal').classList.remove('show');
+    if (vocabDetailClose) vocabDetailClose.onclick = () => document.getElementById('vocab-detail-modal').close();
 
     const vocabForm = document.getElementById('vocab-form');
     if (vocabForm) {
@@ -665,8 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (res.ok) {
                     window.showToast(isEdit ? "Cập nhật thành công!" : "Đã thêm thành công!");
                     const vocabModal = document.getElementById('vocab-modal');
-                    vocabModal.classList.remove('show');
-                    vocabModal.style.display = 'none';
+                    vocabModal.close();
                     loadVocabularies(vocabCurrentPage, vocabSearchQuery);
                 } else {
                     window.showToast("Thao tác thất bại", "error");
@@ -774,4 +1088,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
     }
+    selectFromLocation(false);
+    loadSuggestionsCount();
+    loadPublicSetsCount();
 });

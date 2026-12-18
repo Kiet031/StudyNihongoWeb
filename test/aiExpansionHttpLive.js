@@ -5,7 +5,7 @@ if (process.env.AI_EXPANSION_HTTP_LIVE !== '1') process.exit(0);
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
+const { createSession } = require('../services/authSessions');
 const bcrypt = require('bcrypt');
 const db = require('../config/db');
 
@@ -13,8 +13,8 @@ async function main() {
     const username = `ai_http_${crypto.randomUUID().slice(0, 12)}`;
     const [created] = await db.query('INSERT INTO users (username, password) VALUES (?, ?)', [username, await bcrypt.hash(crypto.randomUUID(), 4)]);
     const userId = created.insertId;
-    const token = jwt.sign({ id: userId, username }, process.env.TOKEN_SECRET, { expiresIn: '10m' });
     try {
+        const { accessToken: token } = await createSession(db, userId);
         const questions = process.env.AI_EXPANSION_HTTP_LIVE_DIAG === '1'
             ? ['Tạo bộ thẻ chủ đề gia đình 10 từ']
             : ['Tạo bộ thẻ chủ đề thời tiết 10 từ', 'Tạo bộ thẻ chủ đề gia đình 12 từ'];

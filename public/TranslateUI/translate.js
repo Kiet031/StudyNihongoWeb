@@ -2,10 +2,11 @@
    TRANSLATE.JS - XỬ LÝ TRANG DỊCH THUẬT THÔNG MINH AI
    ========================================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
     // 1. KIỂM TRA ĐĂNG NHẬP BAN ĐẦU
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const signedIn = window.authSession.isSignedIn();
+    if (!signedIn) {
         window.showAuthRedirectModal("Bạn cần đăng nhập để sử dụng tính năng Dịch thuật thông minh AI.");
         return;
     }
@@ -212,10 +213,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (translationMeta) {
                     if (data.fromDb) {
                         translationMeta.innerHTML = '<i class="fa-solid fa-database"></i> Lấy từ từ điển hệ thống';
-                        translationMeta.style.color = '#10b981'; // Green
+                        translationMeta.style.color = 'var(--ds-moss)';
                     } else {
                         translationMeta.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Dịch bởi Gemini AI';
-                        translationMeta.style.color = '#6c5ce7'; // Accent purple
+                        translationMeta.style.color = 'var(--ds-ink-soft)';
                     }
                 }
             } else {

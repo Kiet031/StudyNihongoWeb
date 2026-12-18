@@ -1,39 +1,6 @@
 /* Shared Nihongo theme. Loaded after the individual screen styles. */
-@font-face {
-    font-family: Lora;
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('fonts/lora-bold-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: Lora;
-    font-style: normal;
-    font-weight: 700;
-    font-display: swap;
-    src: url('fonts/lora-bold-vietnamese.woff2') format('woff2');
-    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-
-@font-face {
-    font-family: Lora;
-    font-style: italic;
-    font-weight: 700;
-    font-display: swap;
-    src: url('fonts/lora-bold-italic-latin.woff2') format('woff2');
-    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-    font-family: Lora;
-    font-style: italic;
-    font-weight: 700;
-    font-display: swap;
-    src: url('fonts/lora-bold-italic-vietnamese.woff2') format('woff2');
-    unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
+/* Genkō fonts (DESIGN.md) are linked from each page's <head>; Google splits them by unicode-range. */
+@import url('motion.css');
 
 :root {
     --nihongo-paper: #f6f3ec;
@@ -55,155 +22,487 @@
     --nihongo-radius: 1.25rem;
     --nihongo-radius-sm: 0.8rem;
     --nihongo-shadow: 0 0.7rem 2.1rem rgb(45 38 30 / 8%);
-    --nihongo-display: Lora, 'Times New Roman', serif;
+    --nihongo-display: var(--ds-font-ui); /* Lora retired by DESIGN.md */
     --nihongo-ease: cubic-bezier(0.2, 0.65, 0.32, 1);
     --nihongo-fast: 160ms;
     --nihongo-transition: 240ms;
-    --primary: var(--nihongo-indigo);
-    --primary-hover: var(--nihongo-indigo-deep);
-    --bg-color: var(--nihongo-paper);
-    --panel-bg: var(--nihongo-surface);
-    --text-main: var(--nihongo-ink);
-    --text-muted: var(--nihongo-muted);
-    --border-color: var(--nihongo-line);
+    --nihongo-panel-duration: 300ms;
+    --nihongo-stagger-step: 35ms;
+    /* Legacy names read by gloabal.css and older screens; they now resolve to Genkō. */
+    --primary: var(--ds-ink);
+    --primary-hover: var(--ds-ink-soft);
+    --bg-color: var(--ds-paper);
+    --panel-bg: var(--ds-surface);
+    --text-main: var(--ds-ink);
+    --text-muted: var(--ds-ink-soft);
+    --border-color: var(--ds-line-soft);
 }
 
+/* Genkō design tokens (source of truth: DESIGN.md). The --ds- prefix avoids
+   clashing with page-level :root tokens such as --radius-md in translate.css.
+   Pages move from --nihongo-* to --ds-* one by one; nothing reads --ds-* yet. */
+:root {
+    /* Color: paper, ink, red pen, highlighter, moss. */
+    --ds-paper: #fbfcfd;
+    --ds-paper-grid: #e3e9f0;
+    --ds-surface: #ffffff;
+    --ds-ink: #1f2a44;
+    --ds-ink-soft: #56607a;
+    --ds-ink-faint: #8a93a8;
+    --ds-line-soft: #d5dce5;
+    --ds-shu: #c8361f;
+    --ds-shu-deep: #a42a17;
+    --ds-shu-wash: #fbe9e5;
+    --ds-marker: #ffe27a;
+    --ds-marker-wash: #fff5cc;
+    --ds-moss: #2f6b4f;
+    --ds-moss-wash: #e4f0e9;
+    --ds-focus: var(--ds-ink);
+    --ds-focus-halo: var(--ds-marker);
+    --ds-backdrop: rgb(31 42 68 / 55%);
+    --ds-stack-color: var(--ds-ink);
+    --ds-edge: var(--ds-ink);          /* the 2px pen line of cards, inputs, buttons; softer than text in dark */
+    --ds-overlay: var(--ds-surface);   /* menus, dialogs, toasts: one step lighter than surface in dark */
+    --ds-on-marker: var(--ds-ink);     /* text on a solid highlighter fill */
+    --ds-band: var(--ds-ink);          /* a wide solid strip (not a button): ink by day, the overlay step by night so it does not glare */
+    --ds-on-band: var(--ds-surface);
+    --ds-band-shift: 0%;               /* highlighter bands (gradient stops) move under the glyphs in dark */
+    --ds-underline-shift: 0em;         /* the same for highlighter underlines and the nav stroke */
+    --ds-image-filter: none;
+    --ds-marker-ink: #7a5c00;          /* highlighter yellow strong enough for a stroke or a label (grade "Khó") */
+    /* washi fibres and the notebook's wire rings: SVG cannot read CSS variables, so each theme carries its own copy */
+    --ds-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%231f2a44' stroke-opacity='.07' stroke-linecap='round'%3E%3Cpath d='M12 30c18-6 34-2 52 6'/%3E%3Cpath d='M140 18c10 14 30 20 50 16'/%3E%3Cpath d='M40 120c12 10 16 26 34 30'/%3E%3Cpath d='M150 110c-14 12-18 30-8 46'/%3E%3Cpath d='M90 70c20-2 30 8 44 4'/%3E%3Cpath d='M8 190c22-4 40 6 60 0'/%3E%3Cpath d='M120 196c14-8 34-6 46 2'/%3E%3Cpath d='M190 70c6 16 2 30 14 40'/%3E%3C/svg%3E");
+    --ds-rings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='25'%3E%3Ccircle cx='13' cy='21' r='3.2' fill='%23fbfcfd' stroke='%23d5dce5'/%3E%3Crect x='9.5' y='1' width='7' height='21' rx='3.5' fill='%236b7487' stroke='%231f2a44' stroke-opacity='.6'/%3E%3Crect x='12' y='3' width='2' height='17' rx='1' fill='%23c7cdd8'/%3E%3C/svg%3E");
+    --ds-veil: rgb(255 255 255 / 82%);
+    --ds-shimmer: rgb(255 255 255 / 65%);
+    --ds-wash-blend: multiply;   /* tint layers keep dark ink dark on light paper */
+    color-scheme: light;
+
+    /* Font families. */
+    --ds-font-ui: 'Be Vietnam Pro', 'Noto Sans JP', system-ui, sans-serif;
+    --ds-font-gothic: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+    --ds-font-mincho: 'Shippori Mincho', 'Noto Serif JP', 'Yu Mincho', serif;
+    /* Mincho for sentences: the system Mincho first, since only the heavy weights of Shippori Mincho are loaded. */
+    --ds-font-mincho-text: 'Yu Mincho', 'Hiragino Mincho ProN', var(--ds-font-mincho);
+    /* Kiểu chữ kanji (Cài đặt, theme.js): sentences in Gothic and large kanji in Mincho unless the learner picks one. */
+    --ds-font-jp: var(--ds-font-gothic);
+    --ds-font-kanji: var(--ds-font-mincho);
+
+    /* Font sizes: bounded fluid steps (RESPONSIVE_UI_CODING_RULES §3, §7). */
+    --ds-text-xs: 0.8125rem;
+    --ds-text-sm: 0.875rem;
+    --ds-text-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+    /* Mobile-first headline steps (h1 ~28px, h2 ~20px at 375px); desktop values return at 64rem below. */
+    --ds-text-lg: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+    --ds-text-xl: clamp(1.25rem, 1.15rem + 0.4vw, 1.75rem);
+    --ds-text-2xl: clamp(1.5rem, 1.3rem + 0.8vw, 2.5rem);
+    --ds-text-display: clamp(1.75rem, 1.45rem + 1.2vw, 3.5rem);
+    --ds-text-kanji: clamp(4rem, 2.8rem + 6vw, 7.5rem);
+    --ds-weight-regular: 400;
+    --ds-weight-medium: 500;
+    --ds-weight-semibold: 600;
+    --ds-weight-bold: 700;
+    --ds-weight-kanji: 800;
+    --ds-leading-tight: 1.15;
+    --ds-leading-snug: 1.35;
+    --ds-leading-body: 1.65;
+    --ds-leading-jp: 1.8;
+    --ds-tracking-display: -0.02em;
+    --ds-measure: 70ch;
+
+    /* Spacing: 0.25rem rhythm; --ds-space-6 equals one grid-paper cell. */
+    --ds-space-1: 0.25rem;
+    --ds-space-2: 0.5rem;
+    --ds-space-3: 0.75rem;
+    --ds-space-4: 1rem;
+    --ds-space-5: 1.5rem;
+    --ds-space-6: 2rem;
+    --ds-space-7: 3rem;
+    --ds-space-8: 4rem;
+    --ds-grid-cell: var(--ds-space-6);
+    --ds-page-max: 76rem;
+    --ds-gutter: clamp(1rem, 3vw, 2.5rem);
+    --ds-touch: 2.75rem;
+
+    /* Shape. */
+    --ds-radius-sm: 0.25rem;
+    --ds-radius-md: 0.5rem;
+    --ds-radius-round: 50%;
+    --ds-border-width: 2px;
+    --ds-border: var(--ds-border-width) solid var(--ds-edge);
+    --ds-border-soft: 1px solid var(--ds-line-soft);
+
+    /* Elevation: flat by default, hard "paper stack" offsets, soft float for overlays. */
+    --ds-shadow-stack-sm: 0.25rem 0.25rem 0 var(--ds-stack-color);
+    --ds-shadow-stack: 0.375rem 0.375rem 0 var(--ds-stack-color);
+    --ds-shadow-stack-lift: 0.5rem 0.5rem 0 var(--ds-stack-color);
+    --ds-shadow-float: 0 1rem 2.5rem rgb(31 42 68 / 14%);
+
+    /* Motion. */
+    --ds-duration-instant: 100ms;
+    --ds-duration-fast: 160ms;
+    --ds-duration-base: 240ms;
+    --ds-duration-slow: 400ms;
+    --ds-duration-reveal: 560ms;
+    --ds-ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --ds-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --ds-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+    --ds-ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ds-stagger-step: 60ms;
+    --ds-stagger-max: 8;
+    --ds-reveal-distance: 0.75rem;
+    --ds-lift-distance: -0.125rem;
+    --ds-press-scale: 0.97;
+}
+
+/* Giao diện tối "Chàm đêm": chàm đã bạc màu (bão hoà thấp), chữ trắng vải mộc, son đỏ, bút dạ vàng sáng.
+   Phân lớp bằng độ sáng: paper < surface < overlay. Viền dịu hơn chữ (--ds-edge), bóng chồng giấy tối hơn nền.
+   Bút dạ là vàng sáng thật: chữ đặt trên nền dạ dùng --ds-on-marker, dải tô dưới chữ dời xuống chân chữ.
+   Áp khi người học chọn Tối (data-theme="dark", do Global/theme.js đặt trước khi vẽ trang),
+   hoặc khi chọn Theo hệ thống (không có data-theme) và hệ điều hành đang ở chế độ tối.
+   Hai khối dưới phải giữ giống hệt nhau. */
+:root[data-theme="dark"] {
+    --ds-paper: #171a21;
+    --ds-paper-grid: #21242d;
+    --ds-surface: #222530;
+    --ds-overlay: #2d313d;
+    --ds-ink: #e2e0d8;
+    --ds-ink-soft: #adb0bc;
+    --ds-ink-faint: #80849a;
+    --ds-line-soft: #363a48;
+    --ds-edge: #777d8f;
+    --ds-shu: #f56750;
+    --ds-shu-deep: #f7876f;   /* lighter than shu here: hover and error text need more light on dark paper, not less */
+    --ds-shu-wash: #3d262b;
+    --ds-marker: #d8b041;
+    --ds-on-marker: #171a21;
+    --ds-band: #2d313d;
+    --ds-on-band: #e2e0d8;
+    --ds-marker-wash: #302d1d;
+    --ds-moss: #87c4a4;
+    --ds-moss-wash: #1f2f2d;
+    --ds-band-shift: 26%;
+    --ds-underline-shift: 0.26em;
+    --ds-image-filter: brightness(0.9);
+    --ds-marker-ink: var(--ds-marker);
+    --ds-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23e2e0d8' stroke-opacity='.05' stroke-linecap='round'%3E%3Cpath d='M12 30c18-6 34-2 52 6'/%3E%3Cpath d='M140 18c10 14 30 20 50 16'/%3E%3Cpath d='M40 120c12 10 16 26 34 30'/%3E%3Cpath d='M150 110c-14 12-18 30-8 46'/%3E%3Cpath d='M90 70c20-2 30 8 44 4'/%3E%3Cpath d='M8 190c22-4 40 6 60 0'/%3E%3Cpath d='M120 196c14-8 34-6 46 2'/%3E%3Cpath d='M190 70c6 16 2 30 14 40'/%3E%3C/svg%3E");
+    --ds-rings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='25'%3E%3Ccircle cx='13' cy='21' r='3.2' fill='%23171a21' stroke='%23363a48'/%3E%3Crect x='9.5' y='1' width='7' height='21' rx='3.5' fill='%238f98ad' stroke='%23000' stroke-opacity='.7'/%3E%3Crect x='12' y='3' width='2' height='17' rx='1' fill='%23d7dbe4'/%3E%3C/svg%3E");
+    --ds-backdrop: rgb(6 8 12 / 72%);
+    --ds-stack-color: #0a0c11;
+    --ds-veil: rgb(34 37 48 / 86%);
+    --ds-shimmer: rgb(226 224 216 / 7%);
+    --ds-wash-blend: screen;   /* on dark paper, multiply would turn the sheet black */
+    --ds-shadow-float: 0 1rem 2.5rem rgb(0 0 0 / 50%);
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+        --ds-paper: #171a21;
+        --ds-paper-grid: #21242d;
+        --ds-surface: #222530;
+        --ds-overlay: #2d313d;
+        --ds-ink: #e2e0d8;
+        --ds-ink-soft: #adb0bc;
+        --ds-ink-faint: #80849a;
+        --ds-line-soft: #363a48;
+        --ds-edge: #777d8f;
+        --ds-shu: #f56750;
+        --ds-shu-deep: #f7876f;   /* lighter than shu here: hover and error text need more light on dark paper, not less */
+        --ds-shu-wash: #3d262b;
+        --ds-marker: #d8b041;
+        --ds-on-marker: #171a21;
+        --ds-band: #2d313d;
+        --ds-on-band: #e2e0d8;
+        --ds-marker-wash: #302d1d;
+        --ds-moss: #87c4a4;
+        --ds-moss-wash: #1f2f2d;
+        --ds-band-shift: 26%;
+        --ds-underline-shift: 0.26em;
+        --ds-image-filter: brightness(0.9);
+        --ds-marker-ink: var(--ds-marker);
+        --ds-fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23e2e0d8' stroke-opacity='.05' stroke-linecap='round'%3E%3Cpath d='M12 30c18-6 34-2 52 6'/%3E%3Cpath d='M140 18c10 14 30 20 50 16'/%3E%3Cpath d='M40 120c12 10 16 26 34 30'/%3E%3Cpath d='M150 110c-14 12-18 30-8 46'/%3E%3Cpath d='M90 70c20-2 30 8 44 4'/%3E%3Cpath d='M8 190c22-4 40 6 60 0'/%3E%3Cpath d='M120 196c14-8 34-6 46 2'/%3E%3Cpath d='M190 70c6 16 2 30 14 40'/%3E%3C/svg%3E");
+        --ds-rings: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='25'%3E%3Ccircle cx='13' cy='21' r='3.2' fill='%23171a21' stroke='%23363a48'/%3E%3Crect x='9.5' y='1' width='7' height='21' rx='3.5' fill='%238f98ad' stroke='%23000' stroke-opacity='.7'/%3E%3Crect x='12' y='3' width='2' height='17' rx='1' fill='%23d7dbe4'/%3E%3C/svg%3E");
+        --ds-backdrop: rgb(6 8 12 / 72%);
+        --ds-stack-color: #0a0c11;
+        --ds-veil: rgb(34 37 48 / 86%);
+        --ds-shimmer: rgb(226 224 216 / 7%);
+        --ds-wash-blend: screen;   /* on dark paper, multiply would turn the sheet black */
+        --ds-shadow-float: 0 1rem 2.5rem rgb(0 0 0 / 50%);
+        color-scheme: dark;
+    }
+}
+
+/* Đổi giao diện: trình duyệt hỗ trợ View Transitions thì cả trang mờ dần sang màu mới. */
+@media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--ds-duration-slow); }
+}
+
+@media (min-width: 64rem) {
+    :root {
+        --ds-text-lg: clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem);
+        --ds-text-xl: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
+        --ds-text-2xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+        --ds-text-display: clamp(2.25rem, 1.5rem + 3.2vw, 3.5rem);
+    }
+}
+
+/* Genkō shell: page background, header, sidebar, account menu, auth modal (DESIGN.md).
+   Shared by every page; screen styles below still read the legacy --nihongo-* tokens. */
+:root[data-kanji-font="mincho"] { --ds-font-jp: var(--ds-font-mincho-text); }
+:root[data-kanji-font="gothic"] { --ds-font-kanji: var(--ds-font-gothic); }
+
+body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
+
+:root {
+    accent-color: var(--ds-ink);
+    caret-color: var(--ds-shu);
+    scrollbar-color: var(--ds-ink-faint) transparent;
+}
+
+::selection { background: var(--ds-marker); color: var(--ds-on-marker); }
+:where(img, video) { filter: var(--ds-image-filter); }
+::-webkit-scrollbar-thumb { background: var(--ds-ink-faint); border-radius: var(--ds-radius-sm); }
+
+/* Display kanji opt out of the global Noto Sans JP rule in gloabal.css. */
+.ds-kanji { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); }
+
+/* The Grid Paper Rule: the grid lives on the page background only, and scrolls with the content. */
 .app-layout .main-content {
     min-inline-size: 0;
-    padding: var(--nihongo-gutter);
-    scroll-padding: var(--nihongo-gutter);
-    background: radial-gradient(ellipse at 95% 0%, #f4e9de, transparent 35rem), var(--nihongo-paper);
+    padding: var(--ds-gutter);
+    scroll-padding: var(--ds-gutter);
+    background-color: var(--ds-paper);
+    background-image:
+        linear-gradient(var(--ds-paper-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
+    background-size: var(--ds-grid-cell) var(--ds-grid-cell);
+    background-attachment: local;
+}
+
+/* Reserve the header row before global-utils.js injects the header (no layout jump on load). */
+.app-layout:not(:has(> .top-header))::before {
+    content: '';
+    flex: 0 0 auto;
+    display: block;
+    block-size: 4rem;
+    border-block-end: var(--ds-border);
+    background: var(--ds-surface);
 }
 
 .top-header {
     flex: 0 0 auto;
     height: auto;
     min-block-size: 4rem;
-    gap: 0.4rem;
-    padding: 0.45rem var(--nihongo-gutter);
-    background: var(--nihongo-surface);
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-2) var(--ds-gutter);
+    border-block-end: var(--ds-border);
+    background: var(--ds-surface);
 }
 
 .top-header :is(.header-left, .header-right, #header-auth-buttons) {
-    gap: clamp(0.2rem, 1vw, 0.65rem);
+    gap: clamp(0.25rem, 1vw, 0.75rem);
     min-inline-size: 0;
 }
+
+.top-header .header-left { gap: 0; }
 
 .top-header #header-auth-buttons { flex-wrap: wrap; justify-content: flex-end; }
 
 .top-header :is(.icon-btn, .btn-outline, .btn-fill, .user-avatar-btn) {
-    min-block-size: var(--nihongo-touch);
-    min-inline-size: var(--nihongo-touch);
-    border-radius: var(--nihongo-radius-sm);
-    font-size: 0.875rem;
+    min-block-size: var(--ds-touch);
+    min-inline-size: var(--ds-touch);
+    border-radius: var(--ds-radius-sm);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
 }
 
-.top-header :is(.btn-outline, .btn-fill) { padding: 0.4rem clamp(0.35rem, 1.5vw, 0.95rem); }
-.top-header .btn-outline { border-color: var(--nihongo-line); background: transparent; }
+.top-header :is(.btn-outline, .btn-fill) {
+    padding: var(--ds-space-1) clamp(0.5rem, 1.5vw, 1rem);
+    border: var(--ds-border);
+    white-space: nowrap;
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out);
+}
+
+.top-header .btn-outline { background: var(--ds-surface); color: var(--ds-ink); }
+.top-header .btn-fill { background: var(--ds-ink); color: var(--ds-surface); }
+/* Phones: one compact "Đăng nhập" action (the auth modal links to sign-up); both buttons return at 48rem. */
+.top-header #btn-show-register { display: none; }
+.top-header #btn-show-login { background: var(--ds-ink); color: var(--ds-surface); }
+@media (min-width: 48rem) {
+    .top-header #btn-show-register { display: inline-block; }
+    .top-header #btn-show-login { background: var(--ds-surface); color: var(--ds-ink); }
+}
+.top-header .icon-btn { color: var(--ds-ink); }
+
 .top-header .user-avatar-btn {
-    inline-size: var(--nihongo-touch);
-    block-size: var(--nihongo-touch);
+    inline-size: var(--ds-touch);
+    block-size: var(--ds-touch);
     padding: 0;
-    border: 0;
-    border-radius: 50%;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-round);
     overflow: hidden;
-    background: var(--nihongo-indigo);
+    background: var(--ds-ink);
 }
 
 .top-header .brand {
     display: inline-flex;
     align-items: center;
-    gap: clamp(0.25rem, 1vw, 0.65rem);
-    min-block-size: var(--nihongo-touch);
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-touch);
     text-decoration: none;
     white-space: nowrap;
-    color: var(--nihongo-ink);
-    font-family: var(--nihongo-display);
-    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.6rem);
-    letter-spacing: -0.03em;
+    color: var(--ds-ink);
+    font-family: var(--ds-font-ui);
+    font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
+    font-weight: var(--ds-weight-bold);
+    letter-spacing: var(--ds-tracking-display);
 }
 
+/* A square hanko: red-pen outline, Mincho glyph, slightly off-axis like a hand-pressed seal. */
 .brand-mark {
     display: grid;
     place-items: center;
-    inline-size: clamp(1.55rem, 3.5vw, 2.05rem);
+    inline-size: clamp(1.75rem, 1.5rem + 1vw, 2rem);
     aspect-ratio: 1;
-    border-radius: 0.5rem;
-    background: var(--nihongo-vermilion);
-    color: white;
-    font-size: 1rem;
+    border: var(--ds-border-width) solid var(--ds-shu);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-shu);
+    font-family: var(--ds-font-kanji);
+    font-size: 1.125rem;
+    font-weight: var(--ds-weight-kanji);
     line-height: 1;
+    transform: rotate(-4deg);
 }
 
 .top-navigation { display: none; }
 
 .top-navigation a {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--nihongo-touch);
-    padding-inline: clamp(0.6rem, 1.3vw, 1rem);
-    color: var(--nihongo-muted);
-    border-radius: var(--nihongo-radius-sm);
+    min-block-size: var(--ds-touch);
+    padding-inline: clamp(0.6rem, 1.2vw, 0.9rem);
+    color: var(--ds-ink-soft);
+    border-radius: var(--ds-radius-sm);
     text-decoration: none;
-    font-weight: 600;
-    transition: background-color var(--nihongo-fast), color var(--nihongo-fast);
+    font-weight: var(--ds-weight-medium);
+    transition: color var(--ds-duration-fast) var(--ds-ease-out);
 }
 
-.top-navigation [aria-current='page'] {
-    color: var(--nihongo-indigo);
-    background: var(--nihongo-indigo-soft);
+.top-navigation :is([aria-current='page'], [aria-current='location']) { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+
+/* Highlighter stroke under the current section's label. */
+.top-navigation a::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: clamp(0.5rem, 1.1vw, 0.8rem);
+    inset-block-end: calc(50% - 0.7em - 0.4 * var(--ds-underline-shift));
+    block-size: calc(0.5em - var(--ds-underline-shift));
+    background: var(--ds-marker);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--ds-duration-base) var(--ds-ease-out);
 }
 
-.main-body .sidebar {
-    inset-inline-start: 0;
-    inline-size: min(100%, 19rem);
-    color: var(--nihongo-ink);
-    box-shadow: var(--nihongo-shadow);
-    transform: translateX(-101%);
-    pointer-events: none;
-    transition: transform var(--nihongo-transition) var(--nihongo-ease);
+.top-navigation :is([aria-current='page'], [aria-current='location'])::after { transform: scaleX(1); }
+
+/* Account menu: a paper sheet instead of the old frosted glass. */
+.user-dropdown {
+    color: var(--ds-ink);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-overlay);
+    box-shadow: var(--ds-shadow-stack);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
 }
 
-.main-body .sidebar.show { transform: translateX(0); pointer-events: auto; }
-.sidebar-nav { gap: 0.35rem; padding: 0.75rem; }
-.sidebar-nav .nav-item { min-block-size: var(--nihongo-touch); padding: 0.65rem; line-height: 1.35; }
-.sidebar-nav .nav-label { min-inline-size: 0; overflow-wrap: anywhere; }
-.sidebar-nav .nav-item.active { background: var(--nihongo-indigo-soft); }
-.sidebar-nav .nav-icon { flex: 0 0 1.25rem; margin-inline-end: 0.55rem; text-align: center; font-size: 1rem; }
-.sidebar-nav .nav-submenu[hidden] { display: none; }
-.sidebar-nav .nav-submenu:not([hidden]) { max-height: none; opacity: 1; margin-block-start: 0.25rem; }
-.sidebar-nav .nav-parent .nav-chevron { transform: none; }
-.sidebar-nav [aria-expanded='true'] .nav-chevron { transform: rotate(180deg); }
+.user-dropdown .dropdown-item {
+    min-block-size: var(--ds-touch);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+}
+
+.user-dropdown .dropdown-role-label { color: var(--ds-ink-soft); }
+/* Công tắc giao diện tối trong menu: trạng thái Bật/Tắt hiện ở cuối dòng (trình đọc màn hình đã có aria-pressed). */
+.user-dropdown #btn-toggle-theme { display: flex; align-items: center; gap: var(--ds-space-2); inline-size: 100%; text-align: start; }
+.user-dropdown #btn-toggle-theme::after { content: "Tắt" / ""; margin-inline-start: auto; color: var(--ds-ink-soft); font-size: var(--ds-text-xs); font-weight: var(--ds-weight-semibold); }
+.user-dropdown #btn-toggle-theme[aria-pressed="true"]::after { content: "Bật" / ""; color: var(--ds-moss); }
+.user-dropdown .text-danger { color: var(--ds-shu-deep) !important; }
+
+.auth-modal-overlay { background: var(--ds-backdrop); }
 
 .auth-modal-overlay .auth-box {
     inline-size: min(100% - 1.5rem, 26rem);
     max-block-size: calc(100vh - 1.5rem);
     max-block-size: calc(100dvh - 1.5rem);
     overflow: auto;
-    padding: clamp(0.9rem, 4vw, 2rem);
-    border-radius: var(--nihongo-radius);
-    background: var(--nihongo-surface);
+    padding: clamp(1rem, 4vw, 2rem);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-overlay);
+    box-shadow: var(--ds-shadow-stack);
 }
 
 .auth-box .close-modal,
 .auth-box #toggle-password {
     display: grid;
     place-items: center;
-    min-inline-size: var(--nihongo-touch);
-    min-block-size: var(--nihongo-touch);
+    min-inline-size: var(--ds-touch);
+    min-block-size: var(--ds-touch);
     border: 0;
-    border-radius: var(--nihongo-radius-sm);
+    border-radius: var(--ds-radius-sm);
     background: transparent;
-    color: var(--nihongo-muted);
-    cursor: pointer;
+    color: var(--ds-ink-soft);
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.auth-box .close-modal { position: sticky; inset-block-start: 0; inset-inline-end: auto; margin-inline-start: auto; background: var(--nihongo-surface); }
+.auth-box .close-modal { position: sticky; inset-block-start: 0; inset-inline-end: auto; margin-inline-start: auto; background: var(--ds-overlay); }
 .auth-modal-overlay { inset: 0; width: auto; height: auto; }
-.auth-box #auth-title { font-family: var(--nihongo-display); font-size: clamp(1.6rem, 1.4rem + 0.8vw, 2rem); }
-.auth-box .auth-input { min-block-size: var(--nihongo-touch); min-inline-size: 0; font-size: 1rem; }
+.auth-modal-overlay .auth-box, .confirm-modal-overlay { animation: none; }
+.auth-box #auth-title { color: var(--ds-ink); font-family: var(--ds-font-ui); font-size: var(--ds-text-xl); letter-spacing: var(--ds-tracking-display); }
+
+.auth-box .auth-input,
+.auth-input {
+    min-block-size: var(--ds-touch);
+    min-inline-size: 0;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font-size: 1rem;
+    line-height: 1.25; /* a fixed line box keeps fields the same height before and after the web font swaps in */
+}
+
+.auth-input::placeholder { color: var(--ds-ink-soft); }
+.auth-input:focus { border-color: var(--ds-ink); box-shadow: 0 0 0 3px var(--ds-focus-halo); }
 .auth-box #auth-password { margin-block-end: 0; padding-inline-end: 3.25rem; }
 .auth-box #toggle-password { position: absolute; inset-inline-end: 0.125rem; inset-block-start: 50%; translate: 0 -50%; }
+.auth-btn { border-radius: var(--ds-radius-sm); background: var(--ds-ink); color: var(--ds-surface); }
+.auth-switch { color: var(--ds-ink-soft); }
+.auth-switch a { color: var(--ds-ink); text-decoration: underline; text-decoration-color: var(--ds-marker); text-decoration-thickness: 0.3em; text-underline-offset: calc(-0.1em + var(--ds-underline-shift)); text-decoration-skip-ink: none; }
+
+.confirm-modal-overlay { background: var(--ds-backdrop); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+.confirm-box {
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-overlay);
+    box-shadow: var(--ds-shadow-stack);
+}
+
+.confirm-box h3 { color: var(--ds-ink); }
+.confirm-box p { color: var(--ds-ink-soft); }
+.confirm-icon { color: var(--ds-shu); }
+.confirm-buttons :is(button) { min-block-size: var(--ds-touch); border-radius: var(--ds-radius-sm); }
+.confirm-buttons .btn-cancel { border: var(--ds-border); background: var(--ds-surface); color: var(--ds-ink); }
+.confirm-buttons .btn-ok { border: var(--ds-border-width) solid var(--ds-shu); background: var(--ds-shu); color: var(--ds-surface); }
+.tts-btn { color: var(--ds-ink-soft); border-radius: var(--ds-radius-sm); }
 
 /* Screen surfaces and feature-specific treatments. */
 :is(.news-panel-container, .admin-panel-container, .translate-container, .profile-container, .report-container, .about-container, .creator-container, .match-container, .my-sets-section) {
@@ -212,129 +511,199 @@
     margin: 0 auto;
 }
 
-:is(.news-panel-container, .admin-panel-container, .match-container, .creator-container) { max-inline-size: var(--nihongo-content); }
+:is(.news-panel-container, .admin-panel-container, .match-container, .creator-container) { max-inline-size: var(--ds-page-max); }
 :is(.translate-container, .profile-container, .report-container, .about-container) { padding: 0; }
 
 :is(.news-panel-container, .admin-panel-container, .translate-card, .profile-card, .report-card, .about-card, .match-header) {
-    padding: clamp(0.9rem, 3.1vw, 2.35rem);
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius);
-    background: var(--nihongo-surface);
-    box-shadow: var(--nihongo-shadow);
+    padding: clamp(1rem, 3vw, 2rem);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-stack);
 }
 
 :is(.news-header, .translate-header, .profile-header-section, .report-header-section, .match-header, .selection-header, .about-hero, .admin-page-title, .deck-list-heading) {
-    animation: nihongo-rise 380ms var(--nihongo-ease);
+    animation: ds-reveal-up var(--ds-duration-reveal) var(--ds-ease-out) backwards;
 }
 
 :is(.news-title, .translate-header h2, .profile-header-section h2, .report-header-section h2, .match-header h2, .selection-header h2, .about-hero h2, .admin-page-title, .deck-list-heading h3, .history-title) {
-    color: var(--nihongo-ink);
-    font-family: var(--nihongo-display);
-    font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.5rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.035em;
+    color: var(--ds-ink);
+    font-family: var(--ds-font-ui);
+    font-size: var(--ds-text-2xl);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    letter-spacing: var(--ds-tracking-display);
     overflow-wrap: anywhere;
 }
 
-.news-header { border-block-end-color: var(--nihongo-line); }
-.news-title i { color: var(--nihongo-green); }
-.news-card { height: auto; min-block-size: 8rem; border: 1px solid var(--nihongo-line); border-radius: var(--nihongo-radius-sm); }
+.news-header { border-block-end-color: var(--ds-line-soft); }
+.news-title i { color: var(--ds-moss); }
+.news-card { height: auto; min-block-size: 8rem; border: 1px solid var(--ds-line-soft); border-radius:  var(--ds-radius-sm); }
 .news-card .news-card-img-container { align-self: stretch; height: auto; min-block-size: 4rem; }
-.news-card-open { min-block-size: var(--nihongo-touch); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.news-card-open { min-block-size: var(--ds-touch); padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: var(--ds-cursor-pointer, pointer); overflow-wrap: anywhere; }
 .news-card-open::after { content: ''; position: absolute; inset: 0; }
-.news-card:focus-within { outline: 2px solid var(--nihongo-focus); outline-offset: 2px; }
+.news-card:focus-within { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .news-detail-box#news-detail-modal {
     inline-size: min(100% - 1.5rem, 42rem);
     max-block-size: calc(100vh - 1.5rem);
     max-block-size: calc(100dvh - 1.5rem);
     padding: 0;
     overflow: auto;
-    border: 1px solid var(--nihongo-line);
-    color: var(--nihongo-ink);
-    background: var(--nihongo-surface);
+    border: 1px solid var(--ds-line-soft);
+    color: var(--ds-ink);
+    background: var(--ds-overlay);
 }
-.news-detail-box::backdrop { background: rgb(27 29 46 / 65%); }
-.news-modal-controls { position: sticky; inset-block-start: 0; z-index: 12; display: flex; justify-content: end; padding: 0.35rem 0.7rem; background: var(--nihongo-surface); }
-.news-modal-controls .close-detail-modal { position: static; min-inline-size: var(--nihongo-touch); min-block-size: var(--nihongo-touch); border: 1px solid var(--nihongo-line); box-shadow: none; }
+.news-detail-box::backdrop { background: var(--ds-ink-soft); }
+.news-modal-controls { position: sticky; inset-block-start: 0; z-index: 12; display: flex; justify-content: end; padding: 0.35rem 0.7rem; background: var(--ds-overlay); }
+.news-modal-controls .close-detail-modal { position: static; min-inline-size: var(--ds-touch); min-block-size: var(--ds-touch); border: 1px solid var(--ds-line-soft); box-shadow:  none; }
 .news-modal-title-text, .news-modal-body-text { overflow-wrap: anywhere; }
 :is(.news-card-title, .set-row-title, .history-word-text, .developer-text, .profile-user-info) { overflow-wrap: anywhere; }
-.translate-card { --accent-color: var(--nihongo-indigo); --accent-hover: var(--nihongo-indigo-deep); }
-.translate-header .header-icon { flex: 0 0 auto; color: white; background: var(--nihongo-indigo); }
-.translate-card .workspace-panel { min-inline-size: 0; background: var(--nihongo-paper); border-color: var(--nihongo-line); }
-.translate-card .btn-translate-submit { background: var(--nihongo-indigo); }
+.translate-header .header-icon { flex: 0 0 auto; }
+.translate-card .workspace-panel { min-inline-size: 0; }
 .translate-card .result-content-box { overflow-wrap: anywhere; }
 :is(.profile-header-section, .report-header-section) { flex-wrap: wrap; gap: 0.85rem; }
-.report-icon-container { color: var(--nihongo-vermilion); background: var(--nihongo-rose); }
-.about-hero { padding: clamp(0.85rem, 4vw, 2.5rem); border-radius: var(--nihongo-radius-sm); background: var(--nihongo-indigo-soft); }
-.about-hero .about-logo { animation: nihongo-rise 470ms var(--nihongo-ease); }
-.about-description p { color: var(--nihongo-ink); }
-.deck-list-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.85rem; margin-block-end: 1rem; }
-.deck-list-heading h3 { margin: 0; }
-.deck-list-heading .primary-btn { display: inline-flex; align-items: center; gap: 0.55rem; min-block-size: var(--nihongo-touch); padding: 0.65rem 0.9rem; border-radius: var(--nihongo-radius-sm); background: var(--nihongo-indigo); text-decoration: none; }
-.my-sets-section .set-row { background: var(--nihongo-surface); border-color: var(--nihongo-line); }
-.page-flashcard { --learn-bg: #22294a; --learn-card-bg: #333e65; --learn-progress-empty: #272f50; --learn-progress-fill: #e4b681; }
-.page-flashcard .fc-back { color: var(--nihongo-ink); background: var(--nihongo-indigo-soft); }
-.selection-view .selection-card { color: var(--nihongo-ink); background: var(--nihongo-surface); border-color: var(--nihongo-line); }
-.selection-view .selection-card-icon { color: var(--nihongo-indigo); background: var(--nihongo-indigo-soft); }
-.selection-view { padding: clamp(1rem, 3vw, 2rem); margin-block: 0; border-radius: var(--nihongo-radius); }
+.report-icon-container { color: var(--ds-shu-deep); background: var(--ds-shu-wash); }
+.about-hero { padding: clamp(0.85rem, 4vw, 2.5rem); border-radius:  var(--ds-radius-sm); background: var(--ds-marker-wash); }
+.about-hero .about-logo { animation: nihongo-rise 470ms var(--ds-ease-out); }
+.about-description p { color: var(--ds-ink); }
+.deck-list-heading { display: flex; align-items: center; gap: var(--ds-space-2); }
+.deck-list-heading h3 { flex: 1; min-width: 0; margin: 0; }
+.my-sets-section .set-row { background: var(--ds-surface); border: var(--ds-border); }
+.page-flashcard .fc-back { color: var(--ds-ink); background: var(--ds-marker-wash); }
+.selection-view .selection-card { color: var(--ds-ink); background: var(--ds-surface); border-color: var(--ds-line-soft); }
+.selection-view .selection-card-icon { color: var(--ds-ink); background: var(--ds-marker-wash); }
+.selection-view { padding: clamp(1rem, 3vw, 2rem); margin-block: 0; border-radius:  var(--ds-radius-sm); }
 .selection-view .selection-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.75rem; }
 .selection-view .selection-card { min-inline-size: 0; padding: clamp(0.9rem, 3vw, 1.75rem); overflow-wrap: anywhere; }
 .match-header { gap: 0.8rem; flex-wrap: wrap; }
 .match-header h2 { margin: 0; }
-.match-header h2 i { color: var(--nihongo-vermilion); }
-.match-header p { margin: 0.4rem 0 0; color: var(--nihongo-muted); }
+.match-header h2 i { color: var(--ds-ink); }
+.match-header p { margin: 0.4rem 0 0; color: var(--ds-ink-soft); }
 .match-header .match-controls { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.5rem; align-items: center; inline-size: 100%; }
-.match-controls select { flex: 1 1 9rem; min-inline-size: 0; min-block-size: var(--nihongo-touch); margin: 0; font-size: 1rem; }
-.match-controls button { min-block-size: var(--nihongo-touch); }
-.match-container .stat-box { border-color: var(--nihongo-line); background: var(--nihongo-surface); }
-.match-container .control-btn { min-inline-size: var(--nihongo-touch); min-block-size: var(--nihongo-touch); }
-.match-container .match-card.selected { border-color: var(--nihongo-indigo); background: var(--nihongo-indigo-soft); }
-.match-container .match-card:active:not(:disabled) { border-color: var(--nihongo-focus); }
+.match-controls select { flex: 1 1 9rem; min-inline-size: 0; min-block-size: var(--ds-touch); margin: 0; font-size: 1rem; }
+.match-controls button { min-block-size: var(--ds-touch); }
+.match-container .stat-box { border-color: var(--ds-line-soft); background: var(--ds-surface); }
+.match-container .control-btn { min-inline-size: var(--ds-touch); min-block-size: var(--ds-touch); }
 .admin-panel-container .admin-tabs { flex-wrap: wrap; white-space: normal; }
-.admin-panel-container .admin-tab { min-block-size: var(--nihongo-touch); }
-.admin-panel-container .admin-tab.active { color: var(--nihongo-indigo); border-color: currentColor; background: var(--nihongo-indigo-soft); }
-.admin-panel-container .analytic-card { min-inline-size: 0; background: var(--nihongo-paper); }
+.admin-panel-container .admin-tab { min-block-size: var(--ds-touch); }
+.admin-panel-container .admin-tab.active { color: var(--ds-ink); border-color: currentColor; background: var(--ds-marker-wash); }
+.admin-panel-container .analytic-card { min-inline-size: 0; background: var(--ds-paper); }
 
-.ai-panel {
-    max-inline-size: 64rem;
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius);
-    background: var(--nihongo-surface);
-    box-shadow: var(--nihongo-shadow);
+.toast-container {
+    inset-inline-end: var(--ds-gutter);
+    max-inline-size: calc(100% - 2 * var(--ds-gutter));
 }
 
-.ai-panel .chat-header { border-radius: var(--nihongo-radius) var(--nihongo-radius) 0 0; background: var(--nihongo-indigo-soft); }
-.ai-panel .avatar { color: white; background: var(--nihongo-indigo); font-size: 1.25rem; }
-.ai-panel .header-info h3 { font: 700 clamp(1.2rem, 1rem + 0.6vw, 1.65rem) / 1.2 var(--nihongo-display); }
-.ai-panel .chat-history { background: radial-gradient(ellipse at top right, var(--nihongo-paper), transparent 22rem); }
-.ai-panel .message { animation: nihongo-rise var(--nihongo-transition) var(--nihongo-ease); }
-.ai-panel .msg-ai { background: var(--nihongo-indigo-soft); border-color: var(--nihongo-line); color: var(--nihongo-ink); }
-.ai-panel .msg-user, .ai-panel .send-btn { background: var(--nihongo-indigo); color: white; }
-.ai-panel .chat-input-area { border-radius: 0 0 var(--nihongo-radius) var(--nihongo-radius); }
+/* Full ink frame and a status icon instead of the old coloured side bar. */
+.toast {
+    min-inline-size: min(15rem, 100%);
+    border: var(--ds-border);
+    border-radius:  var(--ds-radius-sm);
+    background: var(--ds-overlay);
+    color: var(--ds-ink);
+    box-shadow:  var(--ds-shadow-float);
+    overflow-wrap: anywhere;
+    animation: none;
+}
+
+.toast i { color: var(--ds-ink); }
+.toast.success i { color: var(--ds-moss); }
+.toast.error { border-color: var(--ds-shu); }
+.toast.error i { color: var(--ds-shu); }
 
 /* Shared keyboard and pointer feedback. */
 :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--nihongo-focus);
+    outline: 2px solid var(--ds-focus);
     outline-offset: 0.15rem;
 }
 
-.top-header :is(button, a):focus-visible,
-.sidebar-nav :is(button, a):focus-visible { outline-offset: -0.15rem; }
+.top-header :is(button, a):focus-visible { outline-offset: -0.15rem; }
 
-.top-navigation a:active { box-shadow: inset 0 0 0 2px rgb(96 87 145 / 28%); }
+.top-header :is(.btn-outline, .btn-fill, .icon-btn):active { transform: scale(var(--ds-press-scale)); }
+.top-header .user-avatar-btn[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--ds-focus-halo); }
+.top-header #sidebar-toggle[aria-expanded='true'] { background: var(--ds-marker-wash); color: var(--ds-ink); }
 
 @media (hover: hover) {
-    .top-navigation a:hover, .sidebar-nav .nav-item:hover { background: var(--nihongo-indigo-soft); color: var(--nihongo-indigo); }
-    .ai-panel .send-btn:hover:not(:disabled) { background: var(--nihongo-indigo-deep); }
-    .translate-card .btn-translate-submit:hover, .deck-list-heading .primary-btn:hover { background: var(--nihongo-indigo-deep); }
+    .top-navigation a:hover { color: var(--ds-ink); }
+    .top-navigation a:not([aria-current]):hover::after { transform: scaleX(1); opacity: 0.45; }
+    .top-header :is(.btn-outline, .btn-fill):hover { transform: translateY(var(--ds-lift-distance)); box-shadow: var(--ds-shadow-stack-sm); }
+    .top-header .btn-outline:hover { background: var(--ds-surface); }
+    .top-header .btn-fill:hover { background: var(--ds-ink); border-color: var(--ds-ink); }
+    .top-header .icon-btn:hover { color: var(--ds-ink); background: var(--ds-marker-wash); }
+    .user-dropdown .dropdown-item:hover { background: var(--ds-marker-wash); color: var(--ds-ink); text-shadow: none; }
+    .user-dropdown .text-danger:hover { background: var(--ds-shu-wash) !important; text-shadow: none; }
+    .auth-btn:hover { background: var(--ds-ink-soft); }
+    .confirm-buttons .btn-cancel:hover { background: var(--ds-marker-wash); }
+    .tts-btn:hover { color: var(--ds-ink); background: var(--ds-marker-wash); }
 }
 
 @media (min-width: 64rem) {
-    .top-header { display: grid; grid-template-columns: 1fr auto 1fr; }
-    .top-navigation { display: flex; gap: 0.25rem; }
+    /* Sides share the leftover space so the nav stays centred, but never shrink below their content. */
+    .top-header { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); }
+    .top-header #header-auth-buttons { flex-wrap: nowrap; }
+    .top-navigation { display: flex; gap: 0; }
     .top-header .header-right { justify-content: end; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .top-navigation :is([aria-current='page'], [aria-current='location'])::after {
+        animation: ds-marker-in var(--ds-duration-slow) var(--ds-ease-out) backwards;
+    }
+
+    :where(.sidebar-nav, .user-dropdown, .news-cards-grid, .sets-list, .selection-grid, .study-catalog, .study-result-totals) > :nth-child(2) {
+        --nihongo-stagger-index: 1;
+    }
+    :where(.sidebar-nav, .user-dropdown, .news-cards-grid, .sets-list, .selection-grid, .study-catalog, .study-result-totals) > :nth-child(3) {
+        --nihongo-stagger-index: 2;
+    }
+    :where(.sidebar-nav, .user-dropdown, .news-cards-grid, .sets-list, .selection-grid, .study-catalog, .study-result-totals) > :nth-child(n+4) {
+        --nihongo-stagger-index: 3;
+    }
+
+    :is(.sidebar.show .sidebar-nav, .user-dropdown.show) > :nth-child(-n+6) {
+        animation: nihongo-menu-in var(--nihongo-transition) var(--nihongo-ease)
+            calc(var(--nihongo-stagger-index, 0) * var(--nihongo-stagger-step)) backwards;
+    }
+
+    :is(.news-cards-grid, .sets-list, .selection-grid,
+        .study-catalog, .study-result-totals) > :nth-child(-n+6) {
+        animation: nihongo-content-in var(--nihongo-panel-duration) var(--nihongo-ease)
+            calc(var(--nihongo-stagger-index, 0) * var(--nihongo-stagger-step)) backwards;
+    }
+
+    :is(.auth-modal-overlay.show, .confirm-modal-overlay) { animation: nihongo-fade-in var(--nihongo-fast) ease; }
+    :is(.auth-modal-overlay.show .auth-box, .confirm-modal-overlay .confirm-box,
+        .news-detail-box[open], .account-deletion-dialog[open], .study-submit-dialog[open]) {
+        animation: nihongo-content-in var(--nihongo-panel-duration) var(--nihongo-ease);
+    }
+
+    :is(.news-detail-box, .account-deletion-dialog, .admin-dialog, .study-submit-dialog)[open]::backdrop {
+        animation: nihongo-fade-in var(--nihongo-fast) ease;
+    }
+
+    :is(.result-content-box, .listening-feedback-screen, .learn-question-header, #test-results:not([hidden])) {
+        animation: nihongo-content-in var(--nihongo-panel-duration) var(--nihongo-ease);
+    }
+
+
+    .toast {
+        animation: nihongo-menu-in var(--nihongo-transition) var(--nihongo-ease),
+            nihongo-fade-out var(--nihongo-fast) ease 2.84s forwards;
+    }
+}
+
+@keyframes nihongo-fade-in { from { opacity: 0; } }
+@keyframes nihongo-fade-out { to { opacity: 0; } }
+@keyframes nihongo-content-in {
+    from { opacity: 0.55; translate: 0 0.38rem; }
+    to { opacity: 1; translate: none; }
+}
+@keyframes nihongo-menu-in {
+    from { opacity: 0.5; translate: -0.32rem 0; }
+    to { opacity: 1; translate: none; }
+}
+
 
 @keyframes nihongo-rise {
     from { opacity: 0; transform: translateY(0.55rem); }
@@ -348,7 +717,172 @@
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
         animation-delay: 0ms !important;
         scroll-behavior: auto !important;
     }
 }
+.user-avatar-image {
+    inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: 1;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+.account-deletion-dialog {
+    --deletion-space: 1rem;
+    --deletion-gap: 0.625rem;
+    box-sizing: border-box;
+    inline-size: min(28rem, calc(100% - 2 * var(--deletion-space)));
+    max-block-size: calc(100vh - 2 * var(--deletion-space));
+    max-block-size: calc(100dvh - 2 * var(--deletion-space));
+    padding: var(--deletion-space);
+    overflow: auto;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-overlay);
+    color: var(--ds-ink);
+    overflow-wrap: anywhere;
+}
+
+.account-deletion-dialog::backdrop {
+    background: var(--ds-backdrop);
+}
+
+.account-deletion-dialog form {
+    display: grid;
+    gap: var(--deletion-gap);
+}
+
+.account-deletion-dialog h2 {
+    margin: 0;
+    font-size: clamp(1.125rem, 1rem + 1vw, 1.5rem);
+}
+
+.account-deletion-dialog p {
+    margin: 0;
+}
+
+.account-deletion-password input {
+    box-sizing: border-box;
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    margin-block-start: var(--deletion-gap);
+    padding-inline: var(--deletion-gap);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.account-deletion-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--deletion-gap);
+}
+
+.account-deletion-actions button {
+    flex: 1 1 auto;
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+}
+
+.account-deletion-dialog :focus-visible {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+}
+
+.account-deletion-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   Bottom sheet (phones and tablets) that is plain inline content on desktop.
+   Markup: .ds-sheet[id] > .ds-sheet-header (title + .ds-sheet-close), opened by a
+   .ds-sheet-toggle[aria-controls][aria-expanded]; window.initBottomSheet toggles .is-open.
+========================================================= */
+.ds-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1200;
+    display: grid;
+    align-content: start;
+    gap: var(--ds-space-3);
+    max-block-size: min(80dvh, 36rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--ds-gutter) calc(var(--ds-space-4) + env(safe-area-inset-bottom));
+    border-block-start: var(--ds-border);
+    border-radius: var(--ds-radius-md) var(--ds-radius-md) 0 0;
+    background: var(--ds-overlay);
+    color: var(--ds-ink);
+    /* The page behind is inert while the sheet is open; this wash says so. */
+    box-shadow: 0 0 0 100vmax var(--ds-backdrop);
+}
+.ds-sheet:not(.is-open) { display: none; }
+.ds-sheet-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    padding-block: var(--ds-space-2) var(--ds-space-1);
+    background: var(--ds-overlay);
+}
+.ds-sheet-header > :is(h2, h3) { margin: 0; color: var(--ds-ink); font-size: var(--ds-text-lg); }
+.ds-sheet-close {
+    display: grid;
+    place-items: center;
+    inline-size: var(--ds-touch);
+    block-size: var(--ds-touch);
+    padding: 0;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-overlay);
+    color: var(--ds-ink);
+    font: inherit;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.ds-sheet-close:active { background: var(--ds-marker-wash); }
+/* Text that is a visible label on desktop and only an accessible name on smaller screens. */
+.ds-label-wide {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+@media (hover: hover) {
+    .ds-sheet-close:hover { background: var(--ds-marker-wash); }
+}
+@media (min-width: 64rem) {
+    .ds-sheet, .ds-sheet:not(.is-open) { display: contents; }
+    .ds-sheet-header, .ds-sheet-toggle { display: none; }
+    .ds-label-wide { position: static; inline-size: auto; block-size: auto; margin: 0; overflow: visible; clip-path: none; white-space: normal; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ds-sheet.is-open { animation: ds-sheet-in var(--ds-duration-base) var(--ds-ease-out); }
+}
+@keyframes ds-sheet-in { from { transform: translateY(100%); } }
+
+/* Site cursor: ink nib, minimal ink hand on actions. Mouse/trackpad only; touch keeps native behaviour. */
+@media (pointer: fine) {
+    :root {
+        --ds-cursor: url("/Global/cursor-nib.svg") 2 2, auto;
+        --ds-cursor-pointer: url("/Global/cursor-hand.svg") 11 2, pointer;
+    }
+    html { cursor: var(--ds-cursor); }
+    :where(a[href], button, summary, select, label[for], [role="button"], input:is([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="file"], [type="color"], [type="range"])) { cursor: var(--ds-cursor-pointer); }
+    :where(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="button"], [type="reset"], [type="file"], [type="color"], [type="range"]), textarea, [contenteditable]:not([contenteditable="false"])) { cursor: text; }
+    :is(button, input, select, textarea):disabled, [aria-disabled="true"] { cursor: not-allowed; }
+}
+
+/* Sakuga effects canvas (vendor/sakuga-vfx): the core puts it above everything (z-index 2147483000), so drawn clouds and
+   checks covered the header when the page scrolled. Keep it over the content but under the header (200), the sidebar (100)
+   and its overlay (90), modals and toasts. body > beats the core's own canvas.sakuga-fx rule, which loads later. */
+body > canvas.sakuga-fx { z-index: 80; }

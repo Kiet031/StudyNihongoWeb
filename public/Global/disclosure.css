@@ -1,0 +1,35 @@
+.nihongo-disclosure > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    list-style: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.nihongo-disclosure > summary::-webkit-details-marker { display: none; }
+.nihongo-disclosure > summary::after {
+    flex: 0 0 0.45rem;
+    block-size: 0.45rem;
+    margin-inline: 0.25rem;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    rotate: 45deg;
+    content: '';
+    transition: rotate var(--nihongo-transition) var(--nihongo-ease);
+}
+.nihongo-disclosure[open] > summary::after { rotate: 225deg; }
+
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+    .nihongo-disclosure { interpolate-size: allow-keywords; }
+    .nihongo-disclosure::details-content {
+        block-size: 0;
+        overflow: clip;
+        opacity: 0;
+        transition: block-size var(--nihongo-transition) var(--nihongo-ease), opacity var(--nihongo-fast), content-visibility var(--nihongo-transition) allow-discrete;
+    }
+    .nihongo-disclosure[open]::details-content { block-size: auto; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nihongo-disclosure > summary::after, .nihongo-disclosure::details-content { transition: none; }
+}

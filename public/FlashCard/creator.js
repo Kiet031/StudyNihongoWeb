@@ -1,8 +1,9 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.authSession.ready;
     /* =========================================================
        1. KIỂM TRA BẢO MẬT & ĐĂNG NHẬP GUEST
        ========================================================= */
-    if (!localStorage.getItem('token')) {
+    if (!window.authSession.isSignedIn()) {
         window.showAuthRedirectModal("Vui lòng đăng nhập để sử dụng tính năng tạo học phần mới!");
         return;
     }
@@ -119,19 +120,19 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
             <div class="row-body-inputs">
                 <div class="input-box-wrap">
-                    <span class="card-label">THUẬT NGỮ</span>
-                    <textarea class="card-textarea term-input" rows="1" lang="ja" placeholder="Nhập thuật ngữ...">${term}</textarea>
+                    <span class="card-label">Thuật ngữ</span>
+                    <textarea class="card-textarea term-input" rows="1" lang="ja" placeholder="Nhập thuật ngữ...">${window.escapeHtml(term)}</textarea>
                 </div>
                 <div class="input-box-wrap">
-                    <span class="card-label">ĐỊNH NGHĨA</span>
-                    <textarea class="card-textarea def-input" rows="1" placeholder="Nhập định nghĩa...">${definition}</textarea>
+                    <span class="card-label">Định nghĩa</span>
+                    <textarea class="card-textarea def-input" rows="1" placeholder="Nhập định nghĩa...">${window.escapeHtml(definition)}</textarea>
                 </div>
                 
                 <!-- Ô TẢI ẢNH CỤC BỘ -->
                 <div class="card-image-box" title="Click để tải ảnh minh họa">
                     <input type="file" class="row-image-input" accept="image/*" style="display: none;">
                     ${imgBase64 ? `
-                        <img src="${imgBase64}" class="card-image-preview">
+                        <img src="${window.escapeHtml(imgBase64)}" class="card-image-preview">
                         <button class="card-image-remove" title="Xóa ảnh"><i class="fa-solid fa-xmark"></i></button>
                     ` : `
                         <i class="fa-regular fa-image image-upload-icon"></i>
@@ -390,8 +391,8 @@ document.addEventListener("DOMContentLoaded", () => {
             div.className = 'preview-mini-card';
             div.innerHTML = `
                 <span class="preview-index">${i + 1}</span>
-                <span class="preview-col term" title="${card.term}">${card.term || '<Rỗng>'}</span>
-                <span class="preview-col definition" title="${card.definition}">${card.definition || '<Rỗng>'}</span>
+                <span class="preview-col term" title="${window.escapeHtml(card.term)}">${window.escapeHtml(card.term || '<Rỗng>')}</span>
+                <span class="preview-col definition" title="${window.escapeHtml(card.definition)}">${window.escapeHtml(card.definition || '<Rỗng>')}</span>
             `;
             bulkPreviewList.appendChild(div);
         }
@@ -473,7 +474,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 let formattedBack = `<div class="fc-dynamic-field" lang="ja" style="font-size: 32px; line-height: 1.5;">${definition}</div>`;
                 if (imgBase64) {
                     // Nhét inline base64 của ảnh thẳng vào HTML mặt sau
-                    formattedBack += `<div style="text-align: center; margin-top: 15px;"><img src="${imgBase64}" style="max-height: 140px; max-width: 100%; border-radius: 8px; border: 1px solid var(--dark-border);" /></div>`;
+                    formattedBack += `<div style="text-align: center; margin-top: 15px;"><img src="${window.escapeHtml(imgBase64)}" style="max-height: 140px; max-width: 100%; border-radius: var(--ds-radius-sm); border: 1px solid var(--dark-border);" /></div>`;
                 }
 
                 cardsToSave.push({
@@ -500,8 +501,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const response = await fetchWithAuth('/api/flashcards/create-set', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
                     title: title + (description ? ` - ${description}` : ''),
@@ -582,7 +582,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `
                     <label class="column-badge-btn ${isActive ? 'active' : ''}" data-index="${i}">
                         <input type="radio" name="front-column-radio" value="${i}" ${isActive ? 'checked' : ''}>
-                        <span>${col}</span>
+                        <span>${window.escapeHtml(col)}</span>
                     </label>
                 `;
             } else {
@@ -590,7 +590,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return `
                     <label class="column-badge-btn ${isActive ? 'active-back' : ''}" data-index="${i}">
                         <input type="checkbox" name="back-column-checkbox" value="${i}" ${isActive ? 'checked' : ''}>
-                        <span>${col}</span>
+                        <span>${window.escapeHtml(col)}</span>
                     </label>
                 `;
             }
@@ -715,8 +715,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const frontHTML = buildFront(sampleRow);
         const backHTML = buildBack(sampleRow);
 
-        previewFrontVal.innerHTML = frontHTML || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
-        previewBackVal.innerHTML = backHTML || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
+        previewFrontVal.innerHTML = window.safeFlashcardHtml(frontHTML) || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
+        previewBackVal.innerHTML = window.safeFlashcardHtml(backHTML) || '<span style="color: var(--dark-text-muted); font-style: italic;">Trống (Chưa chọn cột)</span>';
     }
 
     // 1. ĐỌC NHIỀU FILE SONG SONG VÀ KIỂM TRA LỖI CẤU TRÚC
@@ -806,7 +806,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Cập nhật giao diện tệp tin
             loadedFilesList.innerHTML = results.map(f => `
-                <li><strong>${f.name}</strong> - <em>${f.rows.length - (hasHeaders ? 1 : 0)} từ vựng</em></li>
+                <li><strong>${window.escapeHtml(f.name)}</strong> - <em>${f.rows.length - (hasHeaders ? 1 : 0)} từ vựng</em></li>
             `).join('');
 
             multiFileUploadContainer.style.display = 'none';
@@ -846,7 +846,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     function getMappedCardHTML(headerExists, selectedCols, isFront) {
-        const separator = ' <span style="color: #6c5ce7; font-weight: bold; margin: 0 8px;">-</span> ';
+        const separator = ' <span style="color: var(--ds-ink); font-weight: bold; margin: 0 8px;">-</span> ';
         const indices = selectedCols.map(col => excelColumns.indexOf(col)).filter(idx => idx !== -1);
 
         return function (row) {
@@ -874,9 +874,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const buildBack = getMappedCardHTML(hasHeaders, selectedBackOrder, false);
 
             const stripHTML = (html) => {
-                let tmp = document.createElement("DIV");
-                tmp.innerHTML = html;
-                return tmp.textContent || tmp.innerText || "";
+                return window.textFromHtml(html);
             };
 
             uploadedFiles.forEach(file => {
@@ -898,10 +896,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             mergePreviewCount.innerText = `Xem trước từ vựng (${mergedCards.length} thẻ)`;
             mergePreviewList.innerHTML = mergedCards.map((c, i) => `
-                <div class="preview-row-item" style="padding: 10px; background: #ffffff; border: 1px solid var(--light-border); border-radius: 6px; display: grid; grid-template-columns: 40px 1fr 1.5fr; gap: 10px; font-size: 13px; align-items: center;">
+                <div class="preview-row-item" style="padding: 10px; background: var(--ds-surface); border: 1px solid var(--light-border); border-radius: var(--ds-radius-sm); display: grid; grid-template-columns: 40px 1fr 1.5fr; gap: 10px; font-size: 13px; align-items: center;">
                     <span style="font-weight: bold; color: var(--charcoal-text-muted);">${i + 1}</span>
-                    <span style="font-weight: 600; color: var(--charcoal-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${c.term}">${c.term}</span>
-                    <span style="color: var(--charcoal-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid var(--light-border); padding-left: 10px;" title="${c.def}">${c.def}</span>
+                    <span style="font-weight: 600; color: var(--charcoal-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml(c.term)}">${window.escapeHtml(c.term)}</span>
+                    <span style="color: var(--charcoal-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid var(--light-border); padding-left: 10px;" title="${window.escapeHtml(c.def)}">${window.escapeHtml(c.def)}</span>
                 </div>
             `).join('');
 
@@ -917,15 +915,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 const vocabCount = file.rows.length - (hasHeaders ? 1 : 0);
 
                 return `
-                    <div class="split-row-item" data-file-idx="${fileIdx}" style="background: #ffffff; border: 1px solid var(--light-border); padding: 20px; border-radius: 12px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(0,0,0,0.02);">
-                        <div class="split-file-name" title="${file.name}" style="flex: 1; min-width: 200px; font-weight: 600; color: var(--charcoal-text);"><i class="fa-regular fa-file-excel" style="color: #2ecc71; margin-right: 8px;"></i> ${file.name} <span style="font-weight: normal; font-size: 13px; color: var(--charcoal-text-muted);">(${vocabCount} thẻ)</span></div>
+                    <div class="split-row-item" data-file-idx="${fileIdx}" style="background: var(--ds-surface); border: 1px solid var(--light-border); padding: 20px; border-radius: var(--ds-radius-sm); display: flex; align-items: center; gap: 20px; flex-wrap: wrap; box-shadow: none;">
+                        <div class="split-file-name" title="${window.escapeHtml(file.name)}" style="flex: 1; min-width: 200px; font-weight: 600; color: var(--charcoal-text);"><i class="fa-regular fa-file-excel" style="color: var(--ds-moss); margin-right: 8px;"></i> ${window.escapeHtml(file.name)} <span style="font-weight: normal; font-size: 13px; color: var(--charcoal-text-muted);">(${vocabCount} thẻ)</span></div>
                         <div class="split-inputs" style="display: flex; gap: 10px; flex: 2; min-width: 300px;">
-                            <input type="text" class="split-input split-title" value="${cleanName}" placeholder="Tiêu đề bộ thẻ (Bắt buộc)" style="flex: 1; padding: 10px; border: 1px solid var(--light-border); border-radius: 6px; font-size: 13px; outline: none;">
-                            <input type="text" class="split-input split-desc" value="Tạo từ file ${file.name}" placeholder="Mô tả bộ thẻ (Không bắt buộc)" style="flex: 1.5; padding: 10px; border: 1px solid var(--light-border); border-radius: 6px; font-size: 13px; outline: none;">
+                            <input type="text" class="split-input split-title" value="${window.escapeHtml(cleanName)}" placeholder="Tiêu đề bộ thẻ (Bắt buộc)" style="flex: 1; padding: 10px; border: 1px solid var(--light-border); border-radius: var(--ds-radius-sm); font-size: 13px; outline: none;">
+                            <input type="text" class="split-input split-desc" value="Tạo từ file ${window.escapeHtml(file.name)}" placeholder="Mô tả bộ thẻ (Không bắt buộc)" style="flex: 1.5; padding: 10px; border: 1px solid var(--light-border); border-radius: var(--ds-radius-sm); font-size: 13px; outline: none;">
                         </div>
                         <div class="split-actions" style="display: flex; gap: 8px;">
-                            <button class="icon-tool info-preview-btn" data-file-idx="${fileIdx}" data-tooltip="Xem trước từ vựng" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #eef6ff; color: var(--accent-purple); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px;"><i class="fa-solid fa-eye"></i></button>
-                            <button class="icon-tool delete-split-btn" data-file-idx="${fileIdx}" data-tooltip="Loại bỏ tệp này" style="width: 40px; height: 40px; border-radius: 50%; border: none; background: #fff5f5; color: #ff4757; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 16px;"><i class="fa-solid fa-trash-can"></i></button>
+                            <button class="icon-tool info-preview-btn" data-file-idx="${fileIdx}" data-tooltip="Xem trước từ vựng" style="width: 40px; height: 40px; border-radius:  50%; border: none; background: var(--ds-paper); color: var(--accent-purple); cursor: var(--ds-cursor-pointer, pointer); display: flex; align-items: center; justify-content: center; font-size: 16px;"><i class="fa-solid fa-eye"></i></button>
+                            <button class="icon-tool delete-split-btn" data-file-idx="${fileIdx}" data-tooltip="Loại bỏ tệp này" style="width: 40px; height: 40px; border-radius:  50%; border: none; background: var(--ds-surface); color: var(--ds-shu-deep); cursor: var(--ds-cursor-pointer, pointer); display: flex; align-items: center; justify-content: center; font-size: 16px;"><i class="fa-solid fa-trash-can"></i></button>
                         </div>
                     </div>
                 `;
@@ -959,9 +957,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const buildBack = getMappedCardHTML(hasHeaders, selectedBackOrder, false);
 
                 const stripHTML = (html) => {
-                    let tmp = document.createElement("DIV");
-                    tmp.innerHTML = html;
-                    return tmp.textContent || tmp.innerText || "";
+                    return window.textFromHtml(html);
                 };
 
                 const fileCards = dataRows.map((row, i) => {
@@ -976,10 +972,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 filePreviewModalTitle.innerText = `Xem trước tệp: ${file.name} (${fileCards.length} thẻ)`;
                 filePreviewModalBody.innerHTML = fileCards.map(c => `
-                    <div class="preview-row-item" style="padding: 10px; background: #ffffff; border: 1px solid var(--light-border); border-radius: 6px; display: grid; grid-template-columns: 40px 1fr 1.5fr; gap: 10px; font-size: 13px; align-items: center;">
+                    <div class="preview-row-item" style="padding: 10px; background: var(--ds-surface); border: 1px solid var(--light-border); border-radius: var(--ds-radius-sm); display: grid; grid-template-columns: 40px 1fr 1.5fr; gap: 10px; font-size: 13px; align-items: center;">
                         <span style="font-weight: bold; color: var(--charcoal-text-muted);">${c.idx}</span>
-                        <span style="font-weight: 600; color: var(--charcoal-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${c.term}">${c.term}</span>
-                        <span style="color: var(--charcoal-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid var(--light-border); padding-left: 10px;" title="${c.def}">${c.def}</span>
+                        <span style="font-weight: 600; color: var(--charcoal-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${window.escapeHtml(c.term)}">${window.escapeHtml(c.term)}</span>
+                        <span style="color: var(--charcoal-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-left: 1px solid var(--light-border); padding-left: 10px;" title="${window.escapeHtml(c.def)}">${window.escapeHtml(c.def)}</span>
                     </div>
                 `).join('');
 
@@ -1040,7 +1036,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const response = await fetchWithAuth('/api/flashcards/create-set', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     title: title + (desc ? ` - ${desc}` : ""),
                     cards
@@ -1115,7 +1111,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const task = tasks[i];
                 const response = await fetchWithAuth('/api/flashcards/create-set', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(task)
                 });
 

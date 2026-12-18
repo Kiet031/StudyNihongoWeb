@@ -1,6 +1,5 @@
 const crypto = require('node:crypto');
-const bcrypt = require('bcrypt');
-const { OAuth2Client } = require('google-auth-library');
+const { readGoogleIdentity, verifyDeletionProof, deleteUserData } = require('./accountDeletionAuth');
 const { normalizeForRouting, hasForeignOwnerCue } = require('./aiIntentRouter');
 const { parsePeriod, dateSql, SEARCH_SCOPE } = require('./aiHistoryInsights');
 const { generateTopicDeck } = require('./aiDeckGenerator');
@@ -151,7 +150,11 @@ async function prepareStep(step, userId, db, generate = generateTopicDeck, conte
         if (rows.length !== 1) throw new Error('Không tìm thấy tài khoản.');
         if (!rows[0].password && !rows[0].google_id) throw new Error('Tài khoản chưa có cách xác thực lại được hỗ trợ.');
         const impact = await accountImpact(db, userId);
-        return { type: 'delete_account', username: rows[0].username, authMode: rows[0].password ? 'password' : 'google', impact, preview: `Bạn sắp xóa vĩnh viễn tài khoản “${rows[0].username}”, gồm ${impact.sets} bộ thẻ, ${impact.cards} thẻ, ${impact.folders} thư mục, lịch sử của ${impact.history} từ, ${impact.progress} mục tiến độ học, ${impact.scores} kết quả ghép thẻ, ${impact.comments} bình luận và ${impact.suggestions} góp ý. Để tiếp tục, hãy nhập lại tên tài khoản và ${rows[0].password ? 'mật khẩu hiện tại' : 'đăng nhập lại bằng Google'}.` };
+        const authMode = rows[0].google_id ? 'google' : 'password';
+        return {
+            type: 'delete_account', username: rows[0].username, authMode, impact,
+            preview: `Bạn sắp xóa vĩnh viễn tài khoản “${rows[0].username}”, gồm ${impact.sets} bộ thẻ, ${impact.cards} thẻ, ${impact.folders} thư mục, lịch sử của ${impact.history} từ, ${impact.progress} mục tiến độ học, ${impact.scores} kết quả ghép thẻ, ${impact.comments} bình luận và ${impact.suggestions} góp ý. Để tiếp tục, hãy nhập lại tên tài khoản và ${authMode === 'google' ? 'đăng nhập lại bằng Google' : 'mật khẩu hiện tại'}.`
+        };
     }
     if (step.type === 'create_folder') {
         if (!NAME(step.folderName, 100)) throw new Error('Tên thư mục không hợp lệ.');
@@ -321,7 +324,7 @@ async function performStep(step, userId, connection) {
     throw new Error('Bước chưa được hỗ trợ.');
 }
 
-async function settleAdvancedProposal({ proposalId, userId, decision, confirmationText, password, googleCredential, db = require('../config/db') }) {
+async function settleAdvancedProposal({ proposalId, userId, sid, decision, confirmationText, password, googleCredential, db = require('../config/db') }) {
     if (!/^[0-9a-f-]{36}$/i.test(String(proposalId)) || !['confirm', 'cancel', 'download'].includes(decision)) throw new Error('Đề xuất không hợp lệ.');
     const connection = await db.getConnection();
     try {
@@ -379,21 +382,14 @@ async function settleAdvancedProposal({ proposalId, userId, decision, confirmati
             if (payload.steps.length !== 1 || confirmationText !== step.username) throw new Error('Cần nhập đúng tên tài khoản.');
             const [users] = await connection.query('SELECT username, password, google_id FROM users WHERE id = ? FOR UPDATE', [userId]);
             if (users.length !== 1 || users[0].username !== step.username) throw new Error('Tài khoản đã thay đổi.');
-            let reauthenticated = false;
-            if (step.authMode === 'password') {
-                reauthenticated = Boolean(users[0].password && typeof password === 'string' && password && await bcrypt.compare(password, users[0].password));
-            } else if (step.authMode === 'google') {
-                if (users[0].google_id && typeof googleCredential === 'string' && googleCredential.length <= 5000 && process.env.GOOGLE_CLIENT_ID) {
-                    try {
-                        const ticket = await new OAuth2Client(process.env.GOOGLE_CLIENT_ID).verifyIdToken({ idToken: googleCredential, audience: process.env.GOOGLE_CLIENT_ID });
-                        const identity = ticket.getPayload();
-                        const ageSeconds = Date.now() / 1000 - identity?.iat;
-                        reauthenticated = identity?.sub === users[0].google_id && identity.email_verified === true
-                            && Number.isFinite(ageSeconds) && ageSeconds >= -60 && ageSeconds <= 300;
-                    } catch { reauthenticated = false; }
-                }
-            } else throw new Error('Cách xác thực không hợp lệ.');
-            if (!reauthenticated) {
+            if (step.authMode !== (users[0].google_id ? 'google' : 'password')) throw new Error('Cách xác thực đã thay đổi.');
+            const identity = users[0].google_id ? await readGoogleIdentity(googleCredential) : null;
+            const authorization = await verifyDeletionProof(connection, users[0], { id: userId, sid }, userId, { password, identity });
+            if (authorization === 401) {
+                await connection.rollback();
+                return { status: 'session_revoked' };
+            }
+            if (authorization !== 200) {
                 const attempts = Number(row.auth_attempts) + 1;
                 await connection.query('UPDATE ai_action_proposals SET auth_attempts = ?, status = ? WHERE id = ?', [attempts, attempts >= 3 ? 'invalidated' : 'pending', proposalId]);
                 await connection.commit();
@@ -418,12 +414,7 @@ async function settleAdvancedProposal({ proposalId, userId, decision, confirmati
                  WHERE s.user_id = ? AND m.user_id <> ? LIMIT 1`, [userId, userId]
             );
             if (foreignProgress.length || foreignScores.length) throw new Error('Có tiến độ hoặc điểm của tài khoản khác liên kết với bộ thẻ; Sensei không thể xóa.');
-            await connection.query('DELETE FROM match_scores WHERE user_id = ?', [userId]);
-            await connection.query('DELETE FROM user_progress WHERE user_id = ?', [userId]);
-            await connection.query('DELETE FROM search_history WHERE user_id = ?', [userId]);
-            await connection.query('DELETE FROM flashcard_sets WHERE user_id = ?', [userId]);
-            const [deleted] = await connection.query('DELETE FROM users WHERE id = ?', [userId]);
-            if (deleted.affectedRows !== 1) throw new Error('Tài khoản đã thay đổi.');
+            await deleteUserData(connection, userId);
             await connection.commit();
             return { status: 'confirmed', type: 'delete_account' };
         }

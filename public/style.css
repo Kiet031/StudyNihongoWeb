@@ -1,108 +1,112 @@
-/* Dictionary homepage */
-.dictionary-page .main-content { background: #f5f6fa; }
+/* Dictionary homepage, Genkō (DESIGN.md). Mobile first; breakpoints 30 / 48 / 64rem.
+   Class names are read by script.js, Global/practice-recommendations.js and handwriting/pad.js. */
 
 .dictionary-panel {
-    --dictionary-gutter: clamp(0.9rem, 3vw, 2rem);
-    --dictionary-radius: var(--nihongo-radius);
-    --dictionary-synonym-color: #0f8a63;
-    --dictionary-antonym-color: #c24155;
-    --lookup-action: #176459;
-    --lookup-action-hover: #124d45;
-    --lookup-on-dark: #f9faff;
-    --lookup-on-dark-muted: #d2d8ee;
-    --lookup-on-dark-line: #818bb0;
-    --lookup-on-dark-hover: #35416d;
-    --lookup-gap: 0.65rem;
-    --lookup-section-gap: clamp(1.15rem, 2.7vw, 2rem);
-    --lookup-interaction: 220ms;
+    --dictionary-synonym-color: var(--ds-moss);
+    --dictionary-antonym-color: var(--ds-shu-deep);
     width: 100%;
-    max-width: 86rem;
+    max-width: var(--ds-page-max);
     margin-inline: auto;
-    padding-block: clamp(0.25rem, 2.2vw, 1.5rem) 1.5rem;
+    padding-block: clamp(1rem, 3vw, 2rem) var(--ds-space-7);
     display: grid;
     align-items: start;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--lookup-section-gap);
+    gap: var(--ds-space-6);
 }
 
-.dictionary-main { min-width: 0; }
+.dictionary-main { min-width: 0; container: home-main / inline-size; }   /* today's review sizes itself to this column (section 6) */
 
-.lookup-panel {
-    padding: var(--dictionary-gutter);
-    border-radius: var(--dictionary-radius);
-    background: var(--nihongo-indigo-deep);
-    color: var(--lookup-on-dark);
-}
+/* 1. Lookup: heading on the grid paper, then the search sheet. */
+.lookup-panel { color: var(--ds-ink); }
 
 .lookup-heading-row {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: end;
     flex-wrap: wrap;
-    gap: var(--lookup-gap);
+    gap: var(--ds-space-3) var(--ds-space-4);
 }
 
 .lookup-heading-row > div { min-width: 0; }
 
 .lookup-heading-row h1 {
     margin: 0;
-    font-size: clamp(1.65rem, 1.12rem + 2.3vw, 3.3rem);
-    font-weight: 700;
-    line-height: 1.14;
-    letter-spacing: -0.035em;
+    font-size: var(--ds-text-display);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-tight);
+    letter-spacing: var(--ds-tracking-display);
+    text-wrap: balance;
     overflow-wrap: anywhere;
 }
 
 .lookup-heading-row p {
-    margin: 0.5rem 0 0;
-    color: var(--lookup-on-dark-muted);
-    line-height: 1.5;
+    margin: var(--ds-space-2) 0 0;
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-lg);
+    line-height: var(--ds-leading-snug);
 }
 
+/* Shared paper button: 2px ink frame, square paper corner. */
 .lookup-history,
-.lookup-examples button {
+.handwriting-toggle,
+.lookup-submit,
+.practice-meaning summary,
+.practice-lookup {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--nihongo-touch);
-    min-width: var(--nihongo-touch);
-    padding: 0.35rem 0.7rem;
-    border: 1px solid var(--lookup-on-dark-line);
-    border-radius: var(--nihongo-radius-sm);
-    background: transparent;
-    color: var(--lookup-on-dark);
+    gap: var(--ds-space-2);
+    min-height: var(--ds-touch);
+    min-width: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
     font: inherit;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: background-color var(--nihongo-fast);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    text-decoration: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out),
+        box-shadow var(--ds-duration-fast) var(--ds-ease-out);
 }
 
-.lookup-history { gap: 0.55rem; font-weight: 600; text-decoration: none; }
-.search-box { margin-block-start: clamp(0.85rem, 2vw, 1.35rem); }
+.search-box {
+    margin-block-start: var(--ds-space-5);
+    padding: var(--ds-space-3);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-stack);
+}
 
 .lookup-form {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--lookup-gap);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-2);
 }
 
+.lookup-form:has(.handwriting-toggle[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.lookup-form .input-container { grid-column: 1 / -1; }
 .input-container { position: relative; min-width: 0; }
 
 .search-input {
     width: 100%;
     min-height: 3.25rem;
-    padding: 0.65rem 0.85rem;
-    border: 2px solid transparent;
-    border-radius: var(--nihongo-radius-sm);
-    background: white;
-    color: var(--nihongo-ink);
-    font-size: 1rem;
-    transition: border-color var(--nihongo-fast);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font-size: max(1rem, var(--ds-text-lg));
+    transition: box-shadow var(--ds-duration-fast) var(--ds-ease-out);
 }
 
 .search-input:not(:placeholder-shown) { padding-inline-end: 3.1rem; }
-.search-input::placeholder { color: var(--nihongo-muted); }
-.search-input:focus { border-color: var(--nihongo-focus); }
+.search-input::placeholder { color: var(--ds-ink-soft); }
+.search-input:focus { outline: none; box-shadow: 0 0 0 3px var(--ds-focus-halo); }
+.search-input:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 .search-input::-webkit-search-cancel-button { appearance: none; }
 
 .clear-btn {
@@ -110,77 +114,95 @@
     inset-inline-end: 0.25rem;
     inset-block-start: 50%;
     transform: translateY(-50%);
-    inline-size: var(--nihongo-touch);
-    block-size: var(--nihongo-touch);
+    inline-size: var(--ds-touch);
+    block-size: var(--ds-touch);
     display: none;
     align-items: center;
     justify-content: center;
     border: 0;
-    border-radius: var(--nihongo-radius-sm);
+    border-radius: var(--ds-radius-sm);
     background: transparent;
-    color: var(--nihongo-muted);
+    color: var(--ds-ink-soft);
     font-size: 1rem;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
+/* The Red Pen Rule: the lookup is this screen's one vermilion action. */
 .lookup-submit {
     min-height: 3.25rem;
-    min-width: var(--nihongo-touch);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding-inline: clamp(0.8rem, 2.2vw, 1.4rem);
-    border: 1px solid transparent;
-    border-radius: var(--nihongo-radius-sm);
-    background: var(--lookup-action);
-    color: white;
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background-color var(--nihongo-fast);
+    padding-inline: clamp(1rem, 2.2vw, 1.5rem);
+    border-color: var(--ds-shu);
+    background: var(--ds-shu);
+    color: var(--ds-surface);
+    font-size: 1rem;
+    font-weight: var(--ds-weight-bold);
 }
 
+.handwriting-toggle { min-height: 3.25rem; font-size: 1rem; }
+
+/* Chips: ink text with a highlighter stroke, no frame (DESIGN.md › Chips). */
 .lookup-examples {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-block-start: 0.85rem;
-    color: var(--lookup-on-dark-muted);
-    font-size: 0.875rem;
+    gap: var(--ds-space-1) var(--ds-space-2);
+    margin-block-start: var(--ds-space-4);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
 }
 
-.lookup-examples > span { margin-inline-end: 0.2rem; }
+.lookup-examples > span { margin-inline-end: var(--ds-space-1); }
 
-/* Suggestions and recent searches occupy space below the form. */
+.lookup-examples button,
+.practice-topics button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--ds-touch);
+    min-width: var(--ds-touch);
+    max-width: 100%;
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border: 0;
+    border-radius: var(--ds-radius-sm);
+    background: transparent;
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: var(--ds-text-base);
+    text-decoration: underline;
+    text-decoration-color: var(--ds-marker);
+    text-decoration-thickness: 0.35em;
+    text-underline-offset: calc(-0.12em + var(--ds-underline-shift));
+    text-decoration-skip-ink: none;
+    overflow-wrap: anywhere;
+    cursor: var(--ds-cursor-pointer, pointer);
+    transition: background-color var(--ds-duration-fast) var(--ds-ease-out),
+        transform var(--ds-duration-fast) var(--ds-ease-out);
+}
+
+/* Suggestions and recent searches open inside the sheet, under the form. */
 .suggest-wrapper {
     display: none;
-    margin-block-start: 0.45rem;
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius-sm);
-    background: var(--nihongo-surface);
-    color: var(--nihongo-ink);
-    /* Clip the painted edges to the rounded frame. The inner list handles scrolling. */
-    overflow: clip;
+    margin-block-start: var(--ds-space-2);
+    border-block-start: var(--ds-border-soft);
+    color: var(--ds-ink);
 }
 
 #suggest-list,
 #history-list {
     max-block-size: min(var(--lookup-list-limit, 16rem), max(4.75rem, calc(100vh - 13rem)));
     max-block-size: min(var(--lookup-list-limit, 16rem), max(4.75rem, calc(100dvh - 13rem)));
-    margin: 0.3rem 0.45rem;
+    margin-block: var(--ds-space-1);
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
-    scrollbar-color: #8997af transparent;
 }
 
 .history-dropdown-heading {
     margin: 0;
-    padding: 0.7rem 0.95rem 0.3rem;
-    color: var(--nihongo-muted);
-    font-size: 1rem;
+    padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-1);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
 }
 
 #history-list { --lookup-list-limit: 20rem; }
@@ -189,26 +211,27 @@
 .history-lookup {
     display: flex;
     align-items: flex-start;
-    gap: 0.7rem;
+    gap: var(--ds-space-3);
     min-width: 0;
-    min-height: var(--nihongo-touch);
-    padding: 0.65rem 0.85rem;
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-3);
     border: 0;
+    border-radius: var(--ds-radius-sm);
     background: transparent;
-    color: var(--nihongo-ink);
+    color: var(--ds-ink);
     font: inherit;
     text-align: start;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.suggest-item { width: 100%; border-block-end: 1px solid var(--nihongo-line); }
+.suggest-item { width: 100%; border-block-end: var(--ds-border-soft); border-radius: 0; }
 .suggest-item:last-child, .history-item:last-child { border-block-end: 0; }
-.s-icon { flex: none; padding-block-start: 0.2rem; color: var(--nihongo-muted); }
+.s-icon { flex: none; padding-block-start: 0.2rem; color: var(--ds-ink-faint); }
 
 .s-content {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: var(--ds-space-1);
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -216,225 +239,489 @@
 
 .s-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.625rem; }
 .s-header > span { min-width: 0; }
-.s-kanji, .history-word { font-weight: 700; }
-.s-reading, .s-meaning, .history-meaning { color: var(--nihongo-muted); font-size: 0.875rem; }
+.s-kanji, .history-word { font-weight: var(--ds-weight-bold); }
+.s-reading, .s-meaning, .history-meaning { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
 
 .history-item {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
-    border-block-end: 1px solid var(--nihongo-line);
+    border-block-end: var(--ds-border-soft);
 }
 
-.history-lookup {
-    align-items: center;
-    min-height: 3.25rem;
-    border-radius: var(--nihongo-radius-sm);
-    transition: background-color var(--lookup-interaction);
-}
-.history-count { flex: none; color: var(--nihongo-muted); font-size: 0.875rem; }
+.history-lookup { align-items: center; min-height: 3.25rem; }
+.history-count { flex: none; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
 
 .delete-history-btn {
-    min-width: var(--nihongo-touch);
-    min-height: var(--nihongo-touch);
-    margin: 0.2rem 0.25rem;
+    min-width: var(--ds-touch);
+    min-height: var(--ds-touch);
+    margin: var(--ds-space-1);
     border: 0;
-    border-radius: var(--nihongo-radius-sm);
+    border-radius: var(--ds-radius-sm);
     background: transparent;
-    color: var(--nihongo-vermilion);
+    color: var(--ds-shu-deep);
     font: inherit;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.history-footer {
-    margin-inline: 0.45rem;
-    padding: 0.35rem 0;
-    border-block-start: 1px solid var(--nihongo-line);
-}
+.history-footer { padding-block-start: var(--ds-space-1); border-block-start: var(--ds-border-soft); }
 
 .view-all-link {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.55rem;
-    min-height: var(--nihongo-touch);
-    padding: 0.45rem 0.75rem;
-    border-radius: var(--nihongo-radius-sm);
-    color: var(--nihongo-indigo);
-    font-size: 0.875rem;
-    font-weight: 700;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-bold);
     text-decoration: none;
-    text-align: center;
-    transition: background-color var(--lookup-interaction);
 }
 
+/* Keyboard-highlighted suggestion: highlighter wash, full frame (no side bar). */
 .suggest-item.active-suggest,
 .history-lookup.active-suggest {
-    background: var(--nihongo-indigo-soft);
-    box-shadow: inset 3px 0 var(--nihongo-indigo);
+    background: var(--ds-marker-wash);
+    box-shadow: inset 0 0 0 2px var(--ds-ink);
 }
 
-.dictionary-panel:has(.result-card:not([hidden])) .lookup-panel {
-    padding-block: clamp(0.75rem, 2vw, 1.25rem);
-}
-
-.dictionary-panel:has(.result-card:not([hidden])) .lookup-heading-row h1 {
-    font-size: clamp(1.35rem, 1rem + 1.7vw, 2.25rem);
-}
-
+/* With a result on screen the heading steps back so the entry leads. */
+.dictionary-panel:has(.result-card:not([hidden])) .lookup-heading-row h1 { font-size: var(--ds-text-2xl); }
+.dictionary-panel:has(.result-card:not([hidden])) .lookup-heading-row p { font-size: var(--ds-text-base); }
 .dictionary-panel:has(.result-card:not([hidden])) .lookup-examples { display: none; }
 
-.learning-tools { margin-block-start: var(--lookup-section-gap); }
-.learning-tools h2 { margin: 0 0 0.65rem; font-size: clamp(1.125rem, 1rem + 0.6vw, 1.45rem); }
+/* 2. Learning tools: index tiles, each opened by its kanji in a genkō cell. */
+.learning-tools { margin-block-start: var(--ds-space-7); }
+
+.learning-tools h2 {
+    margin: 0 0 var(--ds-space-4);
+    font-size: var(--ds-text-xl);
+    font-weight: var(--ds-weight-bold);
+    letter-spacing: var(--ds-tracking-display);
+}
 
 .learning-tools-list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: var(--lookup-gap);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: var(--ds-space-4);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .learning-tools-list a {
+    position: relative;
+    isolation: isolate;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.7rem;
-    min-height: 4.5rem;
-    padding: 0.7rem;
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius-sm);
-    background: var(--nihongo-surface);
-    color: var(--nihongo-ink);
+    gap: var(--ds-space-4);
+    min-height: 5rem;
+    padding: var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
     text-decoration: none;
-    transition: background-color var(--lookup-interaction), border-color var(--lookup-interaction), box-shadow var(--lookup-interaction), translate var(--lookup-interaction) var(--nihongo-ease);
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out);
 }
 
+/* Paper-stack edge revealed on hover/focus; an L-shaped sliver so it never covers the tile. */
+.learning-tools-list a::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--ds-border-width));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ds-ink);
+    clip-path: polygon(calc(100% - 0.375rem) 0, 100% 0, 100% 100%, 0 100%, 0 calc(100% - 0.375rem), calc(100% - 0.375rem) calc(100% - 0.375rem));
+    opacity: 0;
+    transform: translate(0.25rem, 0.25rem);
+    transition: opacity var(--ds-duration-fast) var(--ds-ease-out), transform var(--ds-duration-fast) var(--ds-ease-out);
+    pointer-events: none;
+}
+
+.learning-tools-list a:focus-visible::after { opacity: 1; }
 .learning-tools-list :is(strong, small) { display: block; overflow-wrap: anywhere; }
-.learning-tools-list small { margin-block-start: 0.2rem; color: var(--nihongo-muted); font-size: 0.875rem; }
-.learning-tool-icon { display: grid; place-items: center; inline-size: 2.25rem; aspect-ratio: 1; border-radius: 0.5rem; background: var(--nihongo-indigo-soft); }
-.learning-tool-arrow { color: var(--nihongo-indigo); transition: transform var(--nihongo-fast); }
+.learning-tools-list strong { font-size: var(--ds-text-base); font-weight: var(--ds-weight-semibold); }
+.learning-tools-list small { margin-block-start: var(--ds-space-1); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-snug); }
+
+/* Genkō cell: grid square with the dashed cross guide of a practice notebook. */
+.learning-tool-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 3rem;
+    aspect-ratio: 1;
+    border: 1px solid var(--ds-paper-grid);
+    background:
+        linear-gradient(90deg, transparent calc(50% - 0.5px), var(--ds-paper-grid) calc(50% - 0.5px), var(--ds-paper-grid) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(transparent calc(50% - 0.5px), var(--ds-paper-grid) calc(50% - 0.5px), var(--ds-paper-grid) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    color: var(--ds-ink);
+    font-size: 1.75rem;
+    line-height: 1;
+    transition: border-color var(--ds-duration-fast) var(--ds-ease-out), color var(--ds-duration-fast) var(--ds-ease-out);
+}
+
+.learning-tool-arrow { color: var(--ds-ink); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
+
+/* 2b. Today's review (script.js › setupHomeReview): a ring-bound desk calendar of ruled paper between the lookup and
+   the tools. Due cards in a small stack, the count in a double-ruled frame, then "Ôn ngay". Every state keeps the
+   same rows, so the skeleton holds the final size and nothing below moves when the data arrives. */
+.home-review {
+    --hr-card-w: 3.7rem;
+    --hr-card-h: 4.7rem;
+    --hr-word: 1.35rem;
+    --hr-paper: var(--ds-surface);
+    --hr-fibre: var(--ds-fibre);
+    --hr-rings: var(--ds-rings);
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ds-space-3) var(--ds-space-4);
+    min-width: 0;
+    margin-block: 1.5rem 0.5rem;   /* room for the rings above and the pages under */
+    padding: 1.35rem 0.9rem 0.9rem 0.6rem;
+    border: var(--ds-border);
+    border-radius: 0.2rem 0.2rem 0.5rem 0.5rem;
+    background-color: var(--hr-paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.75rem - 1px), var(--ds-paper-grid) calc(1.75rem - 1px) 1.75rem), var(--hr-fibre);
+    background-position: 0 1.1rem, 0 0;
+    color: var(--ds-ink);
+    /* the calendar's pages still to turn, under this one, then its paper-stack shadow */
+    box-shadow:
+        0 0.25rem 0 -0.08rem var(--hr-paper), 0 0.25rem 0 0 var(--ds-edge),
+        0 0.5rem 0 -0.08rem var(--hr-paper), 0 0.5rem 0 0 var(--ds-edge),
+        0.375rem 0.875rem 0 0 var(--ds-stack-color);
+}
+/* the ring binding across the top */
+.home-review::before {
+    content: '';
+    position: absolute;
+    inset: -0.85rem 1rem auto;
+    height: 1.55rem;
+    background: var(--hr-rings) repeat-x center / 1.65rem 100%;
+    pointer-events: none;
+}
+
+/* the due cards: a small stack, the first on top with a dog-ear that lifts now and then */
+.home-review-stack {
+    position: relative;
+    z-index: 2;   /* over the buttons while the cards fly to "Ôn ngay" */
+    width: calc(var(--hr-card-w) + 1.4rem);
+    height: calc(var(--hr-card-h) + 0.8rem);
+}
+.home-review-card {
+    position: absolute;
+    inset: 0.4rem auto auto 0.7rem;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    justify-items: center;
+    width: var(--hr-card-w);
+    height: var(--hr-card-h);
+    padding: 0.35rem 0.25rem 0.3rem;
+    border: 1px solid var(--ds-edge);
+    border-radius: 0.2rem;
+    background: var(--hr-fibre) center / 220px, var(--hr-paper);
+    box-shadow: 0.15rem 0.15rem 0 var(--ds-stack-color);
+    transition: transform var(--ds-duration-base) var(--ds-ease-out);
+}
+.home-review-card:nth-child(1) { z-index: 3; rotate: -1.5deg; }
+.home-review-card:nth-child(2) { z-index: 2; rotate: 6deg; translate: 0.6rem 0; }
+.home-review-card:nth-child(3) { z-index: 1; rotate: -9deg; translate: -0.55rem 0.2rem; }
+.home-review-word {
+    align-self: center;
+    max-width: 100%;
+    font-family: var(--ds-font-kanji);
+    font-weight: var(--ds-weight-kanji);
+    font-size: var(--hr-word);
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.home-review-word[data-size="md"] { font-size: calc(var(--hr-word) * 0.7); }
+.home-review-word[data-size="sm"] {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: calc(var(--hr-word) * 0.5);
+}
+.home-review-card:not(:first-child) .home-review-word { opacity: 0.55; }
+.home-review-deck { display: none; }
+/* the grading box printed at the card's foot, still empty (as on review.html) */
+.home-review-grades { display: flex; gap: 0.14rem; }
+.home-review-grades span {
+    display: grid;
+    place-items: center;
+    width: 0.78rem;
+    aspect-ratio: 1;
+    border: 1px dashed var(--ds-ink-faint);
+    border-radius: var(--ds-radius-round);
+    color: var(--ds-ink-faint);
+    font-family: var(--ds-font-kanji);
+    font-size: 0.42rem;
+    line-height: 1;
+}
+.home-review-card:first-child::after {
+    content: '';
+    position: absolute;
+    inset: auto -1px -1px auto;
+    width: 0.85rem;
+    height: 0.85rem;
+    border-inline-start: 1px solid var(--ds-edge);
+    border-block-start: 1px solid var(--ds-edge);
+    border-start-start-radius: 0.1rem;
+    background: linear-gradient(315deg, transparent 50%, var(--ds-paper-grid) 50% calc(50% + 0.5px), var(--hr-paper) calc(50% + 1px));
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+    transform-origin: 100% 100%;
+}
+/* 完 stamped over the stack once everything is reviewed; "Ví dụ" over a visitor's sample cards */
+.home-review-seal {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    aspect-ratio: 1;
+    translate: -45% -50%;
+    border: 3px solid var(--ds-shu);
+    border-radius: var(--ds-radius-round);
+    background: color-mix(in srgb, var(--hr-paper) 72%, transparent);
+    color: var(--ds-shu);
+    font-family: var(--ds-font-kanji);
+    font-weight: var(--ds-weight-kanji);
+    font-size: 1.45rem;
+    line-height: 1;
+    rotate: -12deg;
+}
+.home-review-sample {
+    position: absolute;
+    inset: -0.35rem auto auto -0.2rem;
+    z-index: 4;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--ds-edge);
+    border-radius: 0.2rem;
+    background: var(--ds-marker-wash);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-semibold);
+    rotate: -4deg;
+}
+.home-review-stack > [hidden] { display: none; }
+.home-review:is([data-state="done"], [data-state="empty"]) .home-review-card { rotate: 0deg; translate: 0 0; }
+.home-review:is([data-state="done"], [data-state="empty"]) .home-review-card:nth-child(2) { translate: 0.2rem 0.2rem; }
+.home-review:is([data-state="done"], [data-state="empty"]) .home-review-card:nth-child(3) { translate: 0.4rem 0.4rem; }
+.home-review:is([data-state="done"], [data-state="empty"], [data-state="error"]) .home-review-card:first-child::after { display: none; }
+
+/* the copy: heading, the count in its frame, the estimate */
+.home-review-copy { display: grid; gap: 0.25rem; min-width: 0; }
+.home-review-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--ds-space-2);
+    margin: 0;
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-snug);
+}
+.home-review-label > span[lang] { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); letter-spacing: 0.08em; }
+.home-review-count { display: flex; align-items: center; gap: var(--ds-space-1) var(--ds-space-3); min-width: 0; margin: 0; }
+.home-review-count strong {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.9em;
+    padding: 0.14em 0.28em 0.1em;
+    border: var(--ds-border);
+    border-radius: 0.2rem;
+    background: var(--ds-surface);
+    box-shadow: inset 0 0 0 0.16rem var(--ds-surface), inset 0 0 0 calc(0.16rem + 1px) var(--ds-edge);
+    font-size: clamp(2.1rem, 1.7rem + 1.8vw, 3.25rem);
+    font-weight: var(--ds-weight-bold);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+.home-review-count > span:not(.ds-visually-hidden) {
+    min-width: 0;
+    max-width: 9.5rem;
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-snug);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.home-review-note { display: flex; align-items: center; gap: var(--ds-space-1); margin: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-snug); text-wrap: pretty; }
+.home-review-note svg { flex: none; width: 0.95rem; height: 0.95rem; }
+.home-review:not([data-state="due"], [data-state="loading"]) .home-review-note svg { display: none; }
+
+/* the buttons: "Ôn ngay" in ink (the son button on this page is "Tra cứu"), the set list beside it */
+.home-review-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--ds-space-2); }
+.home-review-go,
+.home-review-sets {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-height: 2.875rem;
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: var(--ds-weight-bold);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    cursor: var(--ds-cursor-pointer, pointer);
+}
+.home-review-go { flex: 1 1 auto; background: var(--ds-ink); color: var(--ds-surface); }
+.home-review-sets { flex: 0 1 auto; background: var(--ds-surface); color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+.home-review-actions > [hidden] { display: none; }
+
+/* while the queue loads: the same rows, in skeleton bars */
+.home-review[data-state="loading"] .home-review-count strong { color: transparent; }
+.home-review[data-state="loading"] .home-review-count strong::before { content: '00'; }
+.home-review[data-state="loading"] :is(#home-review-what, .home-review-note > span) { position: relative; overflow: hidden; border-radius: var(--ds-radius-sm); background: var(--ds-paper-grid); color: transparent; }
+.home-review[data-state="loading"] #home-review-what::before { content: 'thẻ đang chờ bạn ôn hôm nay'; }
+.home-review[data-state="loading"] .home-review-note > span::before { content: 'Ước lượng khoảng 1 phút'; }
+
+/* 3. Practice column: today's word on a raised sheet, topics on a flat one. */
 
 .dictionary-practice {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: var(--lookup-gap);
+    gap: var(--ds-space-5);
     min-width: 0;
 }
 
 .practice-card {
-    --practice-tint: var(--nihongo-indigo-soft);
     min-width: 0;
-    padding: clamp(0.9rem, 2vw, 1.25rem);
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--dictionary-radius);
-    background: var(--nihongo-surface);
-    color: var(--nihongo-ink);
+    padding: var(--ds-space-5);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
 }
 
-.practice-card:first-child { background: var(--practice-tint); }
+.practice-card:first-child { box-shadow: var(--ds-shadow-stack); }
 
 .practice-card h2 {
     display: flex;
     align-items: baseline;
-    gap: 0.55rem;
-    margin: 0 0 0.65rem;
-    color: var(--nihongo-indigo-deep);
-    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.2rem);
+    gap: var(--ds-space-2);
+    margin: 0 0 var(--ds-space-1);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-base);
+    font-weight: var(--ds-weight-semibold);
     overflow-wrap: anywhere;
 }
 
+.practice-card h2 i { color: var(--ds-ink-soft); }
+
+.practice-reason { margin: 0 0 var(--ds-space-4); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); overflow-wrap: anywhere; }
+
+/* Each kana/kanji is exactly 1em wide in Shippori Mincho, so a 1em background grid
+   puts every character in its own genkō cell without per-character markup. */
 .practice-word {
+    --cell-line: var(--ds-paper-grid);
+    --cell-guide: color-mix(in srgb, var(--ds-paper-grid) 60%, transparent);
+    inline-size: fit-content;
+    max-inline-size: 100%;
     margin: 0;
-    color: var(--nihongo-indigo-deep);
-    font-size: clamp(2.25rem, 1.6rem + 2vw, 3.5rem);
-    font-weight: 700;
-    line-height: 1.15;
+    border-block-start: 1px solid var(--cell-line);
+    border-inline-start: 1px solid var(--cell-line);
+    background-image:
+        linear-gradient(90deg, transparent calc(100% - 1px), var(--cell-line) calc(100% - 1px)),
+        linear-gradient(transparent calc(100% - 1px), var(--cell-line) calc(100% - 1px)),
+        linear-gradient(90deg, transparent calc(50% - 0.5px), var(--cell-guide) calc(50% - 0.5px), var(--cell-guide) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+        linear-gradient(transparent calc(50% - 0.5px), var(--cell-guide) calc(50% - 0.5px), var(--cell-guide) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+    background-size: 1em 1em;
+    color: var(--ds-ink);
+    font-size: clamp(3.25rem, 2.6rem + 2.4vw, 4.5rem);
+    line-height: 1;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
 }
 
-.practice-reason { margin: 0 0 0.45rem; color: var(--nihongo-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
-.practice-example { margin-block: 0.35rem 0.75rem; line-height: 1.5; overflow-wrap: anywhere; }
-.practice-example[hidden] + .practice-meaning { margin-block-start: 0.75rem; }
-
-.practice-meaning summary,
-.practice-lookup,
-.practice-topics button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-    min-height: var(--nihongo-touch);
-    min-width: var(--nihongo-touch);
-    padding: 0.35rem 0.7rem;
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius-sm);
-    background: var(--nihongo-surface);
-    color: var(--nihongo-indigo-deep);
-    font: inherit;
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: background-color var(--lookup-interaction), border-color var(--lookup-interaction);
+.practice-example {
+    margin-block: var(--ds-space-4) var(--ds-space-4);
+    font-size: var(--ds-text-lg);
+    line-height: var(--ds-leading-jp);
+    overflow-wrap: anywhere;
 }
 
-.practice-meaning summary { display: flex; justify-content: space-between; }
+.practice-example[hidden] + .practice-meaning { margin-block-start: var(--ds-space-4); }
+
+.practice-meaning summary { display: flex; justify-content: space-between; list-style: none; }
 .practice-meaning summary::-webkit-details-marker { display: none; }
-.practice-meaning summary i { transition: rotate var(--lookup-interaction) var(--nihongo-ease); }
-.practice-meaning[open] summary i { rotate: 180deg; }
-.practice-answer { padding: 0.45rem 0.2rem 0; line-height: 1.5; }
-.practice-answer p { margin: 0.25rem 0; overflow-wrap: anywhere; }
-.practice-lookup { margin-block-start: 0.65rem; background: transparent; }
+.practice-meaning summary i { transition: transform var(--ds-duration-base) var(--ds-ease-out); }
+.practice-meaning[open] summary i { transform: rotate(180deg); }
+.practice-answer { padding: var(--ds-space-3) var(--ds-space-1) 0; line-height: var(--ds-leading-body); }
+.practice-answer p { margin: var(--ds-space-1) 0; overflow-wrap: anywhere; }
+.practice-reading { color: var(--ds-shu-deep); font-weight: var(--ds-weight-medium); }
+.practice-translation { color: var(--ds-ink-soft); }
 
-.practice-topics { display: grid; gap: 0.35rem; margin: 0; }
-.practice-topics > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.35rem 0.65rem; }
-.practice-topics > div + div { padding-block-start: 0.35rem; border-block-start: 1px solid var(--nihongo-line); }
-.practice-topics dt { font-size: 0.875rem; font-weight: 600; }
-.practice-topics dd { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
-.practice-topics button { min-width: var(--nihongo-touch); max-width: 100%; overflow-wrap: anywhere; }
-
-.lookup-loading { display: flex; align-items: center; gap: 0.55rem; margin: 0; }
-.lookup-loading::before { content: ''; flex: 0 0 0.55rem; aspect-ratio: 1; border-radius: 50%; background: var(--lookup-action); }
-
-.lookup-panel :is(.lookup-history, .lookup-submit, .lookup-examples button, .search-input):focus-visible {
-    outline: 2px solid white;
-    outline-offset: 2px;
+.practice-lookup {
+    margin-block-start: var(--ds-space-3);
+    border-color: transparent;
+    background: transparent;
+    padding-inline: var(--ds-space-2);
 }
 
-.lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .delete-history-btn, .view-all-link, #history-list):focus-visible { outline-offset: -3px; }
-.lookup-panel :is(.lookup-history, .lookup-examples button):active { background: var(--lookup-on-dark-hover); }
-.lookup-submit:active { background: var(--lookup-action-hover); }
-.learning-tools-list a:active { background: var(--nihongo-indigo-soft); }
-.practice-card :is(summary, button):active { background: var(--nihongo-indigo-soft); }
+.practice-topics { display: grid; margin: var(--ds-space-3) 0 0; }
 
-@media (hover: hover) {
-    .lookup-panel :is(.lookup-history, .lookup-examples button):hover { background: var(--lookup-on-dark-hover); }
-    .lookup-submit:hover { background: var(--lookup-action-hover); }
-    .lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .view-all-link):hover { background: var(--nihongo-indigo-soft); }
-    .delete-history-btn:hover { background: var(--nihongo-rose); }
-    .learning-tools-list a:hover { border-color: var(--nihongo-indigo); background: white; }
-    .practice-card :is(summary, button):hover { border-color: var(--nihongo-indigo); background: white; }
+.practice-topics > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ds-space-1) var(--ds-space-3);
+    padding-block: var(--ds-space-2);
 }
 
-/* =========================================================
-   3. RESULT CARD (HIỂN THỊ KẾT QUẢ)
-========================================================= */
+.practice-topics > div + div { border-block-start: var(--ds-border-soft); }
+.practice-topics dt { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.practice-topics dd { display: flex; flex-wrap: wrap; gap: var(--ds-space-1); margin: 0; }
+
+/* 4. Result sheet. */
 .result-card {
-    background: var(--panel-bg);
     width: 100%;
-    margin-block-start: 1rem;
-    padding: clamp(1rem, 3vw, 1.875rem);
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--dictionary-radius);
     min-width: 0;
+    margin-block-start: var(--ds-space-6);
+    padding: clamp(1rem, 3vw, 2rem);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
 }
 
 .result-card[hidden] { display: none; }
 
+/* Fallback when motion.js is not loaded. */
+.lookup-loading { margin: 0; color: var(--ds-ink-soft); }
+
+.lookup-message {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ds-space-2);
+    margin: 0;
+    color: var(--ds-ink);
+    font-weight: var(--ds-weight-medium);
+}
+
+.lookup-message--error { color: var(--ds-shu-deep); }
+
 .furigana {
-    color: var(--text-muted);
-    margin-bottom: 5px;
-    letter-spacing: 2px;
+    margin-bottom: var(--ds-space-1);
+    color: var(--ds-shu-deep);
+    font-size: var(--ds-text-lg);
+    letter-spacing: 0.08em;
 }
 
 .word-header {
@@ -442,223 +729,169 @@
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 15px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--border-color);
-    padding-bottom: 15px;
+    gap: var(--ds-space-3);
     min-width: 0;
+    margin-bottom: var(--ds-space-5);
+    padding-bottom: var(--ds-space-4);
+    border-bottom: var(--ds-border-soft);
 }
 
 .word-title {
-    font-size: clamp(2rem, 1.2rem + 2.5vw, 2.75rem);
     margin: 0;
-    font-weight: 700;
+    font-size: clamp(2.5rem, 1.8rem + 3vw, 4rem);
+    line-height: 1.1;
     overflow-wrap: anywhere;
 }
 
 .tag-level {
-    background: var(--nihongo-mint);
-    color: var(--nihongo-green);
-    padding: 0.5rem 0.75rem;
-    border-radius: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
+    padding: var(--ds-space-1) var(--ds-space-3);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
     overflow-wrap: anywhere;
 }
 
-/* =========================================================
-   4. DICTIONARY RESULT DETAILS
-========================================================= */
 .dictionary-word-result,
 .dictionary-word-heading,
-.word-details {
-    min-width: 0;
-}
+.word-details { min-width: 0; }
 
-.dictionary-word-heading {
-    display: flex;
-    align-items: center;
-    gap: clamp(0.5rem, 2vw, 0.75rem);
-    min-width: 0;
-}
-
-.dictionary-word-heading .tts-btn {
-    flex: 0 0 auto;
-}
+.dictionary-word-heading { display: flex; align-items: center; gap: var(--ds-space-2); min-width: 0; }
+.dictionary-word-heading .tts-btn { flex: 0 0 auto; }
 
 .dictionary-meta {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-    margin-block: 1rem 1.5rem;
+    gap: var(--ds-space-3);
+    margin-block: 0 var(--ds-space-5);
 }
 
 .dictionary-meta__item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: var(--ds-space-3);
     min-width: 0;
-    padding: 0.875rem 1rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    background: #fbfcff;
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
 }
 
-.dictionary-meta__label {
-    color: var(--text-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
-}
+.dictionary-meta__label { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
 
 .dictionary-meta__value {
     min-width: 0;
-    color: var(--text-main);
-    font-size: clamp(1rem, 0.9rem + 0.35vw, 1.125rem);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-lg);
     text-align: right;
     overflow-wrap: anywhere;
 }
 
-.dictionary-meta__value--jlpt {
-    color: var(--nihongo-green);
-}
-
-.dictionary-senses {
-    min-width: 0;
-}
+.dictionary-meta__value--jlpt { color: var(--ds-moss); }
+.dictionary-senses { min-width: 0; }
 
 .dictionary-senses__header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-start;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
+    gap: var(--ds-space-3);
+    margin-bottom: var(--ds-space-3);
 }
 
-.dictionary-senses__header h4 {
-    margin: 0;
-    color: var(--text-main);
-    font-size: clamp(1.05rem, 0.95rem + 0.35vw, 1.25rem);
-}
-
-.dictionary-senses__list {
-    display: grid;
-    gap: 0.75rem;
-}
+.dictionary-senses__header h4 { margin: 0; color: var(--ds-ink); font-size: var(--ds-text-lg); }
+.dictionary-senses__list { display: grid; gap: var(--ds-space-3); }
 
 .dictionary-sense {
     min-width: 0;
-    border: 1px solid var(--border-color);
-    border-radius: 0.875rem;
-    background: var(--panel-bg);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    transition: border-color var(--ds-duration-fast) var(--ds-ease-out);
 }
+
+.dictionary-sense.is-open { border-color: var(--ds-ink); }
 
 .dictionary-sense__summary {
     appearance: none;
     width: 100%;
-    border: 0;
-    background: transparent;
-    font: inherit;
     display: flex;
     align-items: flex-start;
-    gap: 0.75rem;
-    min-height: 2.75rem;
-    padding: 0.875rem 1rem;
-    color: var(--text-main);
-    cursor: pointer;
-    list-style: none;
+    gap: var(--ds-space-3);
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: 0;
+    border-radius: var(--ds-radius-sm);
+    background: transparent;
+    color: var(--ds-ink);
+    font: inherit;
     text-align: left;
+    list-style: none;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.dictionary-sense__summary:active {
-    background: #f8f9ff;
-}
-
-.dictionary-sense__summary::before {
-    flex: 0 0 auto;
-    margin-top: 0.2rem;
-    color: #536dfe;
-    content: "◆";
-    font-size: 0.75rem;
-}
+.dictionary-sense__summary:active { background: var(--ds-marker-wash); }
+.dictionary-sense__summary:focus-visible { outline: 2px solid var(--ds-focus); outline-offset: -3px; }
 
 .dictionary-sense__icon {
     flex: 0 0 auto;
     margin-left: auto;
-    color: var(--text-muted);
-    font-size: 0.875rem;
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
     line-height: 1;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+    transition: transform var(--ds-duration-base) var(--ds-ease-out);
 }
 
-.dictionary-sense.is-open .dictionary-sense__icon {
-    transform: rotate(180deg);
-}
+.dictionary-sense.is-open .dictionary-sense__icon { transform: rotate(180deg); }
 
-.dictionary-sense__summary:focus-visible {
-    outline: 3px solid rgba(83, 109, 254, 0.3);
-    outline-offset: -3px;
-}
-
+/* Sense number sits in a small genkō square, like a numbered exercise. */
 .dictionary-sense__number {
     flex: 0 0 auto;
-    color: var(--nihongo-indigo);
-    font-size: 0.875rem;
-    font-weight: 700;
+    display: grid;
+    place-items: center;
+    min-inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 1px solid var(--ds-edge);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-bold);
+    font-variant-numeric: tabular-nums;
 }
 
 .dictionary-sense__meaning {
     min-width: 0;
-    color: var(--nihongo-indigo-deep);
-    font-size: clamp(1rem, 0.92rem + 0.3vw, 1.125rem);
-    font-weight: 600;
-    line-height: 1.45;
+    align-self: center;
+    color: var(--ds-ink);
+    font-size: var(--ds-text-lg);
+    font-weight: var(--ds-weight-semibold);
+    line-height: var(--ds-leading-snug);
     overflow-wrap: anywhere;
 }
 
-.dictionary-sense__body {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-        grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 180ms ease;
-}
+/* Closed senses leave the layout; opening one slides it in (transform/opacity only). */
+.dictionary-sense__body { display: none; }
+.dictionary-sense.is-open .dictionary-sense__body { display: block; }
 
 .dictionary-sense__body-inner {
-    min-height: 0;
-    overflow: hidden;
-    padding-inline: 1rem;
-    padding-block: 0;
-    border-top: 0 solid transparent;
+    padding: 0 var(--ds-space-4) var(--ds-space-4);
+    border-top: var(--ds-border-soft);
 }
 
-.dictionary-sense.is-open .dictionary-sense__body {
-    grid-template-rows: 1fr;
-    opacity: 1;
-}
-
-.dictionary-sense.is-open .dictionary-sense__body-inner {
-    padding-bottom: 1rem;
-    border-top-width: 1px;
-    border-top-color: #edf2f7;
-}
-
-.dictionary-examples {
-    padding-top: 0.875rem;
-}
+.dictionary-examples { padding-top: var(--ds-space-3); }
 
 .dictionary-examples__title {
-    margin: 0 0 0.625rem;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-    font-weight: 700;
+    margin: 0 0 var(--ds-space-2);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-bold);
 }
 
 .dictionary-examples__list {
     display: grid;
-    gap: 0.625rem;
+    gap: var(--ds-space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -667,92 +900,68 @@
 
 .dictionary-example {
     display: grid;
-    gap: 0.25rem;
+    gap: var(--ds-space-1);
     min-width: 0;
-    padding: 0.75rem;
-    border-left: 3px solid #d6ddff;
-    border-radius: 0 0.625rem 0.625rem 0;
-    background: #f8f9ff;
+    padding: var(--ds-space-3);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
     counter-increment: dictionary-example;
 }
 
 .dictionary-example::before {
-    color: #536dfe;
+    color: var(--ds-ink-soft);
     content: "Ví dụ " counter(dictionary-example);
-    font-size: 0.875rem;
-    font-weight: 700;
+    font-size: var(--ds-text-xs);
+    font-weight: var(--ds-weight-bold);
 }
 
 .dictionary-example__japanese,
-.dictionary-example__translation {
-    min-width: 0;
-    margin: 0;
-    overflow-wrap: anywhere;
-}
+.dictionary-example__translation { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 
-.dictionary-example__japanese {
-    color: var(--text-main);
-    font-family: 'Noto Sans JP', 'Inter', sans-serif;
-    font-size: 1rem;
-    line-height: 1.6;
-}
-
-.dictionary-example__translation {
-    color: #57606f;
-    font-size: 0.9375rem;
-    line-height: 1.55;
-}
+.dictionary-example__japanese { color: var(--ds-ink); font-size: var(--ds-text-base); line-height: var(--ds-leading-jp); }
+.dictionary-example__translation { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
 
 .dictionary-relations {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--ds-space-3);
     min-width: 0;
-    margin-top: 1rem;
-    padding-top: 1rem;
-    border-top: 1px dashed #edf2f7;
+    margin-top: var(--ds-space-4);
+    padding-top: var(--ds-space-4);
+    border-top: 1px dashed var(--ds-line-soft);
 }
 
 .dictionary-relation {
     min-width: 0;
-    padding: 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    background: #fbfcff;
+    padding: var(--ds-space-3);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
 }
 
 .dictionary-relation__title {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: var(--ds-space-2);
     min-width: 0;
-    margin: 0 0 0.625rem;
-    font-size: 0.875rem;
-    font-weight: 700;
+    margin: 0 0 var(--ds-space-2);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-bold);
 }
 
-.dictionary-relation--synonyms .dictionary-relation__title {
-    color: var(--dictionary-synonym-color);
-}
-
-.dictionary-relation--antonyms .dictionary-relation__title {
-    color: var(--dictionary-antonym-color);
-}
+.dictionary-relation--synonyms .dictionary-relation__title { color: var(--dictionary-synonym-color); }
+.dictionary-relation--antonyms .dictionary-relation__title { color: var(--dictionary-antonym-color); }
 
 .dictionary-relation__list {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: var(--ds-space-2);
     min-width: 0;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.dictionary-relation__list > li {
-    display: flex;
-    min-width: 0;
-    max-width: 100%;
-}
+.dictionary-relation__list > li { display: flex; min-width: 0; max-width: 100%; }
 
 .dictionary-related-term {
     display: flex;
@@ -762,153 +971,376 @@
     appearance: none;
     min-width: 0;
     max-width: 100%;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.625rem;
-    border: 1px solid #edf2f7;
-    border-radius: 0.5rem;
-    background: #fff;
-    color: var(--text-main);
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
     font: inherit;
-    line-height: 1.35;
+    line-height: var(--ds-leading-snug);
     text-align: left;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.dictionary-related-term:active {
-    background: #f1f5ff;
-}
-
-.dictionary-related-term:focus-visible {
-    outline: 3px solid rgba(83, 109, 254, 0.3);
-    outline-offset: 2px;
-}
+.dictionary-related-term:active { background: var(--ds-marker-wash); }
 
 .dictionary-related-term__word,
 .dictionary-related-term__reading,
-.dictionary-related-term__meaning {
-    min-width: 0;
+.dictionary-related-term__meaning { min-width: 0; overflow-wrap: anywhere; }
+
+.dictionary-related-term__word { color: var(--ds-ink); font-weight: var(--ds-weight-bold); }
+.dictionary-related-term__reading,
+.dictionary-related-term__meaning { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+
+.dictionary-empty { margin: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+
+.dictionary-divider {
+    margin: var(--ds-space-5) 0 var(--ds-space-4);
+    border: 0;
+    border-top: 1px dashed var(--ds-line-soft);
+}
+
+.dictionary-search-count { margin: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+.dictionary-search-count strong { color: var(--ds-ink); font-variant-numeric: tabular-nums; }
+
+/* AI translation result (rendered by script.js when the query is a sentence). */
+.ai-translation-result { display: grid; gap: var(--ds-space-4); text-align: start; }
+
+.ai-translation-head {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding-block-end: var(--ds-space-3);
+    border-block-end: var(--ds-border-soft);
+}
+
+.ai-translation-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--ds-touch);
+    aspect-ratio: 1;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink);
+}
+
+.ai-translation-head h4 { margin: 0; color: var(--ds-ink); font-size: var(--ds-text-lg); }
+.ai-translation-head span { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+.translation-block--result { padding-block-start: var(--ds-space-4); border-block-start: 1px dashed var(--ds-line-soft); }
+
+.translation-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    margin-block-end: var(--ds-space-1);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+}
+
+.translation-text {
+    padding: var(--ds-space-3) var(--ds-space-4);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
+    color: var(--ds-ink);
+    font-family: var(--ds-font-jp);
+    line-height: var(--ds-leading-jp);
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
-.dictionary-related-term__word {
-    color: var(--text-main);
-    font-family: 'Noto Sans JP', 'Inter', sans-serif;
-    font-weight: 700;
+.translation-block--result .translation-text {
+    border-color: var(--ds-moss);
+    background: var(--ds-moss-wash);
+    font-weight: var(--ds-weight-bold);
 }
 
-.dictionary-related-term__reading,
-.dictionary-related-term__meaning {
-    color: var(--text-muted);
-    font-size: 0.875rem;
+/* Community: comments and meaning suggestions under each entry. */
+.vocab-community-section {
+    margin-block-start: var(--ds-space-6);
+    padding-block-start: var(--ds-space-5);
+    border-block-start: var(--ds-border-soft);
 }
 
-.dictionary-empty {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.9375rem;
-    line-height: 1.55;
+.community-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-2);
+    margin-block-end: var(--ds-space-4);
 }
 
-.dictionary-divider {
-    margin: clamp(1.25rem, 3vw, 1.75rem) 0 1rem;
+.community-tab {
+    position: relative;
+    isolation: isolate;
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-3);
     border: 0;
-    border-top: 1px dashed var(--border-color);
+    border-radius: var(--ds-radius-sm);
+    background: transparent;
+    color: var(--ds-ink-soft);
+    font: inherit;
+    font-weight: var(--ds-weight-medium);
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
-.dictionary-search-count {
+.community-tab::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: var(--ds-space-2);
+    inset-block-end: calc(50% - 0.7em - 0.4 * var(--ds-underline-shift));
+    block-size: calc(0.5em - var(--ds-underline-shift));
+    background: var(--ds-marker);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--ds-duration-base) var(--ds-ease-out);
+}
+
+.community-tab.active { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+.community-tab.active::after { transform: scaleX(1); }
+
+.comments-list { max-height: 16rem; margin-bottom: var(--ds-space-4); overflow-y: auto; }
+
+.comment-item { display: flex; align-items: flex-start; gap: var(--ds-space-3); margin-bottom: var(--ds-space-3); text-align: start; }
+
+.comment-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--ds-radius-round);
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-bold);
+    object-fit: cover;
+}
+
+.comment-bubble {
+    flex: 1;
+    min-width: 0;
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
+}
+
+.comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--ds-space-1) var(--ds-space-3);
+    margin-bottom: var(--ds-space-1);
+}
+
+.comment-meta strong { color: var(--ds-ink); font-size: var(--ds-text-sm); }
+.comment-meta span { color: var(--ds-ink-soft); font-size: var(--ds-text-xs); }
+.comment-text { color: var(--ds-ink); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.community-note { margin: 0 0 var(--ds-space-3); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+.community-note--empty { padding-block: var(--ds-space-4); text-align: center; }
+.community-note--error { color: var(--ds-shu-deep); }
+
+.comment-compose { display: flex; gap: var(--ds-space-2); }
+.comment-compose .auth-input { flex: 1; margin-bottom: 0; }
+.suggest-compose { display: grid; gap: var(--ds-space-2); }
+.suggest-compose .auth-input { min-height: 5rem; margin-bottom: 0; padding: var(--ds-space-3); resize: vertical; font-size: 1rem; }
+.suggest-compose .btn-fill { justify-self: end; }
+
+.vocab-community-section .btn-fill {
+    min-height: var(--ds-touch);
+    padding-inline: var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-ink);
+    color: var(--ds-surface);
+}
+
+.community-login {
     margin: 0;
-    color: var(--text-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
+    padding: var(--ds-space-3);
+    border: 1px dashed var(--ds-line-soft);
+    border-radius: var(--ds-radius-sm);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    text-align: center;
 }
 
-/* =========================================================
-   5. RESPONSIVE DICTIONARY
-========================================================= */
-@media (min-width: 30rem) {
-    .lookup-form { grid-template-columns: minmax(0, 1fr) auto; }
+.community-login a {
+    color: var(--ds-ink);
+    font-weight: var(--ds-weight-bold);
+    text-decoration: underline;
+    text-decoration-color: var(--ds-marker);
+    text-decoration-thickness: 0.35em;
+    text-underline-offset: calc(-0.12em + var(--ds-underline-shift));
+    text-decoration-skip-ink: none;
+}
 
-    .suggest-item {
-        padding: 1rem 1.25rem;
+/* Skeleton while a lookup is in flight (markup from NihongoMotion.skeleton). */
+.result-card .ds-skeleton-card { padding: 0; border: 0; }
+.result-card .ds-skeleton-title { block-size: 3rem; --ds-skeleton-width: 9rem; }
+
+/* 5. Focus, press and hover feedback. */
+.lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .delete-history-btn, .view-all-link, #history-list):focus-visible { outline-offset: -3px; }
+.lookup-examples button:active, .practice-topics button:active { background: var(--ds-marker-wash); transform: scale(var(--ds-press-scale)); }
+.learning-tools-list a:active { transform: scale(0.99); }
+.home-review-actions :focus-visible { outline-offset: 0.2rem; }
+/* the due cards fan out a little while the reader is on the block */
+.home-review:is([data-state="due"], [data-state="guest"]):focus-within .home-review-card:nth-child(1) { transform: translate(-0.1rem, -0.25rem) rotate(-3deg); }
+.home-review:is([data-state="due"], [data-state="guest"]):focus-within .home-review-card:nth-child(2) { transform: translate(0.45rem, -0.1rem) rotate(5deg); }
+.home-review:is([data-state="due"], [data-state="guest"]):focus-within .home-review-card:nth-child(3) { transform: translate(-0.45rem, 0.05rem) rotate(-6deg); }
+
+@media (hover: hover) {
+    .home-review-go:hover { transform: translateY(var(--ds-lift-distance)); box-shadow: var(--ds-shadow-stack-sm); }
+    .home-review-sets:hover { background: var(--ds-marker-wash); }
+    .home-review:is([data-state="due"], [data-state="guest"]):hover .home-review-card:nth-child(1) { transform: translate(-0.1rem, -0.25rem) rotate(-3deg); }
+    .home-review:is([data-state="due"], [data-state="guest"]):hover .home-review-card:nth-child(2) { transform: translate(0.45rem, -0.1rem) rotate(5deg); }
+    .home-review:is([data-state="due"], [data-state="guest"]):hover .home-review-card:nth-child(3) { transform: translate(-0.45rem, 0.05rem) rotate(-6deg); }
+
+    :is(.lookup-history, .handwriting-toggle, .practice-meaning summary):hover {
+        transform: translateY(var(--ds-lift-distance));
+        box-shadow: var(--ds-shadow-stack-sm);
     }
+
+    .lookup-submit:hover {
+        border-color: var(--ds-shu-deep);
+        background: var(--ds-shu-deep);
+        transform: translateY(var(--ds-lift-distance));
+        box-shadow: var(--ds-shadow-stack-sm);
+    }
+
+    .practice-lookup:hover { background: var(--ds-marker-wash); }
+    .lookup-examples button:hover, .practice-topics button:hover { background: var(--ds-marker-wash); }
+    .lookup-panel :is(.clear-btn, .suggest-item, .history-lookup, .view-all-link):hover { background: var(--ds-marker-wash); }
+    .delete-history-btn:hover { background: var(--ds-shu-wash); }
+
+    .learning-tools-list a:hover { transform: translate(-0.125rem, -0.125rem); }
+    .learning-tools-list a:hover::after { opacity: 1; transform: translate(0.375rem, 0.375rem); }
+    .learning-tools-list a:hover .learning-tool-icon { border-color: var(--ds-shu); color: var(--ds-shu); }
+    .learning-tools-list a:hover .learning-tool-arrow { transform: translateX(0.25rem); }
+
+    .dictionary-sense__summary:hover { background: var(--ds-marker-wash); }
+    .dictionary-related-term:hover { border-color: var(--ds-ink); background: var(--ds-marker-wash); }
+    .community-tab:not(.active):hover { color: var(--ds-ink); }
+    .community-tab:not(.active):hover::after { transform: scaleX(1); opacity: 0.45; }
+}
+
+/* 6. Responsive. */
+@media (min-width: 30rem) {
+    .lookup-form { grid-template-columns: minmax(0, 1fr) auto auto; }
+    .lookup-form:has(.handwriting-toggle[hidden]) { grid-template-columns: minmax(0, 1fr) auto; }
+    .lookup-form .input-container { grid-column: auto; }
+    .search-box { padding: var(--ds-space-4); }
 }
 
 @media (min-width: 48rem) {
-    .dictionary-meta {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    .dictionary-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dictionary-example { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .dictionary-example::before { grid-column: 1 / -1; }
+    .dictionary-relations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
-    .dictionary-example {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
-    }
-
-    .dictionary-relations {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .dictionary-example::before {
-        grid-column: 1 / -1;
-    }
+/* Today's review follows the width of its own column, not the window: beside the sidebar (64rem+) the column is narrower than on a tablet. */
+@container home-main (min-width: 34rem) {
+    .home-review { --hr-card-w: 6rem; --hr-card-h: 7.5rem; --hr-word: 2rem; gap: var(--ds-space-4) var(--ds-space-6); padding: 1.75rem 2rem 1.35rem 1.5rem; }
+    .home-review-card { grid-template-rows: minmax(0, 1fr) auto auto; padding: 0.45rem 0.3rem 0.35rem; }
+    .home-review-deck { display: block; max-width: 100%; overflow: hidden; color: var(--ds-ink-soft); font-size: 0.625rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+    .home-review-card:not(:first-child) .home-review-deck { visibility: hidden; }
+    .home-review-seal { width: 3.6rem; font-size: 1.8rem; }
+    .home-review-count > span:not(.ds-visually-hidden) { max-width: 15rem; font-size: var(--ds-text-base); }
+}
+@container home-main (min-width: 43rem) {
+    .home-review { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .home-review-actions { grid-column: auto; flex-direction: column; align-items: stretch; min-width: 12rem; }
 }
 
 @media (min-width: 64rem) {
-    .dictionary-panel { grid-template-columns: minmax(0, 1fr) minmax(19rem, 26%); }
-    .dictionary-practice { grid-template-columns: minmax(0, 1fr); }
+    .dictionary-panel { grid-template-columns: minmax(0, 1fr) minmax(19rem, 30%); column-gap: var(--ds-space-7); }
+    .dictionary-practice { grid-template-columns: minmax(0, 1fr); padding-block-start: var(--ds-space-2); }
     #history-list { --lookup-list-limit: 27rem; }
-
-    .dictionary-sense__body-inner {
-        padding-inline: 1.25rem;
-    }
+    .dictionary-sense__body-inner { padding-inline: var(--ds-space-5); }
 }
 
-@media (hover: hover) {
-    .dictionary-sense__summary:hover {
-        background: #f8f9ff;
-    }
-
-    .dictionary-related-term:hover {
-        border-color: #c8d2ff;
-        background: #f8f9ff;
-    }
-}
-
+/* 7. Motion. One load sequence: heading, sheet, chips; then the side column and tools
+   reveal through the motion kit (data-reveal-stagger). Everything else answers an action. */
 @media (prefers-reduced-motion: no-preference) {
-    .dictionary-practice,
-    .learning-tools,
-    .suggest-wrapper,
-    .result-card:not([hidden]),
-    .practice-meaning[open] .practice-answer {
-        animation: lookup-reveal var(--lookup-interaction) var(--nihongo-ease);
+    .lookup-heading-row > div,
+    .lookup-history,
+    .search-box,
+    .lookup-examples {
+        animation: ds-reveal-up var(--ds-duration-reveal) var(--ds-ease-out) backwards;
     }
 
-    .lookup-loading::before { animation: lookup-loading 1s ease-in-out infinite alternate; }
+    .lookup-history { animation-delay: 80ms; }
+    .search-box { animation-delay: 140ms; }
+    .lookup-examples { animation-delay: 240ms; }
+
+    /* Today's kanji lands in its cells a beat after the sheet. */
+    .practice-card:first-child .practice-word { animation: ds-scale-in var(--ds-duration-slow) var(--ds-ease-out) 320ms backwards; }
+
+    .suggest-wrapper,
+    .practice-meaning[open] .practice-answer,
+    .dictionary-sense.is-open .dictionary-sense__body-inner {
+        animation: ds-reveal-up var(--ds-duration-base) var(--ds-ease-out);
+    }
+
+    .result-card > :is(.dictionary-word-result, .ai-translation-result, .lookup-message) {
+        animation: ds-reveal-up var(--ds-duration-slow) var(--ds-ease-out);
+    }
+
+    /* Senses arrive one after another, like lines being written. */
+    .dictionary-senses__list > .dictionary-sense:nth-child(-n+6) {
+        animation: ds-reveal-up var(--ds-duration-slow) var(--ds-ease-out) backwards;
+    }
+    .dictionary-senses__list > .dictionary-sense:nth-child(2) { animation-delay: 60ms; }
+    .dictionary-senses__list > .dictionary-sense:nth-child(3) { animation-delay: 120ms; }
+    .dictionary-senses__list > .dictionary-sense:nth-child(n+4) { animation-delay: 180ms; }
+
+    .community-tab.active::after { animation: ds-marker-in var(--ds-duration-base) var(--ds-ease-out) backwards; }
+    .lookup-submit i { transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
+    .lookup-submit:not(:disabled):active i { transform: translateY(0.12rem); }
 
     @media (hover: hover) {
-        .learning-tools-list a:hover {
-            translate: 0 -0.2rem;
-            box-shadow: 0 0.4rem 0.9rem rgb(35 43 83 / 12%);
-        }
+        .lookup-submit:not(:disabled):hover i { transform: rotate(-12deg); }
+    }
 
-        .learning-tools-list a:hover .learning-tool-arrow { transform: translateX(0.2rem); }
-        .view-all-link i { transition: translate var(--lookup-interaction); }
-        .view-all-link:hover i { translate: 0.2rem 0; }
+    /* Today's review: the cards are dealt onto the calendar once the queue arrives (script.js counts the number up);
+       完 is stamped once a browser session; the top card's corner lifts three times, then stays down. */
+    .home-review.is-entering .home-review-card { animation: home-review-deal 420ms var(--ds-ease-out) backwards; }
+    .home-review.is-entering .home-review-card:nth-child(2) { animation-delay: 70ms; }
+    .home-review.is-entering .home-review-card:nth-child(1) { animation-delay: 140ms; }
+    .home-review-seal.is-stamping { --ds-stamp-angle: 0deg; animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) 260ms both; }
+    .home-review.is-peeking .home-review-card:first-child {
+        animation: home-review-deal 420ms var(--ds-ease-out) 140ms backwards, home-review-peek 3.4s var(--ds-ease-in-out) 1.6s 3;
+    }
+    .home-review.is-peeking .home-review-card:first-child::after { animation: home-review-ear 3.4s var(--ds-ease-in-out) 1.6s 3; }
+    .home-review.is-peeking:focus-within .home-review-card:first-child,
+    .home-review.is-peeking:focus-within .home-review-card:first-child::after { animation: none; }
+
+    @media (hover: hover) {
+        .home-review.is-peeking:hover .home-review-card:first-child,
+        .home-review.is-peeking:hover .home-review-card:first-child::after { animation: none; }
     }
 }
 
-@keyframes lookup-reveal {
-    from { opacity: 0.65; transform: translateY(0.25rem); }
-    to { opacity: 1; transform: translateY(0); }
+@keyframes home-review-deal {
+    from { opacity: 0; transform: translate(-2.5rem, 0.75rem) rotate(-14deg); }
 }
-
-@keyframes lookup-loading {
-    from { opacity: 0.35; }
-    to { opacity: 1; }
+@keyframes home-review-peek {
+    0%, 70%, 100% { transform: none; }
+    80% { transform: translateY(-0.15rem) rotate(-1.5deg); }
+}
+@keyframes home-review-ear {
+    0%, 70%, 100% { transform: none; }
+    80% { transform: scale(1.8); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dictionary-sense__body,
-    .dictionary-sense__icon {
-        transition: none;
-    }
+    .home-review-card { transition: none; }
 }

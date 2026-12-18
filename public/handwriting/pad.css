@@ -1,0 +1,296 @@
+/* Handwriting pad, Genkō (DESIGN.md). Embedded in the dictionary home; pad.js reads the ids below. */
+.handwriting-toggle,
+.handwriting-pad {
+    --handwriting-gap: var(--ds-space-3);
+    --handwriting-inset: clamp(0.75rem, 2.2vw, 1.25rem);
+    --handwriting-duration: var(--ds-duration-fast);
+    --handwriting-fade: 2rem;
+}
+
+.handwriting-toggle[hidden],
+.handwriting-pad[hidden],
+.handwriting-pad [hidden] { display: none; }
+
+.handwriting-toggle,
+.handwriting-pad button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-2);
+    min-block-size: var(--ds-touch);
+    min-inline-size: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-weight: var(--ds-weight-semibold);
+    cursor: var(--ds-cursor-pointer, pointer);
+    touch-action: manipulation;
+    transition: background-color var(--handwriting-duration), transform var(--handwriting-duration) var(--ds-ease-out);
+}
+
+.handwriting-toggle { min-block-size: 3.25rem; padding-inline: var(--ds-space-4); }
+.handwriting-toggle[aria-expanded="true"] { background: var(--ds-marker); color: var(--ds-on-marker); }
+
+.handwriting-pad {
+    --handwriting-canvas-size: 21rem;
+    display: grid;
+    gap: var(--handwriting-gap);
+    min-inline-size: 0;
+    margin-block-start: var(--ds-space-3);
+    padding: var(--handwriting-inset);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    overflow-wrap: anywhere;
+}
+
+.handwriting-pad {
+    /* Phone tool row: undo, clear, filter ........ Xong */
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    column-gap: var(--ds-space-2);
+    align-items: center;
+}
+.handwriting-header,
+.handwriting-workspace { display: contents; }
+/* The pressed "Viết tay" toggle above already names the pad, so the heading is read, not shown, on phones. */
+.handwriting-header h2 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.handwriting-tools { grid-column: 1; grid-row: 1; }
+#handwriting-close { grid-column: -2; grid-row: 1; }
+.handwriting-canvas-wrap { display: grid; grid-column: 1 / -1; min-inline-size: 0; }
+.handwriting-canvas-wrap > * { grid-area: 1 / 1; }
+
+.handwriting-header h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    margin: 0;
+    font-size: var(--ds-text-lg);
+    font-weight: var(--ds-weight-bold);
+    line-height: var(--ds-leading-snug);
+}
+
+.handwriting-header h2 i { color: var(--ds-ink-soft); font-size: 1rem; }
+#handwriting-close { background: var(--ds-ink); color: var(--ds-surface); }
+
+
+
+/* The canvas is one large genkō cell: thirds grid plus the cell frame. `color` is the stroke ink for pad.js. */
+.handwriting-workspace canvas {
+    display: block;
+    justify-self: center;
+    inline-size: min(100%, var(--handwriting-canvas-size));
+    max-inline-size: max(13rem, 58svh);
+    block-size: auto;
+    aspect-ratio: 1;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background:
+        linear-gradient(var(--ds-paper-grid), var(--ds-paper-grid)) 50% 0 / 1px 100% no-repeat,
+        linear-gradient(var(--ds-paper-grid), var(--ds-paper-grid)) 0 50% / 100% 1px no-repeat,
+        var(--ds-surface);
+    color: var(--ds-ink);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    transition: box-shadow var(--handwriting-duration);
+}
+
+.handwriting-tools { display: flex; gap: var(--ds-space-2); }
+.handwriting-pad .handwriting-icon-button { padding: var(--ds-space-2); }
+
+/* Phone idle hint over the middle of the cell; it never takes a row. */
+.handwriting-hint {
+    place-self: center;
+    margin: 0;
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-sm);
+    pointer-events: none;
+    user-select: none;
+}
+.handwriting-hint.is-faded { opacity: 0; }
+
+/* Phone: the results box dissolves into the pad grid. The filter joins the tool row; the script choice and
+   then the suggestion row sit above the canvas (negative order), where the writing hand does not cover them. */
+.handwriting-results,
+.handwriting-results-header { display: contents; }
+.handwriting-results h3 { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#handwriting-filter { grid-column: 2; grid-row: 1; }
+.handwriting-scripts { grid-column: 1 / -1; order: -2; }
+#handwriting-retry { grid-column: 1 / -1; order: -1; }
+/* Fixed height whether empty or full, so the canvas never moves under a stroke. Status text shares the slot. */
+.handwriting-suggest-row {
+    display: grid;
+    grid-column: 1 / -1;
+    order: -1;
+    block-size: var(--ds-touch);
+    min-inline-size: 0;
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper);
+}
+.handwriting-suggest-row > * { grid-area: 1 / 1; min-inline-size: 0; }
+#handwriting-filter { position: relative; }
+#handwriting-filter:is([aria-expanded="true"], [data-filtered="true"]) { background: var(--ds-marker-wash); }
+
+#handwriting-filter[data-filtered="true"]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.38rem;
+    inset-inline-end: 0.38rem;
+    inline-size: 0.4rem;
+    block-size: 0.4rem;
+    border-radius: var(--ds-radius-round);
+    background: var(--ds-shu);
+}
+
+.handwriting-scripts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-inline-size: 0;
+    gap: var(--ds-space-2);
+    margin: 0;
+    padding: 0 0 var(--ds-space-2);
+    border: 0;
+    border-block-end: var(--ds-border-soft);
+}
+
+.handwriting-scripts label {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: var(--ds-touch);
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    cursor: var(--ds-cursor-pointer, pointer);
+    touch-action: manipulation;
+    transition: background-color var(--handwriting-duration), border-color var(--handwriting-duration);
+}
+
+.handwriting-scripts label:has(input:checked) { border-color: var(--ds-ink); background: var(--ds-marker-wash); }
+.handwriting-scripts input { flex: none; margin: 0; accent-color: var(--ds-ink); }
+.handwriting-scripts span { min-inline-size: 0; }
+
+.handwriting-candidates {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: var(--ds-touch);
+    gap: var(--ds-space-1);
+    margin: 0;
+    /* End padding lets the last cell scroll clear of the edge fade that says "more to the right". */
+    padding: 0 var(--handwriting-fade) 0 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--handwriting-fade)), transparent);
+    list-style: none;
+}
+.handwriting-candidates li { scroll-snap-align: start; }
+
+.handwriting-candidates:empty { display: none; }
+
+.handwriting-candidates button {
+    inline-size: 100%;
+    block-size: var(--ds-touch);
+    padding: 0;
+    border-width: 1px;
+    border-color: var(--ds-line-soft);
+    font-size: var(--ds-text-lg);
+    font-weight: var(--ds-weight-medium);
+}
+/* The recognizer's best match comes first. */
+.handwriting-candidates li:first-child button { border-color: var(--ds-ink); background: var(--ds-marker-wash); }
+
+#handwriting-status { align-self: center; margin: 0; padding-inline: var(--ds-space-2); overflow: hidden; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); white-space: nowrap; text-overflow: ellipsis; }
+#handwriting-status[data-state="added"] { color: var(--ds-moss); font-weight: var(--ds-weight-semibold); }
+#handwriting-status[data-state="error"] { color: var(--ds-shu-deep); }
+
+#handwriting-status:is([data-state="results"], [data-state="idle"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+    overflow: clip;
+}
+
+/* Recognizer loading indicator (a loading state, like the skeleton). */
+#handwriting-status[data-state="busy"]::before {
+    content: "";
+    display: inline-block;
+    inline-size: 0.85rem;
+    block-size: 0.85rem;
+    margin-inline-end: var(--ds-space-2);
+    vertical-align: -0.08em;
+    border: 2px solid var(--ds-line-soft);
+    border-block-start-color: var(--ds-ink);
+    border-radius: var(--ds-radius-round);
+}
+
+#handwriting-retry { justify-self: start; }
+
+.handwriting-toggle:focus-visible,
+.handwriting-pad button:focus-visible,
+.handwriting-scripts label:has(input:focus-visible) {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+}
+
+.handwriting-pad button:disabled { opacity: 0.45; cursor: not-allowed; }
+.handwriting-toggle:active, .handwriting-pad button:active:not(:disabled) { transform: scale(var(--ds-press-scale)); }
+.handwriting-workspace canvas:active { box-shadow: 0 0 0 3px var(--ds-focus-halo); }
+
+@media (hover: hover) {
+    .handwriting-pad button:hover:not(:disabled), .handwriting-scripts label:hover { background: var(--ds-marker-wash); }
+    #handwriting-close:hover { background: var(--ds-ink-soft); }
+}
+
+@media (min-width: 48rem) {
+    /* Tablet and desktop as before: header row, canvas beside a suggestions card, tools under the canvas. */
+    .handwriting-pad { --handwriting-canvas-size: 25rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+    .handwriting-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--handwriting-gap); }
+    .handwriting-workspace { display: grid; gap: var(--handwriting-gap); align-items: start; min-inline-size: 0; }
+    .handwriting-header h2, #handwriting-close, .handwriting-tools, .handwriting-workspace canvas, .handwriting-results { grid-column: auto; grid-row: auto; }
+    .handwriting-header h2 { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .handwriting-tools { flex-wrap: wrap; justify-content: center; }
+    .handwriting-canvas-wrap { display: contents; }
+    .handwriting-hint { display: none; }
+    .handwriting-scripts, #handwriting-retry { order: 0; }
+    .handwriting-suggest-row { display: contents; }
+    #handwriting-status { padding-inline: 0; overflow: visible; white-space: normal; }
+    #handwriting-status[data-state="idle"] { position: static; inline-size: auto; block-size: auto; clip-path: none; overflow: visible; }
+    .handwriting-results { display: grid; gap: var(--ds-space-2); min-inline-size: 0; grid-template-columns: minmax(0, 1fr); align-items: stretch; align-content: start; padding: var(--ds-space-3); border: var(--ds-border-soft); border-radius: var(--ds-radius-sm); background: var(--ds-paper); }
+    .handwriting-results-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); }
+    .handwriting-results h3 { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; white-space: normal; margin: 0; font-size: var(--ds-text-base); line-height: var(--ds-leading-snug); }
+    #handwriting-filter, .handwriting-scripts, .handwriting-candidates, #handwriting-status, #handwriting-retry { grid-column: auto; grid-row: auto; }
+    .handwriting-candidates { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(var(--ds-touch), 1fr)); gap: var(--ds-space-2); padding: 0; overflow-x: visible; scroll-snap-type: none; mask-image: none; }
+    .handwriting-candidates button { block-size: auto; padding: var(--ds-space-1); font-size: var(--ds-text-xl); }
+    .handwriting-workspace { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+    .handwriting-workspace canvas { grid-column: 1; }
+    .handwriting-results { grid-column: 2; grid-row: 1 / 3; }
+    .handwriting-tools { grid-column: 1; grid-row: 2; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .handwriting-pad:not([hidden]),
+    .handwriting-scripts:not([hidden]) { animation: ds-reveal-up var(--ds-duration-base) var(--ds-ease-out); }
+    .handwriting-hint.is-faded { transition: opacity 600ms var(--ds-ease-out); }
+    .handwriting-candidates button { animation: ds-scale-in var(--ds-duration-base) var(--ds-ease-out) backwards; }
+    .handwriting-candidates li:nth-child(2) button { animation-delay: 30ms; }
+    .handwriting-candidates li:nth-child(3) button { animation-delay: 60ms; }
+    .handwriting-candidates li:nth-child(n+4) button { animation-delay: 90ms; }
+    #handwriting-status[data-state="busy"]::before { animation: handwriting-spin 700ms linear infinite; }
+}
+
+@keyframes handwriting-spin { to { transform: rotate(1turn); } }

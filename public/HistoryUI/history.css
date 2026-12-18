@@ -11,7 +11,8 @@
     block-size: 100vh;
     block-size: 100dvh;
     margin-inline: auto;
-    background: var(--nihongo-surface);
+    border-inline: var(--ds-border);
+    background: var(--ds-surface);
 }
 
 .history-header {
@@ -21,14 +22,14 @@
     flex: none;
     gap: 0.35rem;
     padding: 0.65rem var(--history-page-inset);
-    background: var(--nihongo-indigo-soft);
-    border-block-end: 1px solid var(--nihongo-line);
+    background: var(--ds-surface);
+    border-block-end: var(--ds-border);
 }
 
 .history-title {
     margin: 0;
-    font: 700 clamp(1.15rem, 1rem + 1vw, 2rem) / 1.2 var(--nihongo-display);
-    color: var(--nihongo-ink);
+    font: 700 clamp(1.15rem, 1rem + 1vw, 2rem) / 1.2 var(--ds-font-ui);
+    color: var(--ds-ink);
     text-align: center;
     overflow-wrap: anywhere;
 }
@@ -37,13 +38,13 @@
 .history-clear-all,
 .history-item-left,
 .history-delete-btn {
-    min-inline-size: var(--nihongo-touch);
-    min-block-size: var(--nihongo-touch);
+    min-inline-size: var(--ds-touch);
+    min-block-size: var(--ds-touch);
     border: 0;
-    border-radius: var(--nihongo-radius-sm);
+    border-radius:  var(--ds-radius-sm);
     background: transparent;
     color: inherit;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
 }
 
 .history-back-btn,
@@ -54,7 +55,7 @@
 
 .history-clear-all {
     padding-inline: 0.4rem;
-    color: var(--nihongo-indigo);
+    color: var(--ds-ink);
     font-size: 0.875rem;
     font-weight: 600;
 }
@@ -70,8 +71,8 @@
 .history-date-group {
     margin-block-end: 0.65rem;
     padding-block: 0.35rem 0.55rem;
-    border-block-end: 1px solid var(--nihongo-line);
-    color: var(--nihongo-ink);
+    border-block-end: 1px solid var(--ds-line-soft);
+    color: var(--ds-ink);
     font-weight: 600;
 }
 
@@ -90,10 +91,10 @@
     gap: 0.5rem;
     min-inline-size: 0;
     padding: 0.3rem;
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius-sm);
-    background: var(--nihongo-surface);
-    transition: border-color var(--nihongo-fast), box-shadow var(--nihongo-fast);
+    border: 1px solid var(--ds-line-soft);
+    border-radius:  var(--ds-radius-sm);
+    background: var(--ds-surface);
+    transition: border-color var(--ds-duration-fast), box-shadow var(--ds-duration-fast);
 }
 
 .history-item-left {
@@ -109,7 +110,7 @@
     display: grid;
     place-items: center;
     flex: 0 0 auto;
-    color: var(--nihongo-muted);
+    color: var(--ds-ink-soft);
 }
 
 .history-word-text {
@@ -120,7 +121,7 @@
 
 .history-delete-btn {
     padding: 0;
-    color: var(--nihongo-muted);
+    color: var(--ds-ink-soft);
     font-size: 1rem;
 }
 
@@ -129,14 +130,14 @@
     outline-offset: -2px;
 }
 
-.history-item-left:active { background: var(--nihongo-indigo-soft); }
-.history-delete-btn:active { color: var(--nihongo-vermilion); }
+.history-item-left:active { background: var(--ds-marker-wash); }
+.history-delete-btn:active { color: var(--ds-shu-deep); }
 
 @media (hover: hover) {
     .history-clear-all:hover { text-decoration: underline; }
-    .history-list-item:hover { border-color: var(--nihongo-indigo); }
-    .history-item-left:hover { background: var(--nihongo-indigo-soft); }
-    .history-delete-btn:hover { color: var(--nihongo-vermilion); background: var(--nihongo-rose); }
+    .history-list-item:hover { border-color: var(--ds-ink); }
+    .history-item-left:hover { background: var(--ds-marker-wash); }
+    .history-delete-btn:hover { color: var(--ds-shu-deep); background: var(--ds-shu-wash); }
 }
 
 /* Delete history confirmation */
@@ -146,15 +147,15 @@
     max-block-size: calc(100dvh - 1.5rem);
     overflow: auto;
     padding: clamp(0.9rem, 3vw, 1.5rem);
-    border: 1px solid var(--nihongo-line);
-    border-radius: var(--nihongo-radius);
-    background: var(--nihongo-surface);
+    border: 1px solid var(--ds-line-soft);
+    border-radius:  var(--ds-radius-sm);
+    background: var(--ds-overlay);
     text-align: center;
-    box-shadow: var(--nihongo-shadow);
+    box-shadow:  var(--ds-shadow-float);
     animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.custom-modal::backdrop { background: rgb(27 29 46 / 55%); }
+.custom-modal::backdrop { background: var(--ds-ink-soft); }
 
 /* Hiệu ứng nảy lên cho đẹp */
 @keyframes popIn {
@@ -164,12 +165,12 @@
 
 .modal-title {
     margin: 0 0 10px 0;
-    color: #2f3542;
+    color: var(--ds-ink);
     font-size: 18px;
 }
 
 .modal-desc {
-    color: #57606f;
+    color: var(--ds-ink-soft);
     font-size: 14px;
     margin-bottom: 20px;
     line-height: 1.5;
@@ -184,30 +185,30 @@
 
 .modal-actions button {
     flex: 1 1 7rem;
-    min-block-size: var(--nihongo-touch);
+    min-block-size: var(--ds-touch);
     padding: 0.65rem;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--ds-radius-sm);
     font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
+    cursor: var(--ds-cursor-pointer, pointer);
     transition: 0.2s;
 }
 
 .btn-cancel {
-    background-color: #f1f2f6;
-    color: #2f3542;
+    background-color: var(--ds-paper);
+    color: var(--ds-ink);
 }
 @media (hover: hover) {
-    .btn-cancel:hover {     background-color: #dfe4ea;     }
+    .btn-cancel:hover {     background-color: var(--ds-paper);     }
 }
 
 .btn-danger {
-    background-color: #ff4757;
-    color: white;
+    background-color: var(--ds-shu);
+    color: var(--ds-surface);
 }
 @media (hover: hover) {
-    .btn-danger:hover {     background-color: #ff6b81;     }
+    .btn-danger:hover {     background-color: var(--ds-shu);     }
 }
 
 @media (min-width: 48rem) {
@@ -216,13 +217,36 @@
         block-size: calc(100vh - 2 * var(--history-page-inset));
         block-size: calc(100dvh - 2 * var(--history-page-inset));
         margin-block: var(--history-page-inset);
-        border: 1px solid var(--nihongo-line);
-        border-radius: var(--nihongo-radius);
-        box-shadow: var(--nihongo-shadow);
+        border: 1px solid var(--ds-line-soft);
+        border-radius:  var(--ds-radius-sm);
+        box-shadow:  var(--ds-shadow-float);
     }
 
     .history-header {
-        border-start-start-radius: inherit;
-        border-start-end-radius: inherit;
+        border-start-start-radius:  inherit;
+        border-start-end-radius:  inherit;
     }
+}
+
+/* Genkō: the page sits on grid paper like the rest of Nihongo. */
+body:has(.history-page-wrapper) {
+    background-color: var(--ds-paper);
+    background-image: linear-gradient(var(--ds-paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
+    background-size: var(--ds-grid-cell) var(--ds-grid-cell);
+}
+.history-page-wrapper { box-shadow: none; }
+.history-list-item { border: var(--ds-border); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
+.history-word-text { font-family: var(--ds-font-jp); }
+.history-clear-all { color: var(--ds-shu-deep); }
+@media (hover: hover) {
+    .history-list-item:hover { transform: translate(-0.125rem, -0.125rem); box-shadow: var(--ds-shadow-stack-sm); }
+    .history-clear-all:hover { background: var(--ds-shu-wash); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .history-date-group { animation: ds-reveal-up var(--ds-duration-reveal) var(--ds-ease-out) backwards; }
+    .history-date-group:nth-child(2) { animation-delay: 80ms; }
+    .history-date-group:nth-child(n+3) { animation-delay: 160ms; }
+    .history-list-item { animation: ds-scale-in var(--ds-duration-base) var(--ds-ease-out) backwards; }
+    .history-list-item:nth-child(2) { animation-delay: 40ms; }
+    .history-list-item:nth-child(n+3) { animation-delay: 80ms; }
 }

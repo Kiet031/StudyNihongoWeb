@@ -1,463 +1,440 @@
-/* =========================================================
-   NEWS.JS - XỬ LÝ LOGIC ĐỌC BÁO RSS THEO CẤP ĐỘ JLPT
-   ========================================================= */
+(() => {
+    const page = document.querySelector('[data-reading-view]');
+    if (!page) return;
 
-document.addEventListener('DOMContentLoaded', () => {
-    // Biến trạng thái (State)
-    let currentLevel = 'N5'; // Hoặc 'N5-N4' tùy thuộc vào HTML của bạn
-    let currentCategory = 'general';
-    let loadedArticles = [];
-    let currentPage = 1;
-    const itemsPerPage = 5;
+    const byId = id => document.getElementById('reading-' + id);
+    const escape = window.escapeHtml;
+    const api = '/api/rss-news';
+    const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+    const dateLabel = value => value ? dateFormat.format(new Date(value)) : 'Chưa có ngày đăng';
+    const levelLabel = value => value.replace('-', '–');
+    const levels = ['N5-N4', 'N3-N1'];
+    // Cấp độ mặc định và furigana chọn ở trang Cài đặt; URL vẫn được ưu tiên.
+    const savedSetting = key => { try { return localStorage.getItem(key); } catch { return null; } };
+    const defaultLevel = levels.includes(savedSetting('nihongo.reading.level')) ? savedSetting('nihongo.reading.level') : levels[0];
+    const illustrations = ['station', 'streets', 'skyline'];
 
-    // Hàm tiện ích: Kiểm tra xem có phải là nhóm báo cấp cao (Dùng GNews) không
-    function isAdvancedLevel(level) {
-        return ['N3', 'N2', 'N1', 'N3-N1'].includes(level);
+    async function request(path = '', options = {}) {
+        const response = await fetch(api + path, options);
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.success) throw new Error(payload?.error || 'unavailable');
+        return payload;
     }
 
-    // ==========================================
-    // BỘ GIẢI MÃ VÀ LÀM SẠCH HTML
-    // ==========================================
-    function decodeHTMLEntities(text) {
-        if (!text) return '';
-        const textArea = document.createElement('textarea');
-        textArea.innerHTML = text;
-        return textArea.value;
+    function post(path, body, signal) {
+        return request(path, { method: 'POST', signal,
+            headers: { 'Content-Type': 'application/json', 'X-Nihongo-Session': '1' }, body: JSON.stringify(body) });
     }
 
-    function sanitizeHTML(htmlString) {
-        if (!htmlString) return '';
-        try {
-            const parser = new DOMParser();
-            const doc = parser.parseFromString(htmlString, 'text/html');
-            const allowedTags = ['P', 'RUBY', 'RT', 'RP', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'BR'];
-
-            function cleanNode(node) {
-                if (node.nodeType === Node.TEXT_NODE) return;
-                if (node.nodeType === Node.ELEMENT_NODE) {
-                    const tagName = node.tagName.toUpperCase();
-                    if (!allowedTags.includes(tagName)) {
-                        const textNode = doc.createTextNode(node.textContent);
-                        node.parentNode.replaceChild(textNode, node);
-                        return;
-                    }
-                    while (node.attributes.length > 0) {
-                        node.removeAttribute(node.attributes[0].name);
-                    }
-                    Array.from(node.childNodes).forEach(cleanNode);
-                }
-            }
-            Array.from(doc.body.childNodes).forEach(cleanNode);
-            return doc.body.innerHTML.trim();
-        } catch (e) {
-            return htmlString.replace(/<[^>]*>/g, '').trim();
-        }
+    function safeUrl(value) {
+        if (typeof value !== 'string' || !/^https?:\/\//i.test(value)) return '';
+        return window.safeMediaUrl(value);
     }
 
-    // ==========================================
-    // BỘ TRÍCH XUẤT ĐA PHƯƠNG TIỆN
-    // ==========================================
-    function extractImageAndCleanDesc(item) {
-        let description = item.description || '';
-        let imageUrl = item.imageUrl || '';
-        let audioUrl = item.audioUrl || '';
-
-        description = description.replace(/<audio[^>]*>[\s\S]*?<\/audio>/gi, '');
-        description = description.replace(/<source[^>]*>/gi, '');
-
-        if (description.includes('<img') || description.includes('<IMG')) {
-            try {
-                const parser = new DOMParser();
-                const doc = parser.parseFromString(description, 'text/html');
-                const img = doc.querySelector('img');
-
-                if (img) {
-                    let src = img.getAttribute('src');
-                    if (src && /\.(jpg|jpeg|png|gif|webp)(?:\?.*)?$/i.test(src)) {
-                        if (src.startsWith('/')) src = 'https://nhkeasier.com' + src;
-                        if (!imageUrl || imageUrl.trim() === '') imageUrl = src.trim();
-                    }
-                    if (img.parentNode) img.parentNode.removeChild(img);
-                }
-                description = doc.body.innerHTML;
-            } catch (e) {
-                console.error("Lỗi khi bóc tách ảnh:", e);
-            }
-        }
-
-        if (!audioUrl && imageUrl && imageUrl.includes('nhkeasier')) {
-            audioUrl = imageUrl.replace('/jpg/', '/mp3/').replace(/\.(jpg|jpeg|png|webp)$/i, '.mp3');
-        }
-
-        return {
-            description: description.trim(),
-            imageUrl: imageUrl.trim(),
-            audioUrl: audioUrl.trim()
-        };
+    function renderMeta(item) {
+        const published = item.publishedAt ? '<time datetime="' + escape(item.publishedAt) + '">' +
+            escape(dateLabel(item.publishedAt)) + '</time>' : '<span>Chưa có ngày đăng</span>';
+        return '<span class="reading-level">' + escape(levelLabel(item.level)) + '</span>' +
+            '<span>' + escape(item.publisher) + '</span>' + published;
     }
 
-    // Khởi tạo các phần tử UI
-    const levelTabs = document.querySelectorAll('.level-tab');
-    const cardsContainer = document.getElementById('news-cards-container');
-    const sourceBadge = document.getElementById('news-source-name');
-    const subcategoryContainer = document.getElementById('subcategory-container');
-    const subTabs = document.querySelectorAll('.sub-tab');
+    function renderImage(item, className = '') {
+        const preview = safeUrl(item.imageUrl);
+        const index = (Number.parseInt(item.id.slice(0, 6), 16) || 0) % illustrations.length;
+        const illustration = illustrations[index];
+        const fallback = 'images/' + illustration + '.webp';
+        return '<figure class="reading-media reading-media-' + illustration + ' ' + className + '"><img src="' + escape(preview || fallback) +
+            '" data-illustration="' + fallback + '" alt="" width="768" height="432" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
+            '<figcaption>Ảnh minh họa</figcaption></figure>';
+    }
 
-    // Modal elements
-    const detailModal = document.getElementById('news-detail-modal');
-    const closeModalBtn = document.getElementById('close-news-modal');
-    const modalImageContainer = document.getElementById('news-modal-image');
-    const modalSource = document.getElementById('news-modal-source');
-    const modalDate = document.getElementById('news-modal-date');
-    const modalTitle = document.getElementById('news-modal-title');
-    const modalBody = document.getElementById('news-modal-body');
-    const modalOriginLink = document.getElementById('news-modal-origin-link');
-
-    // Mặc định load tab đầu tiên
-    if (levelTabs.length > 0) currentLevel = levelTabs[0].getAttribute('data-level');
-    fetchNews(currentLevel);
-
-    // ==========================================
-    // YÊU CẦU 3: ĐỒNG BỘ TRẠNG THÁI (STATE REFACTOR)
-    // ==========================================
-    levelTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            if (tab.classList.contains('active')) return;
-
-            levelTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-
-            currentLevel = tab.getAttribute('data-level');
-            currentPage = 1; // ⚡ RESET về trang 1 khi đổi Level
-
-            if (isAdvancedLevel(currentLevel)) {
-                if (subcategoryContainer) subcategoryContainer.style.display = 'block';
-                const activeSubTab = document.querySelector('.sub-tab.active');
-                if (activeSubTab) {
-                    currentCategory = activeSubTab.getAttribute('data-category');
-                } else {
-                    currentCategory = 'general';
-                    if (subTabs.length > 0) subTabs[0].classList.add('active');
-                }
+    function watchImages(target) {
+        for (const image of target.querySelectorAll('img[data-illustration]')) {
+            const isIllustration = () => image.getAttribute('src') === image.dataset.illustration;
+            const fallback = () => {
+                if (!isIllustration()) image.src = image.dataset.illustration;
+            };
+            const loaded = () => {
+                if (isIllustration()) return;
+                image.closest('.reading-media').classList.add('reading-media-ready');
+                image.nextElementSibling.hidden = true;
+            };
+            if (image.complete) {
+                if (image.naturalWidth) loaded();
+                else fallback();
             } else {
-                if (subcategoryContainer) subcategoryContainer.style.display = 'none';
+                image.addEventListener('error', fallback, { once: true });
+                image.addEventListener('load', loaded, { once: true });
             }
-
-            fetchNews(currentLevel);
-        });
-    });
-
-    subTabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-            if (tab.classList.contains('active')) return;
-
-            subTabs.forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-
-            currentCategory = tab.getAttribute('data-category');
-            currentPage = 1; // ⚡ RESET về trang 1 khi đổi Category
-            fetchNews(currentLevel);
-        });
-    });
-
-    async function fetchNews(level) {
-        renderSkeletonLoader();
-        sourceBadge.innerText = 'Nguồn: Đang tải...';
-
-        try {
-            let url = `/api/rss-news?level=${level}`;
-            if (isAdvancedLevel(level)) {
-                url += `&category=${currentCategory}`;
-            }
-            const res = await fetch(url);
-            const data = await res.json();
-
-            if (data.success && data.items && data.items.length > 0) {
-                loadedArticles = data.items;
-
-                // ==========================================
-                // YÊU CẦU 1: THUẬT TOÁN SẮP XẾP CHRONOLOGICAL
-                // ==========================================
-                loadedArticles.sort((a, b) => {
-                    // Xử lý an toàn tránh lỗi NaN nếu ngày tháng bị null hoặc sai định dạng
-                    const timeA = a.pubDate ? new Date(a.pubDate).getTime() : 0;
-                    const timeB = b.pubDate ? new Date(b.pubDate).getTime() : 0;
-                    return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
-                });
-
-                let friendlySource = 'Báo tiếng Nhật';
-                if (data.source.includes('nhkeasier')) friendlySource = 'NHK Easy News (nhkeasier.com)';
-                else if (data.source.includes('nhk.or.jp')) friendlySource = 'NHK Main News (nhk.or.jp)';
-                else if (data.source.includes('yahoo.co.jp') || data.source.includes('GNews')) friendlySource = 'Google News Japan / Yahoo';
-
-                sourceBadge.innerText = `Nguồn: ${friendlySource}`;
-                renderNewsCards(loadedArticles);
-            } else {
-                showEmptyState(level);
-            }
-        } catch (err) {
-            console.error("Lỗi khi fetch RSS news:", err);
-            showErrorState();
         }
     }
 
-    function showEmptyState(level) {
-        cardsContainer.innerHTML = `
-            <div style="text-align: center; padding: 40px; color: var(--text-muted);">
-                <i class="fa-solid fa-circle-info" style="font-size: 2.5em; color: var(--primary-color); margin-bottom: 12px;"></i>
-                <p>Hiện tại không có tin tức nào mới cho cấp độ ${level}.</p>
-            </div>
-        `;
-        sourceBadge.innerText = 'Nguồn: Trống';
-        renderPagination(0); // Ẩn phân trang
-    }
-
-    function showErrorState() {
-        cardsContainer.innerHTML = `
-            <div style="text-align: center; padding: 40px; color: #ff4757;">
-                <i class="fa-solid fa-circle-exclamation" style="font-size: 2.5em; margin-bottom: 12px;"></i>
-                <p>Lỗi kết nối máy chủ hoặc nguồn tin bị gián đoạn. Vui lòng thử lại sau.</p>
-            </div>
-        `;
-        sourceBadge.innerText = 'Nguồn: Lỗi tải';
-        renderPagination(0);
-    }
-
-    function renderSkeletonLoader() {
-        let skeletonHTML = '';
-        for (let i = 0; i < 4; i++) {
-            skeletonHTML += `
-                <div class="skeleton-card">
-                    <div class="skeleton-img skeleton-shimmer"></div>
-                    <div class="skeleton-text-container">
-                        <div class="skeleton-title skeleton-shimmer" style="margin-bottom: 10px;"></div>
-                        <div class="skeleton-desc skeleton-shimmer" style="margin-bottom: 8px;"></div>
-                        <div class="skeleton-meta skeleton-shimmer"></div>
-                    </div>
-                </div>
-            `;
-        }
-        cardsContainer.innerHTML = skeletonHTML;
-        renderPagination(0); // Tạm ẩn phân trang khi đang tải
-    }
-
-    function renderNewsCards(articles) {
-        // ==========================================
-        // YÊU CẦU 2: CƠ CHẾ PHÂN TRANG (PAGINATION ENGINE)
-        // ==========================================
-        const totalPages = Math.ceil(articles.length / itemsPerPage);
-        if (currentPage > totalPages) currentPage = totalPages;
-        if (currentPage < 1) currentPage = 1;
-
-        const startIndex = (currentPage - 1) * itemsPerPage;
-        const endIndex = Math.min(startIndex + itemsPerPage, articles.length);
-        const pageArticles = articles.slice(startIndex, endIndex);
-
-        if (pageArticles.length === 0) {
-            showEmptyState(currentLevel);
-            return;
-        }
-
-        cardsContainer.innerHTML = pageArticles.map((item, index) => {
-            const absoluteIndex = startIndex + index;
-            item.description = decodeHTMLEntities(item.description);
-            item.title = decodeHTMLEntities(item.title);
-
-            if (item.link && item.link.startsWith('/')) {
-                item.link = 'https://nhkeasier.com' + item.link;
-            }
-
-            const { description: cleanDesc, imageUrl: finalImgUrl, audioUrl: finalAudioUrl } = extractImageAndCleanDesc(item);
-
-            item.description = cleanDesc;
-            item.imageUrl = finalImgUrl;
-            item.audioUrl = finalAudioUrl;
-
-            let safeDescHTML = sanitizeHTML(cleanDesc);
-            if (!safeDescHTML || safeDescHTML.trim() === '') {
-                safeDescHTML = '<em style="color: #a4b0be;">Tin vắn. Vui lòng bấm vào thẻ này để đọc toàn bộ bài viết trên trang chủ gốc.</em>';
-            }
-
-            let formattedDate = 'Hôm nay';
-            if (item.pubDate) {
-                try {
-                    const d = new Date(item.pubDate);
-                    if (!isNaN(d.getTime())) formattedDate = d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-                } catch (e) { formattedDate = item.pubDate; }
-            }
-
-            // Fallback Image
-            let displayImage = finalImgUrl;
-            if (!displayImage || displayImage.trim() === '') {
-                if (isAdvancedLevel(currentLevel)) {
-                    if (currentCategory === 'entertainment') displayImage = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=500&auto=format&fit=crop&q=60';
-                    else if (currentCategory === 'business') displayImage = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&auto=format&fit=crop&q=60';
-                    else if (currentCategory === 'nation') displayImage = 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=500&auto=format&fit=crop&q=60';
-                    else if (currentCategory === 'technology') displayImage = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=500&auto=format&fit=crop&q=60';
-                    else displayImage = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=500&auto=format&fit=crop&q=60';
-                } else {
-                    displayImage = 'https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=500&auto=format&fit=crop&q=60';
-                }
-            }
-
-            const title = document.createElement('span');
-            title.textContent = item.title;
-            return `
-                <div class="news-card" data-index="${absoluteIndex}">
-                    <div class="news-card-img-container">
-                        <img src="${displayImage}" class="news-card-img" alt="" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=500&auto=format&fit=crop&q=60'">
-                    </div>
-                    <div class="news-card-content">
-                        <div class="news-card-body-section">
-                            <h3 class="news-card-title"><button type="button" class="news-card-open">${title.innerHTML}</button></h3>
-                            <div class="news-card-desc">${safeDescHTML}</div>
-                        </div>
-                        <div class="news-card-meta">
-                            <span><i class="fa-solid fa-clock"></i> ${formattedDate}</span>
-                            <span><i class="fa-solid fa-graduation-cap"></i> JLPT ${currentLevel}</span>
-                        </div>
-                    </div>
-                </div>
-            `;
+    function renderCards(target, items, topics, back) {
+        target.innerHTML = items.map(item => {
+            const articleUrl = 'article.html?' + new URLSearchParams({ id: item.id, back });
+            const topic = item.topics.map(key => topics.find(entry => entry.id === key)?.label).filter(Boolean)[0];
+            const heading = 'reading-title-' + item.id;
+            return '<article class="reading-card"><a class="reading-card-link" href="' + escape(articleUrl) +
+                '" aria-labelledby="' + escape(heading) + '">' + renderImage(item) +
+                '<div class="reading-card-content"><div class="reading-meta">' + renderMeta(item) + '</div>' +
+                '<h3 lang="ja" id="' + escape(heading) + '">' + escape(item.title) + '</h3>' +
+                (item.summary ? '<p class="reading-summary" lang="ja">' + escape(item.summary) + '</p>' : '') +
+                (topic ? '<p class="reading-card-topic">' + escape(topic) + '</p>' : '') +
+                '<span class="reading-card-action">Đọc bài <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>' +
+                '</div></a></article>';
         }).join('');
-
-        cardsContainer.querySelectorAll('.news-card-open').forEach(button => {
-            button.addEventListener('click', () => {
-                const index = Number(button.closest('.news-card').dataset.index);
-                openArticleDetail(loadedArticles[index]);
-            });
-        });
-
-        renderPagination(totalPages);
+        watchImages(target);
     }
 
-    // ==========================================
-    // YÊU CẦU 2 & 4: RENDER ĐIỀU HƯỚNG VÀ MOBILE ADAPTATION
-    // ==========================================
-    function renderPagination(totalPages) {
-        // Tự động tạo container nếu trong HTML bạn lỡ quên chưa viết
-        let paginationContainer = document.getElementById('news-pagination-container');
-        if (!paginationContainer) {
-            paginationContainer = document.createElement('div');
-            paginationContainer.id = 'news-pagination-container';
-            paginationContainer.className = 'pagination-container';
-            cardsContainer.parentNode.insertBefore(paginationContainer, cardsContainer.nextSibling);
+    function openCatalog() {
+        const form = byId('search');
+        const controls = Object.fromEntries(['q', 'topic', 'source', 'days', 'sort'].map(name => [name, form.elements[name]]));
+        const levelLinks = [...page.querySelectorAll('[data-reading-level]')];
+        const status = byId('status');
+        const cards = byId('cards');
+        const pagination = byId('pagination');
+        const savedButton = byId('save');
+        const refreshButton = byId('refresh');
+        const discoverButton = byId('discover');
+        const discoveryStatus = byId('discovery-status');
+        const externalCards = byId('external-cards');
+        const storageKey = 'nihongo.reading.follows.v1';
+        let listController;
+        let discoveryController;
+        let topics = [];
+        let publishers = [];
+        let current = new URLSearchParams();
+        let currentItems = [];
+        let discoveryAvailable = false;
+        let followed = [];
+        let notice = '';
+
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            if (Array.isArray(saved)) followed = saved.filter(value => typeof value === 'string' && value.length < 700).slice(0, 15);
+        } catch { /* The catalog remains usable with storage disabled. */ }
+
+        function populate(select, options, selected) {
+            select.replaceChildren(new Option('Tất cả', ''));
+            for (const option of options) select.add(new Option(option.label, option.id));
+            if (selected && !options.some(option => option.id === selected)) select.add(new Option('Mục đã chọn', selected));
+            select.value = selected || '';
         }
 
-        if (totalPages <= 1) {
-            paginationContainer.innerHTML = '';
-            return;
+        function syncForm() {
+            for (const [name, control] of Object.entries(controls)) {
+                if (name === 'topic' || name === 'source') continue;
+                control.value = current.get(name) || (name === 'sort' ? 'recent' : '');
+            }
+            populate(controls.topic, topics, current.get('topic'));
+            populate(controls.source, publishers, current.get('source'));
         }
 
-        let pagesHTML = '';
-        for (let i = 1; i <= totalPages; i++) {
-            pagesHTML += `<button class="pagination-page-btn ${i === currentPage ? 'active' : ''}" data-page="${i}">${i}</button>`;
+        function followKey(params) {
+            return new URLSearchParams(['q', 'topic', 'source', 'level', 'days']
+                .filter(name => params.get(name)).map(name => [name, params.get(name)])).toString();
         }
 
-        paginationContainer.innerHTML = `
-            <button class="pagination-btn prev-btn" ${currentPage === 1 ? 'disabled' : ''} data-page="${currentPage - 1}">
-                <i class="fa-solid fa-chevron-left"></i> Trước
-            </button>
-            <div class="pagination-pages">
-                ${pagesHTML}
-            </div>
-            <span class="pagination-info-mobile">Trang ${currentPage} / ${totalPages}</span>
-            <button class="pagination-btn next-btn" ${currentPage === totalPages ? 'disabled' : ''} data-page="${currentPage + 1}">
-                Sau <i class="fa-solid fa-chevron-right"></i>
-            </button>
-        `;
-
-        // ⚡ Gắn sự kiện chuyển trang và Cuộn mượt mà (Smooth Scroll)
-        paginationContainer.querySelectorAll('button[data-page]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                if (btn.hasAttribute('disabled')) return;
-                const targetPage = parseInt(btn.getAttribute('data-page'));
-                if (isNaN(targetPage)) return;
-
-                currentPage = targetPage;
-
-                const panel = document.querySelector('.news-panel-container');
-                if (panel) {
-                    const yOffset = -20; // Đệm cách mép trên 20px
-                    const y = panel.getBoundingClientRect().top + window.scrollY + yOffset;
-                    window.scrollTo({ top: y, behavior: 'smooth' });
-                }
-
-                renderNewsCards(loadedArticles);
-            });
-        });
-    }
-
-    function openArticleDetail(item) {
-        let displayImage = item.imageUrl;
-        if (!displayImage || displayImage.trim() === '') {
-            if (isAdvancedLevel(currentLevel)) {
-                if (currentCategory === 'entertainment') displayImage = 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80';
-                else if (currentCategory === 'business') displayImage = 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80';
-                else if (currentCategory === 'nation') displayImage = 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80';
-                else if (currentCategory === 'technology') displayImage = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&auto=format&fit=crop&q=80';
-                else displayImage = 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&auto=format&fit=crop&q=80';
-            } else {
-                displayImage = 'https://images.unsplash.com/photo-1526470608268-f674ce90ebd4?w=800&auto=format&fit=crop&q=80';
+        function renderFollowed() {
+            const key = followKey(current);
+            const active = Boolean(key && followed.includes(key));
+            const savedList = byId('saved-list');
+            savedButton.disabled = !key;
+            savedButton.setAttribute('aria-pressed', String(active));
+            savedButton.querySelector('span').textContent = active ? 'Bỏ theo dõi' : 'Theo dõi';
+            savedButton.querySelector('i').classList.toggle('fa-solid', active);
+            savedButton.querySelector('i').classList.toggle('fa-regular', !active);
+            byId('reset').hidden = !Object.keys(controls).some(name => current.has(name));
+            byId('followed').hidden = !followed.length;
+            savedList.replaceChildren();
+            for (const saved of followed) {
+                const filters = new URLSearchParams(saved);
+                const label = [filters.get('q'), topics.find(entry => entry.id === filters.get('topic'))?.label,
+                    publishers.find(entry => entry.id === filters.get('source'))?.label, filters.get('level') && levelLabel(filters.get('level')),
+                    filters.get('days') && filters.get('days') + ' ngày'].filter(Boolean).join(' · ');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'reading-button reading-followed-button';
+                button.textContent = label || 'Bộ lọc đã lưu';
+                button.setAttribute('aria-pressed', String(saved === key));
+                button.addEventListener('click', () => apply(filters, { focus: true }));
+                savedList.append(button);
             }
         }
 
-        modalImageContainer.style.display = 'block';
-        modalImageContainer.innerHTML = `<img src="${displayImage}" alt="${item.title}">`;
+        function renderSources(sources) {
+            const latest = sources.map(source => source.syncedAt).filter(Boolean).sort().at(-1);
+            const failures = sources.filter(source => source.unavailable).length;
+            byId('sync').hidden = !sources.length;
+            byId('sync-summary').textContent = (latest ? 'Đồng bộ gần nhất · ' + dateLabel(latest) : 'Đang chờ đồng bộ nguồn tin') +
+                (failures ? ' · ' + failures + ' nguồn gián đoạn' : '');
+            byId('source-status').innerHTML = sources.map(source => '<li><strong>' + escape(source.label) + '</strong>' +
+                (source.latestArticleAt ? ' · Bài mới nhất ' + escape(dateLabel(source.latestArticleAt)) : '') +
+                (source.syncedAt ? ' · Đã đồng bộ ' + escape(dateLabel(source.syncedAt)) : '') +
+                (source.unavailable ? ' · Nguồn tạm gián đoạn' : '') + '</li>').join('');
+        }
 
-        let modalDateStr = 'Vừa đăng';
-        if (item.pubDate) {
+        function renderPagination(data) {
+            pagination.hidden = data.pages <= 1;
+            pagination.innerHTML = '<button type="button" class="reading-button" data-step="-1"' + (data.page <= 1 ? ' disabled' : '') +
+                '>Trang trước</button><span>Trang ' + data.page + ' / ' + data.pages + '</span>' +
+                '<button type="button" class="reading-button" data-step="1"' + (data.page >= data.pages ? ' disabled' : '') + '>Trang sau</button>';
+            for (const button of pagination.querySelectorAll('[data-step]')) {
+                button.addEventListener('click', () => {
+                    const params = new URLSearchParams(current);
+                    params.set('page', data.page + Number(button.dataset.step));
+                    apply(params, { focus: true });
+                });
+            }
+        }
+
+        async function loadList({ quiet = false, focus = false } = {}) {
+            listController?.abort();
+            const controller = new AbortController();
+            listController = controller;
+            cards.setAttribute('aria-busy', 'true');
+            if (!quiet) status.textContent = 'Đang tải bài đọc…';
             try {
-                const d = new Date(item.pubDate);
-                if (!isNaN(d.getTime())) modalDateStr = d.toLocaleDateString('vi-VN');
-            } catch (e) { }
+                const data = await request('?' + current, { signal: controller.signal });
+                if (controller.signal.aborted) return false;
+                topics = data.topics;
+                const available = data.publishers;
+                // Preserve a draft query if the reader is typing when a background update arrives.
+                populate(controls.topic, topics, controls.topic.value || current.get('topic'));
+                populate(controls.source, available, controls.source.value || current.get('source'));
+                publishers = available;
+                discoveryAvailable = data.discoveryAvailable;
+                currentItems = data.items;
+                status.textContent = (data.total ? data.total.toLocaleString('vi-VN') + ' bài' : 'Chưa có bài phù hợp.') + notice;
+                renderCards(cards, data.items, topics, current.toString());
+                renderPagination(data);
+                renderSources(data.sources);
+                renderFollowed();
+                updateDiscovery();
+                if (focus) byId('results-title').focus();
+                return true;
+            } catch (error) {
+                if (error.name === 'AbortError') return false;
+                status.textContent = 'Tạm thời chưa tải được kho bài đọc. Hãy thử đồng bộ lại.';
+                return false;
+            } finally {
+                if (listController === controller) cards.setAttribute('aria-busy', 'false');
+            }
         }
 
-        modalSource.innerText = isAdvancedLevel(currentLevel) ? `GOOGLE NEWS JAPAN (${currentCategory.toUpperCase()})` : 'NHK EASY NEWS';
-        modalDate.innerHTML = `<i class="fa-regular fa-calendar"></i> ${modalDateStr}`;
-        modalTitle.innerText = item.title;
-
-        let audioHTML = '';
-        if (item.audioUrl && item.audioUrl.trim() !== '') {
-            audioHTML = `
-                <div style="margin-bottom: 20px; background: #f8f9fa; padding: 12px 16px; border-radius: 12px; border: 1px solid #edf2f7;">
-                    <p style="margin: 0 0 8px 0; font-size: 0.85em; color: var(--primary-color); font-weight: 700;">
-                        <i class="fa-solid fa-headphones"></i> Luyện Nghe (Audio)
-                    </p>
-                    <audio class="news-audio-player" controls preload="none" style="width: 100%; height: 40px; outline: none;">
-                        <source src="${item.audioUrl}" type="audio/mpeg">
-                    </audio>
-                </div>
-            `;
+        function updateDiscovery() {
+            discoverButton.hidden = !discoveryAvailable || current.get('level') === 'N5-N4' ||
+                !(current.get('q') || current.get('topic'));
         }
 
-        let safeDescHTML = sanitizeHTML(item.description);
-        if (!safeDescHTML || safeDescHTML.trim() === '') {
-            safeDescHTML = '<p><em>Nhà xuất bản không cung cấp nội dung xem trước cho bài báo này. Bạn vui lòng bấm nút màu xanh bên dưới để chuyển hướng sang trang gốc và đọc bản đầy đủ nhé.</em></p>';
+        function apply(params, { focus = false, historyEntry = true } = {}) {
+            current = new URLSearchParams(params);
+            if (!levels.includes(current.get('level'))) current.set('level', defaultLevel);
+            const level = current.get('level');
+            byId('results-title').textContent = 'Bài đọc ' + levelLabel(level);
+            for (const link of levelLinks) {
+                const targetLevel = link.dataset.readingLevel;
+                const target = new URLSearchParams(current);
+                if (targetLevel !== level) ['page', 'source'].forEach(name => target.delete(name));
+                target.set('level', targetLevel);
+                link.href = '?' + target;
+                if (targetLevel === level) link.setAttribute('aria-current', 'page');
+                else link.removeAttribute('aria-current');
+            }
+            if (historyEntry) {
+                const target = location.pathname + (current.size ? '?' + current : '');
+                if (target !== location.pathname + location.search) history.pushState(null, '', target);
+            }
+            notice = '';
+            discoveryController?.abort();
+            discoverButton.disabled = false;
+            byId('discovery').hidden = true;
+            discoveryStatus.textContent = '';
+            externalCards.replaceChildren();
+            pagination.hidden = true;
+            cards.replaceChildren();
+            syncForm();
+            renderFollowed();
+            updateDiscovery();
+            loadList({ focus });
         }
 
-        modalBody.innerHTML = audioHTML + safeDescHTML;
-        modalOriginLink.href = item.link || '#';
+        function submitSearch() {
+            const params = new URLSearchParams({ level: current.get('level') });
+            for (const [key, control] of Object.entries(controls)) {
+                const value = control.value.trim();
+                if (value && (key !== 'sort' || value !== 'recent')) params.set(key, value);
+            }
+            apply(params);
+        }
 
-        detailModal.showModal();
-        detailModal.scrollTop = 0;
+        form.addEventListener('submit', event => { event.preventDefault(); submitSearch(); });
+        // Phones and tablets keep the filters in a bottom sheet; selects still apply on change behind it.
+        window.initBottomSheet?.(byId('filter-sheet'), byId('filter-toggle'), [page.querySelector('.reading-results'), document.querySelector('.top-header')]);
+        for (const link of levelLinks) {
+            link.addEventListener('click', event => {
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                event.preventDefault();
+                if (link.dataset.readingLevel !== current.get('level')) apply(new URL(link.href).searchParams);
+            });
+        }
+        for (const control of Object.values(controls)) {
+            if (control.tagName === 'SELECT') control.addEventListener('change', submitSearch);
+        }
+        byId('reset').addEventListener('click', () => {
+            apply(new URLSearchParams({ level: current.get('level') }));
+            controls.q.focus();
+        });
+        savedButton.addEventListener('click', () => {
+            const key = followKey(current);
+            if (!key) return;
+            const next = followed.includes(key) ? followed.filter(saved => saved !== key) : [key, ...followed].slice(0, 15);
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(next));
+                followed = next;
+                renderFollowed();
+                status.textContent = followed.includes(key) ? 'Đã lưu bộ lọc trên trình duyệt này.' : 'Đã bỏ theo dõi bộ lọc.';
+            } catch {
+                status.textContent = 'Trình duyệt đang chặn việc lưu bộ lọc.';
+            }
+        });
+        window.addEventListener('popstate', () => apply(new URLSearchParams(location.search), { historyEntry: false }));
+
+        refreshButton.addEventListener('click', async () => {
+            refreshButton.disabled = true;
+            status.textContent = 'Đang đồng bộ các nguồn tin…';
+            try {
+                const result = await post('/refresh', {});
+                const states = result.sources.map(source => source.state);
+                if (states.every(state => state === 'cooldown')) notice = ' · Nguồn tin vừa được kiểm tra.';
+                else if (states.includes('unavailable')) notice = ' · Một số nguồn tạm gián đoạn. Đang hiển thị bài đã lưu.';
+                else notice = ' · Đã đồng bộ nguồn tin.';
+            } catch {
+                notice = ' · Chưa đồng bộ được. Hãy thử lại sau.';
+            }
+            await loadList({ quiet: true });
+            refreshButton.disabled = false;
+        });
+
+        discoverButton.addEventListener('click', async () => {
+            discoveryController?.abort();
+            const controller = new AbortController();
+            discoveryController = controller;
+            discoverButton.disabled = true;
+            byId('discovery').hidden = false;
+            byId('discovery-title').focus();
+            discoveryStatus.textContent = 'Đang tìm bài tiếng Nhật…';
+            externalCards.replaceChildren();
+            try {
+                const data = await post('/discover', Object.fromEntries(current), controller.signal);
+                const existing = new Set(currentItems.map(item => item.id));
+                const items = data.items.filter(item => !existing.has(item.id));
+                renderCards(externalCards, items, topics, current.toString());
+                discoveryStatus.textContent = items.length ? 'Tìm thấy ' + items.length + ' bài qua GNews.' : 'Chưa tìm thấy bài mới phù hợp qua GNews.';
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                discoveryStatus.textContent = ({
+                    rate_limit: 'Đã chạm giới hạn tìm thêm. Hãy thử lại sau.',
+                    invalid_query: 'Hãy dùng từ khóa ngắn hơn hoặc chọn một chủ đề.'
+                })[error.message] || 'GNews đang gián đoạn. Bạn vẫn có thể đọc bài đã lưu.';
+            } finally {
+                if (controller === discoveryController) discoverButton.disabled = false;
+            }
+        });
+
+        apply(new URLSearchParams(location.search), { historyEntry: false });
+        setInterval(() => { if (!document.hidden && !refreshButton.disabled && !cards.querySelector(':focus')) loadList({ quiet: true }); }, 5 * 60_000);
     }
 
-    function stopAudio() {
-        const audioEl = document.querySelector('.news-audio-player');
-        if (audioEl) {
-            audioEl.pause();
-            audioEl.currentTime = 0;
+    async function openArticle() {
+        const params = new URLSearchParams(location.search);
+        const back = new URLSearchParams(params.get('back') || '');
+        const section = byId('article');
+        const status = byId('article-status');
+        if (back.size) byId('back').href = 'news.html?' + back;
+        try {
+            const { article } = await request('/articles/' + encodeURIComponent(params.get('id') || '-'));
+            document.title = article.title + ' · Nihongo';
+            byId('article-meta').innerHTML = renderMeta(article);
+            byId('article-title').textContent = article.title;
+
+            const setLink = (element, value) => {
+                const url = safeUrl(value);
+                if (url) { element.href = url; element.hidden = false; }
+            };
+            setLink(byId('origin'), article.originUrl);
+            if (article.publisher === 'NHK Easier' && article.url !== article.originUrl) setLink(byId('mirror'), article.url);
+
+            const audio = safeUrl(article.audioUrl);
+            if (audio) { byId('audio-player').src = audio; byId('audio').hidden = false; }
+
+            const body = byId('body');
+            if (article.body && window.DOMPurify) {
+                body.innerHTML = window.DOMPurify.sanitize(article.body, {
+                    ALLOWED_TAGS: ['p', 'h2', 'h3', 'h4', 'h5', 'h6', 'br', 'strong', 'b', 'em', 'i', 'ruby', 'rt', 'rp',
+                        'ul', 'ol', 'li', 'blockquote', 'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'dl', 'dt', 'dd', 'a',
+                        'figure', 'figcaption', 'img'],
+                    ALLOWED_ATTR: ['href', 'rel', 'target', 'colspan', 'rowspan', 'src', 'alt', 'loading', 'decoding', 'referrerpolicy']
+                });
+                for (const table of body.querySelectorAll('table')) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'reading-table-scroll';
+                    wrapper.tabIndex = 0;
+                    wrapper.setAttribute('role', 'region');
+                    wrapper.setAttribute('aria-label', 'Bảng trong bài đọc');
+                    table.before(wrapper);
+                    wrapper.append(table);
+                }
+            } else body.textContent = article.summary;
+            const cover = byId('cover');
+            const showCover = item => {
+                cover.innerHTML = renderImage(item, 'reading-article-cover');
+                cover.hidden = false;
+                watchImages(cover);
+            };
+            const inlineImages = [...body.querySelectorAll('img')];
+            if (inlineImages.length) cover.hidden = true;
+            else showCover(article);
+            for (const image of inlineImages) {
+                const onError = () => {
+                    image.hidden = true;
+                    if (inlineImages.every(item => item.hidden)) showCover({ ...article, imageUrl: '' });
+                };
+                if (image.complete && !image.naturalWidth) onError();
+                else image.addEventListener('error', onError, { once: true });
+            }
+            const full = article.fullText && Boolean(body.innerHTML) && Boolean(window.DOMPurify);
+            byId('body-kind').textContent = full ? 'Toàn văn' : body.textContent.trim() ?
+                'Đoạn trích · Mở báo gốc để đọc toàn bài' : 'Mở báo gốc để đọc toàn bài';
+            if (full) {
+                const source = byId('attribution-source');
+                source.textContent = { 'NHK Easier': 'NHK News Web Easy (© NHK) qua NHK Easier', '文部科学省': '文部科学省ホームページ' }[article.publisher] ||
+                    article.publisher;
+                setLink(source, article.originUrl || article.url);
+                if (article.license) {
+                    byId('license').textContent = article.licenseName;
+                    setLink(byId('license'), article.license);
+                    byId('license-note').hidden = false;
+                }
+                byId('attribution').hidden = false;
+            }
+            const furigana = byId('furigana');
+            furigana.hidden = !body.querySelector('rt');
+            if (savedSetting('nihongo.reading.furigana') === 'false') {
+                body.classList.add('reading-hide-furigana');
+                furigana.setAttribute('aria-pressed', 'false');
+            }
+            furigana.addEventListener('click', () => {
+                const hidden = body.classList.toggle('reading-hide-furigana');
+                furigana.setAttribute('aria-pressed', String(!hidden));
+            });
+            section.hidden = false;
+            status.hidden = true;
+        } catch {
+            status.textContent = 'Bài đọc không còn khả dụng hoặc máy chủ đang gián đoạn.';
         }
     }
 
-    closeModalBtn.addEventListener('click', () => detailModal.close());
-    detailModal.addEventListener('close', stopAudio);
-
-    detailModal.addEventListener('click', (e) => {
-        if (e.target !== detailModal) return;
-        const bounds = detailModal.getBoundingClientRect();
-        const overBackdrop = e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom;
-        if (overBackdrop) detailModal.close();
-    });
-});
+    if (page.dataset.readingView === 'article') openArticle();
+    else openCatalog();
+})();

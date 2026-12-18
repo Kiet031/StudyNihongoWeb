@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <title>Khám phá bộ thẻ · Nihongo</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="explore.css">
+</head>
+<body class="page-flashcard">
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="explore-page">
+                    <!-- Danh sách bộ thẻ công khai -->
+                    <section class="explore-list-view" id="explore-list-view" aria-labelledby="explore-title" hidden>
+                        <header class="explore-header">
+                            <h1 id="explore-title">Khám phá bộ thẻ</h1>
+                            <p class="explore-lead">Bộ thẻ người dùng chia sẻ công khai. Học thử ngay, hoặc lưu một bản về thư viện để theo dõi tiến độ và ôn theo lịch.</p>
+                        </header>
+                        <form class="explore-search" id="explore-search" role="search">
+                            <div class="explore-field explore-field-grow">
+                                <label for="explore-q">Tìm theo tên bộ thẻ</label>
+                                <input id="explore-q" name="q" type="search" maxlength="100" placeholder="Ví dụ: N5, giao thông, Minna…" autocomplete="off">
+                            </div>
+                            <div class="explore-field">
+                                <label for="explore-sort">Sắp xếp</label>
+                                <select id="explore-sort" name="sort">
+                                    <option value="recent">Mới đăng</option>
+                                    <option value="popular">Được lưu nhiều</option>
+                                </select>
+                            </div>
+                            <button class="explore-button explore-button-primary" type="submit">
+                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm
+                            </button>
+                        </form>
+                        <p class="explore-status" id="explore-list-status" role="status"></p>
+                        <ul class="explore-grid" id="explore-grid"></ul>
+                        <button class="explore-button explore-more" type="button" id="explore-more" hidden>Xem thêm</button>
+                    </section>
+
+                    <!-- Một bộ thẻ công khai -->
+                    <article class="explore-detail" id="explore-detail" aria-labelledby="explore-set-title" hidden>
+                        <a class="explore-link" href="explore.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Về Khám phá</a>
+                        <header class="explore-header">
+                            <h1 id="explore-set-title"></h1>
+                            <p class="explore-meta" id="explore-set-meta"></p>
+                            <p class="explore-meta" id="explore-set-source" hidden></p>
+                        </header>
+                        <div class="explore-actions">
+                            <button class="explore-button" type="button" id="explore-practice-toggle" aria-expanded="false" aria-controls="explore-practice">
+                                <i class="fa-solid fa-clone" aria-hidden="true"></i> Học thử
+                            </button>
+                            <button class="explore-button explore-button-primary" type="button" id="explore-copy">
+                                <i class="fa-solid fa-bookmark" aria-hidden="true"></i> Lưu về bộ thẻ của tôi
+                            </button>
+                            <button class="explore-button explore-button-quiet" type="button" id="explore-report-toggle" aria-expanded="false" aria-controls="explore-report">
+                                <i class="fa-regular fa-flag" aria-hidden="true"></i> Báo cáo
+                            </button>
+                        </div>
+                        <p class="explore-status" id="explore-detail-status" role="status"></p>
+
+                        <form class="explore-report" id="explore-report" hidden>
+                            <fieldset class="explore-reasons">
+                                <legend>Vì sao bộ thẻ này cần được xem lại?</legend>
+                                <label class="explore-choice"><input type="radio" name="reason" value="spam" required> Spam hoặc quảng cáo</label>
+                                <label class="explore-choice"><input type="radio" name="reason" value="inappropriate"> Nội dung không phù hợp</label>
+                                <label class="explore-choice"><input type="radio" name="reason" value="copyright"> Vi phạm bản quyền</label>
+                                <label class="explore-choice"><input type="radio" name="reason" value="other"> Lý do khác</label>
+                            </fieldset>
+                            <div class="explore-field">
+                                <label for="explore-report-note">Ghi chú (không bắt buộc)</label>
+                                <textarea id="explore-report-note" name="note" rows="3" maxlength="500"></textarea>
+                            </div>
+                            <div class="explore-actions">
+                                <button class="explore-button explore-button-primary" type="submit">Gửi báo cáo</button>
+                                <button class="explore-button" type="button" id="explore-report-cancel">Hủy</button>
+                            </div>
+                        </form>
+
+                        <section class="explore-practice" id="explore-practice" aria-label="Học thử" hidden>
+                            <p class="explore-practice-count" id="explore-practice-count"></p>
+                            <div class="explore-face" id="explore-practice-front"></div>
+                            <div class="explore-answer" id="explore-practice-answer" hidden>
+                                <div class="explore-face" id="explore-practice-back"></div>
+                            </div>
+                            <div class="explore-practice-controls">
+                                <button class="explore-button" type="button" id="explore-prev" aria-label="Thẻ trước"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
+                                <button class="explore-button" type="button" id="explore-speak" hidden><i class="fa-solid fa-volume-high" aria-hidden="true"></i> Nghe</button>
+                                <button class="explore-button explore-button-primary" type="button" id="explore-flip">Lật thẻ <kbd>Space</kbd></button>
+                                <button class="explore-button" type="button" id="explore-next" aria-label="Thẻ sau"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                            </div>
+                            <p class="explore-note">Học thử không lưu tiến độ. Lưu bộ về thư viện để theo dõi tiến độ, dùng chế độ Học, Luyện nghe và ôn theo lịch.</p>
+                        </section>
+
+                        <h2 class="explore-subtitle" id="explore-cards-title">Các thẻ trong bộ</h2>
+                        <ol class="explore-cards" id="explore-cards" aria-labelledby="explore-cards-title"></ol>
+                    </article>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="/api/assets/purify.js"></script>
+    <script src="../Global/card-speech.js"></script>
+    <script src="explore.js"></script>
+</body>
+</html>

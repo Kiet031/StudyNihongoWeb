@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <title>Ôn/thi JLPT · Nihongo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="../Global/disclosure.css">
+    <link rel="stylesheet" href="jlpt.css">
+</head>
+<body class="study-page">
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="jlpt-study">
+                    <section id="exam-catalog" aria-labelledby="catalog-title">
+                        <header class="study-page-heading">
+                            <h1 id="catalog-title">Ôn/thi JLPT</h1>
+                            <p>Ôn từng câu có phản hồi hoặc làm trọn đề ở chế độ thi thử.</p>
+                        </header>
+                        <details class="nihongo-disclosure study-filter-box" id="catalog-filter-box" open>
+                            <summary><span><i class="fa-solid fa-sliders" aria-hidden="true"></i> Lọc theo cấp độ và kỳ thi</span><span class="study-filter-chips" id="catalog-filter-chips"></span></summary>
+                            <form class="study-filters" id="exam-filters">
+                                <label>Cấp độ
+                                    <select name="level">
+                                        <option value="">Tất cả cấp độ</option>
+                                        <option>N5</option><option>N4</option><option>N3</option><option>N2</option><option>N1</option>
+                                    </select>
+                                </label>
+                                <label>Năm <input name="year" type="number" min="1900" max="2199" inputmode="numeric" placeholder="Tất cả các năm"></label>
+                                <label>Tháng
+                                    <select name="month">
+                                        <option value="">Tất cả các tháng</option>
+                                        <option value="01">Tháng 1</option><option value="02">Tháng 2</option><option value="03">Tháng 3</option>
+                                        <option value="04">Tháng 4</option><option value="05">Tháng 5</option><option value="06">Tháng 6</option>
+                                        <option value="07">Tháng 7</option><option value="08">Tháng 8</option><option value="09">Tháng 9</option>
+                                        <option value="10">Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option>
+                                    </select>
+                                </label>
+                                <div class="study-actions">
+                                    <button class="study-button study-primary" type="submit">Lọc đề</button>
+                                    <button class="study-button" type="reset">Đặt lại</button>
+                                </div>
+                            </form>
+                        </details>
+                        <section id="exam-library" class="study-library" aria-labelledby="library-title">
+                            <header class="study-library-heading">
+                                <h2 id="library-title">Danh sách đề</h2>
+                                <p id="catalog-count" role="status"></p>
+                            </header>
+                            <p id="catalog-status" class="study-message" data-kind="loading" role="status">Đang tải danh sách đề…</p>
+                            <ul class="study-catalog" id="catalog-items" role="list"></ul>
+                            <button class="study-button" type="button" id="catalog-more" hidden>Xem thêm đề <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></button>
+                        </section>
+                    </section>
+
+                    <section id="exam-player" aria-labelledby="exam-title" hidden>
+                        <header class="study-exam-header">
+                            <span id="exam-mode" class="study-mode"></span>
+                            <h1 id="exam-title">Đề JLPT</h1>
+                            <p id="exam-meta"></p>
+                        </header>
+                        <p id="exam-status" class="study-message" role="status"></p>
+                        <section class="study-panel" id="test-setup" aria-labelledby="test-setup-title" hidden>
+                            <h2 id="test-setup-title">Thời gian từng phần</h2>
+                            <ol class="study-test-plan" id="test-plan"></ol>
+                            <p class="study-meta" id="test-missing-parts" hidden></p>
+                            <p class="study-meta">Sau khi nộp hoặc hết giờ, phần hiện tại sẽ được chốt và bài thi tự chuyển tiếp. Đồng hồ vẫn chạy khi bạn đổi tab.</p>
+                            <button class="study-button study-primary" id="test-start" type="button">Bắt đầu thi</button>
+                        </section>
+                        <div class="study-test-clock" id="test-clock" hidden>
+                            <div>
+                                <p class="study-meta" id="test-part-count"></p>
+                                <h2 id="test-part-title" tabindex="-1"></h2>
+                            </div>
+                            <span class="study-time" id="test-time" role="timer" aria-label="Thời gian còn lại"></span>
+                        </div>
+                        <p class="study-visually-hidden" id="test-time-alert" role="status"></p>
+                        <button class="study-button" id="test-retry" type="button" hidden>Thử chấm lại</button>
+                        <section class="study-panel study-results" id="test-results" aria-labelledby="test-results-title" hidden>
+                            <div class="study-results-heading">
+                                <div>
+                                    <h2 id="test-results-title" tabindex="-1">Kết quả thi thử</h2>
+                                    <p class="study-meta" id="test-result-note"></p>
+                                </div>
+                                <button class="study-button" id="test-restart" type="button">Thi lại</button>
+                            </div>
+                            <dl class="study-result-totals" id="test-totals"></dl>
+                            <table class="study-result-table">
+                                <caption>Kết quả theo kỹ năng</caption>
+                                <thead>
+                                    <tr><th scope="col">Kỹ năng</th><th scope="col">Đúng</th><th scope="col">Sai</th><th scope="col">Bỏ trống</th><th scope="col">Chưa chấm</th></tr>
+                                </thead>
+                                <tbody id="test-skill-rows"></tbody>
+                            </table>
+                            <section class="study-review" aria-labelledby="test-review-title">
+                                <h3 id="test-review-title">Xem lại câu hỏi</h3>
+                                <div class="study-review-groups" id="test-review-groups"></div>
+                            </section>
+                        </section>
+                        <div class="study-workspace" id="exam-workspace" hidden>
+                            <aside class="study-sidebar" aria-labelledby="progress-title">
+                                <h2 id="progress-title">Tiến độ làm bài</h2>
+                                <div class="study-progress-row">
+                                    <p id="exam-progress" class="study-meta" aria-live="polite"></p>
+                                    <div class="study-progress" aria-hidden="true"><span class="study-progress-fill"></span></div>
+                                    <progress id="exam-progress-bar" class="study-visually-hidden" aria-label="Số câu đã chọn đáp án" value="0" max="1"></progress>
+                                    <button type="button" class="study-button study-sheet-toggle ds-sheet-toggle" id="question-sheet-toggle" aria-expanded="false" aria-controls="question-sheet" aria-label="Mở danh sách câu" title="Danh sách câu"><i class="fa-solid fa-table-cells" aria-hidden="true"></i></button>
+                                </div>
+                                <div class="study-sheet ds-sheet" id="question-sheet" role="region" aria-labelledby="question-list-title">
+                                    <div class="study-sheet-header ds-sheet-header">
+                                        <h3 class="study-question-list-title" id="question-list-title">Danh sách câu</h3>
+                                        <button type="button" class="ds-sheet-close" id="question-sheet-close" aria-label="Đóng danh sách câu"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                                    </div>
+                                    <ol class="study-question-list" id="question-list" role="list" aria-labelledby="question-list-title"></ol>
+                                </div>
+                                <details class="nihongo-disclosure study-disclosure" id="exam-audio-box" hidden>
+                                    <summary><span><i class="fa-solid fa-headphones" aria-hidden="true"></i> Bản nghe của đề</span></summary>
+                                    <audio id="exam-audio" controls preload="none" aria-label="Bản nghe của đề"></audio>
+                                </details>
+                                <div class="study-test-audio" id="test-audio" hidden>
+                                    <h3><i class="fa-solid fa-headphones" aria-hidden="true"></i> Bản nghe</h3>
+                                    <p class="study-meta" id="test-audio-status" role="status"></p>
+                                    <button class="study-button" type="button" id="test-play-audio" hidden>Phát bản nghe</button>
+                                </div>
+                                <button class="study-button" id="review-results" type="button" hidden>Về bảng kết quả</button>
+                            </aside>
+                            <article class="study-question">
+                                <details class="nihongo-disclosure study-disclosure" id="exam-passage" hidden>
+                                    <summary><span><i class="fa-regular fa-file-lines" aria-hidden="true"></i> Đoạn đọc và tài liệu kèm theo</span></summary>
+                                    <div id="passage-content" lang="ja"></div>
+                                </details>
+                                <form id="answer-form">
+                                    <fieldset>
+                                        <legend id="question-label" tabindex="-1"></legend>
+                                        <p id="question-prompt" class="study-prompt" lang="ja"></p>
+                                        <div id="question-media" class="study-media"></div>
+                                        <div id="question-options" class="study-options"></div>
+                                    </fieldset>
+                                    <p id="answer-feedback" class="study-message" role="status"></p>
+                                    <section class="study-explanation" id="answer-explanation" aria-labelledby="answer-explanation-title" hidden>
+                                        <h3 id="answer-explanation-title"><i class="fa-regular fa-lightbulb" aria-hidden="true"></i> Giải thích</h3>
+                                        <p id="answer-explanation-text"></p>
+                                    </section>
+                                    <div class="study-question-footer">
+                                        <div class="study-navigation">
+                                            <button type="button" id="question-prev" class="study-button"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Câu trước</button>
+                                            <button type="button" id="question-next" class="study-button">Câu sau <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+                                        </div>
+                                        <button type="submit" id="answer-submit" class="study-button study-primary">Kiểm tra đáp án</button>
+                                    </div>
+                                </form>
+                            </article>
+                        </div>
+                        <dialog class="study-panel study-submit-dialog" id="test-submit-dialog" aria-labelledby="test-submit-title">
+                            <h2 id="test-submit-title">Nộp phần thi?</h2>
+                            <p id="test-submit-note"></p>
+                            <form method="dialog" class="study-actions">
+                                <button type="submit" value="cancel" class="study-button" autofocus>Làm tiếp</button>
+                                <button type="submit" value="submit" class="study-button study-primary" id="test-confirm-submit">Nộp phần thi</button>
+                            </form>
+                        </dialog>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js" defer></script>
+    <script src="exam-session.js" defer></script>
+    <script src="jlpt.js" defer></script>
+</body>
+</html>

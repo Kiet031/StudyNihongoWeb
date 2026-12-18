@@ -2,10 +2,11 @@
    PROFILE.JS - LOGIC XỬ LÝ TRANG QUẢN LÝ THÔNG TIN TÀI KHOẢN
 ========================================================= */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
     // 1. Kiểm tra trạng thái đăng nhập
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const signedIn = window.authSession.isSignedIn();
+    if (!signedIn) {
         if (typeof window.showAuthRedirectModal === 'function') {
             window.showAuthRedirectModal("Vui lòng đăng nhập để xem thông tin tài khoản!");
         } else {
@@ -56,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!file) return;
 
         // Ràng buộc định dạng ảnh
-        if (!file.type.startsWith('image/')) {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
             if (typeof window.showToast === 'function') {
                 window.showToast("Chỉ chấp nhận các tệp định dạng hình ảnh!", "error");
             } else {
@@ -65,12 +66,11 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        // Giới hạn kích thước ảnh (5MB)
-        if (file.size > 5 * 1024 * 1024) {
+        if (file.size > 3 * 1024 * 1024) {
             if (typeof window.showToast === 'function') {
-                window.showToast("Kích thước hình ảnh tối đa là 5MB!", "error");
+                window.showToast("Kích thước hình ảnh tối đa là 3 MB!", "error");
             } else {
-                alert("Kích thước hình ảnh tối đa là 5MB!");
+                alert("Kích thước hình ảnh tối đa là 3 MB!");
             }
             return;
         }
@@ -149,8 +149,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 profileAvatarPlaceholder.innerText = (user.username || 'U').charAt(0).toUpperCase();
             }
 
-            if (user.avatar && profileAvatarDisplay && profileAvatarPlaceholder) {
-                profileAvatarDisplay.src = user.avatar;
+            const avatarUrl = window.safeMediaUrl(user.avatar);
+            if (avatarUrl && profileAvatarDisplay && profileAvatarPlaceholder) {
+                profileAvatarDisplay.src = avatarUrl;
                 profileAvatarDisplay.style.display = 'block';
                 profileAvatarPlaceholder.style.display = 'none';
             } else if (profileAvatarDisplay && profileAvatarPlaceholder) {
@@ -253,26 +254,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await response.json();
 
                 if (response.ok) {
+                    if (data.reauthenticationRequired) {
+                        profileForm.reset();
+                        window.authSession.clear({ notifyTabs: true });
+                        window.location.replace('../index.html?action=login&reason=password-changed');
+                        return;
+                    }
                     if (typeof window.showToast === 'function') {
                         window.showToast("Lưu thông tin tài khoản thành công!");
                     }
 
-                    // Lưu trữ thông tin mới nhất vào LocalStorage
-                    localStorage.setItem('username', data.user.username);
-                    if (data.user.avatar) {
-                        localStorage.setItem('avatar', data.user.avatar);
-                    }
+                    window.authSession.updateProfile(data.user);
 
                     // Reset các ô nhập mật khẩu
                     if (currentPasswordInput) currentPasswordInput.value = '';
                     if (newPasswordInput) newPasswordInput.value = '';
                     if (confirmNewPasswordInput) confirmNewPasswordInput.value = '';
                     base64Avatar = null;
-
-                    // Đồng bộ Avatar hiển thị lập tức lên Header thông qua global-utils
-                    if (typeof window.checkLoginStatus === 'function') {
-                        window.checkLoginStatus();
-                    }
 
                     // Load lại dữ liệu hồ sơ mới nhất
                     loadUserData();
@@ -299,12 +297,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnDeleteAccount = document.getElementById('btn-delete-account');
     if (btnDeleteAccount) {
         btnDeleteAccount.addEventListener('click', async () => {
-            const userConfirmed = await window.showConfirm(
-                "Xác nhận xóa tài khoản",
+            const proof = await window.requestAccountDeletion(
                 "Hành động này không thể hoàn tác. Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản và toàn bộ tiến độ học tập?"
             );
 
-            if (!userConfirmed) return;
+            if (!proof) return;
 
             const originalBtnText = btnDeleteAccount.innerHTML;
             btnDeleteAccount.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xóa tài khoản...';
@@ -312,7 +309,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             try {
                 const response = await window.fetchWithAuth('/api/auth/account', {
-                    method: 'DELETE'
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(proof)
                 });
 
                 if (response.ok) {
@@ -320,8 +319,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         window.showToast("Tài khoản của bạn đã được xóa vĩnh viễn thành công. Hẹn gặp lại bạn!", "success");
                     }
 
-                    // Xóa sạch Token khỏi local
-                    localStorage.clear();
+                    window.authSession.clear({ notifyTabs: true });
 
                     // Đợi 2 giây cho người dùng đọc thông báo rồi điều hướng ra trang chủ
                     setTimeout(() => {

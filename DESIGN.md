@@ -1,0 +1,271 @@
+---
+name: Nihongo
+description: Từ điển và công cụ học tiếng Nhật cho người Việt, trong thế giới "Genkō": vở ô ly và mực son sửa bài.
+colors:
+  paper: "#FBFCFD"
+  paper-grid: "#E3E9F0"
+  surface: "#FFFFFF"
+  ink: "#1F2A44"
+  ink-soft: "#56607A"
+  ink-faint: "#8A93A8"
+  line-soft: "#D5DCE5"
+  shu: "#C8361F"
+  shu-deep: "#A42A17"
+  shu-wash: "#FBE9E5"
+  marker: "#FFE27A"
+  marker-wash: "#FFF5CC"
+  moss: "#2F6B4F"
+  moss-wash: "#E4F0E9"
+typography:
+  display:
+    fontFamily: "Be Vietnam Pro, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "clamp(2.25rem, 1.5rem + 3.2vw, 3.5rem)"
+    fontWeight: 700
+    lineHeight: 1.15
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Be Vietnam Pro, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem)"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.015em"
+  title:
+    fontFamily: "Be Vietnam Pro, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "clamp(1.125rem, 1.05rem + 0.35vw, 1.25rem)"
+    fontWeight: 600
+    lineHeight: 1.35
+  body:
+    fontFamily: "Be Vietnam Pro, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "clamp(1rem, 0.96rem + 0.2vw, 1.0625rem)"
+    fontWeight: 400
+    lineHeight: 1.65
+  label:
+    fontFamily: "Be Vietnam Pro, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+    lineHeight: 1.35
+  kanji-display:
+    fontFamily: "Shippori Mincho, Noto Serif JP, Yu Mincho, serif"
+    fontSize: "clamp(4rem, 2.8rem + 6vw, 7.5rem)"
+    fontWeight: 800
+    lineHeight: 1
+  japanese:
+    fontFamily: "Noto Sans JP, Hiragino Kaku Gothic ProN, Meiryo, sans-serif"
+    fontSize: "clamp(1rem, 0.96rem + 0.2vw, 1.0625rem)"
+    fontWeight: 400
+    lineHeight: 1.8
+rounded:
+  sm: "0.25rem"
+  md: "0.5rem"
+  round: "50%"
+spacing:
+  "1": "0.25rem"
+  "2": "0.5rem"
+  "3": "0.75rem"
+  "4": "1rem"
+  "5": "1.5rem"
+  "6": "2rem"
+  "7": "3rem"
+  "8": "4rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.sm}"
+    padding: "0.625rem 1.125rem"
+    height: "2.75rem"
+  button-accent:
+    backgroundColor: "{colors.shu}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.sm}"
+    padding: "0.625rem 1.125rem"
+    height: "2.75rem"
+  button-accent-hover:
+    backgroundColor: "{colors.shu-deep}"
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0.625rem 1.125rem"
+    height: "2.75rem"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "1.25rem"
+  card-featured:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.sm}"
+    padding: "1.5rem"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0.625rem 0.875rem"
+    height: "2.75rem"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0.375rem 0.75rem"
+---
+
+# Design System: Nihongo
+
+## Overview
+
+**Creative North Star: "Genkō (原稿): vở ô ly và mực son sửa bài"**
+
+Nihongo trông như góc bàn học của người đang luyện tiếng Nhật: giấy kẻ ô genkō yōshi, mực chàm để viết, bút son của thầy để chữa bài, và một cây bút dạ vàng để đánh dấu chữ đã thuộc. Mọi chi tiết thị giác đều lấy từ những vật đó. Chữ có nét như trên giấy. Đường viền là nét bút. Màu đỏ son chỉ xuất hiện ở những chỗ cần chú ý hoặc khi chấm điểm.
+
+Mật độ vừa phải, ưu tiên đọc và thao tác. Bề mặt phẳng, không dùng gradient hay kính mờ. Độ sâu đến từ nét viền mực và "bóng chồng giấy" lệch cứng, không dùng bóng mờ mềm. Chuyển động mô phỏng hành động viết và chấm bài (nét kanji tự viết, khoanh son, đóng dấu), luôn để trả lời thao tác của người học chứ không để trang trí.
+
+Hướng này thay thế giao diện cũ (nền be `#F6F3EC`, tiêu đề Lora có chân, khối đầu trang mỗi trang một màu). Giao diện cũ chỉ còn là tư liệu tham khảo.
+
+**Key Characteristics:**
+- Nền giấy trắng ngả lạnh với lưới ô ly mờ, không dùng nền be hay kem.
+- Mực chàm cho chữ và viền. Son đỏ cho hành động chính và phản hồi đúng/sai. Bút dạ vàng chỉ để đánh dấu.
+- Viền 2px màu mực, góc gần vuông (0.25rem), bóng chồng giấy lệch cứng.
+- Kanji trưng bày dùng Mincho cỡ lớn. Giao diện tiếng Việt dùng Be Vietnam Pro.
+- Hiệu ứng chuyển động lấy từ hành động viết và chấm bài.
+
+## Colors
+
+Bảng màu hạn chế như một bộ văn phòng phẩm: giấy, mực, son, bút dạ, và một màu xanh rêu cho tiến độ.
+
+### Primary
+- **Mực chàm Ai** (#1F2A44): màu chữ chính, viền thẻ, nút chính, thẻ nổi bật. Đây là "mực viết", nên chiếm phần lớn nét trên trang.
+
+### Secondary
+- **Son đỏ Shu** (#C8361F): hành động quan trọng nhất trên màn (Tra cứu, Bắt đầu ôn), dấu đúng/sai, con dấu cấp độ, con trỏ trong ô chữ. Độ tương phản trên nền trắng khoảng 5:1, nên được phép làm màu chữ.
+- **Son đậm** (#A42A17): trạng thái hover và nhấn của nút son.
+- **Son nhạt** (#FBE9E5): nền cho thông báo lỗi và câu trả lời sai.
+
+### Tertiary
+- **Bút dạ vàng** (#FFE27A): chỉ dùng làm nền hoặc gạch chân dày phía dưới chữ (mục đang chọn, từ khóa, từ đã thuộc, thanh tiến độ). Không bao giờ dùng làm màu chữ.
+- **Dạ vàng nhạt** (#FFF5CC): nền gợi ý, mẹo.
+- **Xanh rêu** (#2F6B4F): trả lời đúng, đã hoàn thành, trạng thái thành công.
+- **Rêu nhạt** (#E4F0E9): nền cho thông báo thành công.
+
+### Neutral
+- **Giấy** (#FBFCFD): nền trang, mang lưới ô ly.
+- **Lưới ô ly** (#E3E9F0): đường lưới nền 1px và vạch kẻ ô trong ô chữ.
+- **Mặt giấy trắng** (#FFFFFF): nền thẻ, ô nhập, hộp thoại.
+- **Mực nhạt** (#56607A): chữ phụ, mô tả, nhãn (tương phản khoảng 6.3:1).
+- **Mực mờ** (#8A93A8): chỉ dùng cho chi tiết không phải chữ (biểu tượng phụ, trạng thái vô hiệu). Không dùng làm chữ nội dung.
+- **Đường kẻ nhạt** (#D5DCE5): viền phụ, đường phân cách trong danh sách.
+
+### Named Rules
+**The Red Pen Rule.** Son đỏ là bút của thầy. Mỗi màn hình chỉ có một hành động chính màu son. Mọi chỗ khác dùng son thì phải là phản hồi chấm bài (đúng/sai, con dấu).
+
+**The Highlighter Rule.** Bút dạ vàng nằm dưới chữ, không bao giờ là chữ. Nó đánh dấu thứ người học đã chọn hoặc đã thuộc.
+
+## Typography
+
+**Display/UI Font:** Be Vietnam Pro (dự phòng Noto Sans JP, system-ui)
+**Japanese Font:** Noto Sans JP (dự phòng Hiragino Kaku Gothic ProN, Meiryo)
+**Kanji Display Font:** Shippori Mincho (dự phòng Noto Serif JP, Yu Mincho)
+
+**Character:** Be Vietnam Pro được thiết kế cho dấu tiếng Việt, nên chữ rõ và gọn. Noto Sans JP giữ kana và kanji trong câu đều nét với chữ Việt. Shippori Mincho chỉ dùng cho kanji trưng bày cỡ lớn, để chữ Nhật mang dáng nét bút lông.
+
+### Hierarchy
+- **Display** (700, clamp 2.25–3.5rem, 1.15): tiêu đề trang, mỗi trang tối đa một.
+- **Headline** (700, clamp 1.75–2.5rem, 1.2): tiêu đề khu vực lớn.
+- **Title** (600, clamp 1.125–1.25rem, 1.35): tiêu đề thẻ, tên công cụ, tên bộ thẻ.
+- **Body** (400, clamp 1–1.0625rem, 1.65): nội dung. Dòng dài tối đa khoảng 70ch. Line-height cao hơn bình thường vì dấu tiếng Việt chồng nhiều tầng.
+- **Label** (600, 0.875rem, 1.35): nhãn ô nhập, siêu dữ liệu. Viết thường theo câu, không viết hoa toàn bộ.
+- **Kanji Display** (Mincho 800, clamp 4–7.5rem, 1): từ của ngày, mặt trước thẻ ghi nhớ.
+- **Japanese** (Noto Sans JP 400, cỡ theo Body, 1.8): câu ví dụ, bài đọc.
+
+### Named Rules
+**The Two Scripts Rule.** Chữ Việt luôn dùng Be Vietnam Pro, chữ Nhật trong câu luôn dùng Noto Sans JP. Mincho chỉ dùng cho kanji trưng bày, không dùng cho đoạn văn.
+
+**The Sentence Case Rule.** Không viết hoa toàn bộ, không giãn chữ cho nhãn. Nhãn viết như câu bình thường.
+
+## Layout
+
+Trang dựng mobile-first theo [RESPONSIVE_UI_CODING_RULES.md](RESPONSIVE_UI_CODING_RULES.md). Mọi khoảng cách bám theo một nhịp 0.25rem, và lưới nền ô ly có cạnh 2rem (bằng bước `spacing.6`), nên các khối lớn nên căn theo bội số 2rem khi có thể.
+
+- **Khung trang:** `width: min(100% - 2 * gutter, 76rem)` và căn giữa. Gutter là `clamp(1rem, 3vw, 2.5rem)`.
+- **Mốc màn hình:** 30rem, 48rem, 64rem, 80rem (theo bộ luật). Mỗi thành phần dùng không quá 2–3 mốc.
+- **Lưới:** `repeat(auto-fit, minmax(min(100%, 17rem), 1fr))` cho danh sách thẻ. Khu "Học hôm nay" có thứ bậc: một thẻ nổi bật chiếm hai hàng, các công cụ phụ nhỏ hơn.
+- **Căn lề:** căn trái cho nội dung. Chỉ căn giữa kanji trưng bày và trạng thái rỗng.
+- **Nhịp dọc:** 2rem giữa các khu (bước 6), 1rem giữa thẻ (bước 4), 0.5rem giữa nhãn và ô nhập (bước 2).
+
+**The Grid Paper Rule.** Lưới ô ly chỉ nằm ở nền trang (`body`) và bên trong ô chữ. Không đặt lưới lên trên thẻ có chữ dày đặc.
+
+## Elevation & Depth
+
+Bề mặt phẳng theo mặc định. Độ sâu đến từ nét viền mực 2px và "bóng chồng giấy" (bóng lệch cứng, không mờ, cùng màu mực), như một tờ giấy đặt lên xấp giấy khác. Bóng mờ mềm chỉ dành cho lớp nổi tạm thời (menu thả, hộp thoại, toast).
+
+### Shadow Vocabulary
+- **Chồng giấy nhỏ** (`box-shadow: 0.25rem 0.25rem 0 #1F2A44`): thẻ có thể tương tác khi được hover hoặc focus.
+- **Chồng giấy** (`box-shadow: 0.375rem 0.375rem 0 #1F2A44`): khối hành động chính của trang (hộp tra cứu, thẻ đang học).
+- **Nhấc lên** (`box-shadow: 0.5rem 0.5rem 0 #1F2A44`): trạng thái hover của khối chồng giấy. Đi kèm `translate(-0.125rem, -0.125rem)`.
+- **Lớp nổi** (`box-shadow: 0 1rem 2.5rem rgb(31 42 68 / 14%)`): menu thả xuống, hộp thoại, toast.
+
+**The Flat-By-Default Rule.** Thẻ thường không có bóng. Bóng chồng giấy chỉ dành cho khối chính của trang hoặc xuất hiện như phản hồi khi hover hay focus.
+
+## Shapes
+
+Góc gần vuông như mép giấy cắt (0.25rem) cho nút, thẻ, ô nhập và chip. Hộp thoại dùng 0.5rem. Hình tròn duy nhất là con dấu son (cấp độ, "覚えた") và ảnh đại diện. Viền 2px màu mực là đường nét chính. Viền 1px nhạt chỉ để phân cách trong danh sách.
+
+**The Paper Edge Rule.** Không bo góc kiểu viên thuốc cho nút hay chip. Tròn hoàn toàn chỉ dành cho con dấu và ảnh đại diện.
+
+## Components
+
+### Buttons
+- **Shape:** góc giấy (0.25rem), viền 2px, cao tối thiểu 2.75rem.
+- **Primary (mực):** nền mực chàm, chữ trắng. Dùng cho hành động chính thông thường.
+- **Accent (son):** nền son, chữ trắng. Mỗi màn chỉ một nút (theo The Red Pen Rule). Hover chuyển sang son đậm.
+- **Secondary:** nền trắng, viền mực, chữ mực.
+- **Hover / Focus / Active:** hover nhấc lên `translateY(-0.125rem)` (chỉ trên thiết bị có hover). Nhấn thì `scale(0.97)`. Focus có viền 2px màu mực và quầng bút dạ.
+
+### Chips
+- **Style:** chữ mực trên nền trắng, gạch chân bút dạ dày 0.35em dưới chữ. Không có khung viền.
+- **State:** khi chọn, nền chuyển sang bút dạ vàng nhạt và có viền mực.
+
+### Cards / Containers
+- **Corner Style:** góc giấy (0.25rem).
+- **Background:** mặt giấy trắng. Thẻ nổi bật dùng nền mực chàm, chữ trắng, và kanji minh họa màu bút dạ.
+- **Shadow Strategy:** phẳng. Hover hoặc focus thì thêm bóng chồng giấy nhỏ (xem Elevation).
+- **Border:** 2px mực.
+- **Internal Padding:** 1.25rem (thẻ thường), 1.5rem (thẻ nổi bật).
+
+### Inputs / Fields
+- **Style:** nền trắng, viền 2px mực, góc giấy, chữ 1rem (tránh trình duyệt di động tự phóng to).
+- **Focus:** viền giữ nguyên, thêm quầng 3px bút dạ vàng bên ngoài.
+- **Error:** viền son, nền son nhạt, thông báo lỗi đặt ngay dưới ô kèm biểu tượng (không chỉ dựa vào màu).
+
+### Navigation
+- **Style:** chữ mực nhạt, đậm 500.
+- **Active:** chữ mực và gạch chân bút dạ dày dưới chữ (`box-shadow: inset 0 -0.5em 0 #FFE27A`).
+- **Mobile:** menu ngăn kéo bên trái, giữ cấu trúc hiện tại.
+
+### Ô chữ genkō (Signature)
+Hàng ô vuông như vở luyện chữ, cạnh 3.2rem, đường kẻ màu lưới. Ký tự gõ vào rơi vào từng ô. Ô hiện tại có viền son và con trỏ nhấp nháy. Dùng cho ô tra cứu và luyện viết.
+
+### Con dấu son (Signature)
+Hình tròn viền son 2px, chữ Mincho, xoay nhẹ 8–12°. Dùng cho cấp độ JLPT và phản hồi "覚えた" khi thuộc thẻ. Khi xuất hiện có hiệu ứng "đóng dấu" (thu nhỏ từ 1.4 về 1, có nảy nhẹ).
+
+### Skeleton
+Khối màu lưới ô ly với vệt sáng chạy ngang (chỉ dùng transform). Hình dạng khớp với nội dung thật để tránh nhảy bố cục.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** dùng token `--ds-*` trong `public/Global/nihongo.css` thay vì mã màu viết tay.
+- **Do** để chuyển động trả lời thao tác (lật thẻ, đóng dấu, khoanh son), và mỗi trang chỉ có một chuỗi xuất hiện khi tải.
+- **Do** chỉ dùng `transform` và `opacity` cho hiệu ứng. Với `prefers-reduced-motion`, hiển thị trạng thái cuối ngay lập tức.
+- **Do** đặt mọi `:hover` trong `@media (hover: hover)`.
+- **Do** dùng Mincho cho kanji trưng bày, và Noto Sans JP cho chữ Nhật trong câu.
+
+### Don't:
+- **Don't** dùng nền be hoặc kem (`#F6F3EC` và tương tự), Inter, hay Lora: đó là giao diện cũ bị thay thế.
+- **Don't** dùng gradient, kính mờ, hay bóng phát sáng.
+- **Don't** dùng son đỏ cho trang trí, hoặc dùng bút dạ vàng làm màu chữ.
+- **Don't** bo góc kiểu viên thuốc cho nút hay chip.
+- **Don't** dùng hoa văn mặt trời mọc (tia đỏ) làm trang trí. Hãy dùng ô ly, con dấu và nét bút.
+- **Don't** viết hoa toàn bộ cho nhãn.
+- **Don't** dùng chấm nhấp nháy hay hiệu ứng lặp vô hạn, ngoại trừ skeleton khi đang tải.

@@ -1,4 +1,5 @@
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    await window.authSession.ready;
     const deckSelect = document.getElementById('deck-select');
     const btnStart = document.getElementById('btn-start-game');
     const btnLeaderboard = document.getElementById('btn-show-leaderboard');
@@ -23,11 +24,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 1. Lấy danh sách bộ thẻ hiển thị vào Dropdown
     async function loadDeckOptions() {
-        if (!localStorage.getItem('token')) return;
+        if (!window.authSession.isSignedIn()) return;
         try {
-            const response = await fetchWithAuth('/api/flashcards/my-sets', {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const response = await fetchWithAuth('/api/flashcards/my-sets');
             const data = await response.json();
             if (response.ok && data.sets) {
                 data.sets.forEach(set => {
@@ -60,9 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
             // Lấy danh sách TOÀN BỘ thẻ từ API
-            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study`);
             const data = await response.json();
 
             if (response.ok && data.cards && data.cards.length > 0) {
@@ -135,9 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Hàm loại bỏ thẻ HTML (nếu thẻ flashcard đang dùng HTML để trang trí)
         const stripHTML = (html) => {
-            let tmp = document.createElement("DIV");
-            tmp.innerHTML = html;
-            return tmp.textContent || tmp.innerText || "";
+            return window.textFromHtml(html);
         };
 
         // Tách mỗi thẻ ra làm 2 mảnh (Mặt trước & Mặt sau)
@@ -250,16 +245,46 @@ document.addEventListener("DOMContentLoaded", () => {
         scoreDisplay.innerText = score;
 
         window.showToast(`🎉 Hoàn thành trong ${finalTime}s. Điểm: ${score}`, "success");
+        celebrate(finalTime);
 
         // Gọi API lưu Kỷ lục
         const setId = deckSelect.value;
         try {
             await fetchWithAuth('/api/minigames/match/score', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ setId: setId, score: score, timeSeconds: parseFloat(finalTime) })
             });
         } catch (err) { console.error("Lỗi lưu điểm", err); }
+    }
+
+    // Finished board: a "よくできました" seal and a short fall of paper scraps (motion only when allowed).
+    function celebrate(finalTime) {
+        const overlay = document.createElement('div');
+        overlay.className = 'match-celebration';
+        overlay.setAttribute('role', 'status');
+        const seal = document.createElement('span');
+        seal.className = 'match-seal';
+        seal.lang = 'ja';
+        seal.append('よく', document.createElement('br'), 'できました');
+        const summary = document.createElement('p');
+        summary.textContent = `Hoàn thành trong ${finalTime}s · ${score} điểm`;
+        overlay.append(seal, summary);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const colors = ['var(--ds-marker)', 'var(--ds-shu)', 'var(--ds-ink)', 'var(--ds-moss)'];
+            for (let i = 0; i < 18; i++) {
+                const bit = document.createElement('span');
+                bit.className = 'match-confetti';
+                bit.setAttribute('aria-hidden', 'true');
+                bit.style.left = `${(i * 53) % 100}%`;
+                bit.style.setProperty('--confetti-color', colors[i % colors.length]);
+                bit.style.setProperty('--confetti-drift', `${((i * 37) % 9) - 4}rem`);
+                bit.style.setProperty('--confetti-spin', `${180 + (i * 47) % 360}deg`);
+                bit.style.setProperty('--confetti-delay', `${(i * 70) % 500}ms`);
+                overlay.append(bit);
+            }
+        }
+        board.append(overlay);
     }
 
     // ==========================================
@@ -274,12 +299,10 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!setId) return;
 
         lbModal.style.display = 'flex';
-        lbContent.innerHTML = '<p style="text-align:center; color:gray;">Đang tải bảng xếp hạng...</p>';
+        lbContent.innerHTML = '<p style="text-align:center; color: var(--ds-ink-soft);">Đang tải bảng xếp hạng...</p>';
 
         try {
-            const res = await fetchWithAuth(`/api/minigames/match/leaderboard/${setId}`, {
-                headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-            });
+            const res = await fetchWithAuth(`/api/minigames/match/leaderboard/${setId}`);
             const data = await res.json();
 
             if (res.ok && data.leaderboard.length > 0) {
@@ -292,7 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     tableHTML += `
                         <tr>
                             <td class="lb-rank">${rankIcon}</td>
-                            <td>${item.username}</td>
+                            <td>${window.escapeHtml(item.username)}</td>
                             <td style="color: var(--primary); font-weight: bold;">${item.score}</td>
                             <td style="color: var(--text-muted);">${item.time_seconds}s</td>
                         </tr>
@@ -303,7 +326,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } else {
                 lbContent.innerHTML = '<p style="text-align:center;">Chưa có kỷ lục nào. Hãy là người đầu tiên!</p>';
             }
-        } catch (err) { lbContent.innerHTML = '<p style="color:red; text-align:center;">Lỗi kết nối máy chủ.</p>'; }
+        } catch (err) { lbContent.innerHTML = '<p style="color: var(--ds-shu-deep); text-align:center;">Lỗi kết nối máy chủ.</p>'; }
     });
 
     closeLbBtn.addEventListener('click', () => { lbModal.style.display = 'none'; });
@@ -340,7 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
         // Khôi phục board về trạng thái chờ
         board.innerHTML = `
             <div class="empty-state">
-                <i class="fa-solid fa-layer-group" style="font-size: 50px; color: #dfe6e9; margin-bottom: 15px;"></i>
+                <i class="fa-solid fa-layer-group" style="font-size: 50px; color: var(--ds-ink-faint); margin-bottom: 15px;"></i>
                 <p>Hãy chọn một bộ thẻ ở trên và bấm <b>Bắt đầu</b> để rèn luyện trí nhớ!</p>
             </div>
         `;

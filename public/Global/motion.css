@@ -1,0 +1,242 @@
+/* Genkō shared motion kit (DESIGN.md). Imported by nihongo.css, so every page has it.
+   Everything is opt-in through data-* attributes or ds-* classes: existing markup is untouched.
+   Only transform and opacity animate. Reduced motion shows the final state at once. */
+
+/* 1. Reveal on scroll ---------------------------------------------------------
+   <section data-reveal>…</section>              slide up + fade (default)
+   <div data-reveal="fade">…</div>               fade only
+   <div data-reveal="scale">…</div>              scale up + fade
+   <ul data-reveal-stagger>…</ul>                each direct child reveals in sequence
+   Elements hide only after motion.js adds .ds-motion to <html>, so content is
+   never lost without JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+    .ds-motion :is([data-reveal], [data-reveal-stagger] > *):not(.is-revealed) {
+        opacity: 0;
+    }
+
+    .ds-motion :is([data-reveal], [data-reveal-stagger] > *).is-revealed {
+        animation: ds-reveal-up var(--ds-duration-reveal) var(--ds-ease-out)
+            calc(var(--ds-i, 0) * var(--ds-stagger-step)) backwards;
+    }
+
+    .ds-motion :is([data-reveal='fade'], [data-reveal-stagger='fade'] > *).is-revealed {
+        animation-name: ds-fade-in;
+    }
+
+    .ds-motion :is([data-reveal='scale'], [data-reveal-stagger='scale'] > *).is-revealed {
+        animation-name: ds-scale-in;
+    }
+}
+
+/* 2. Hover and press ----------------------------------------------------------
+   .ds-press        buttons, chips: shrink while pressed
+   .ds-lift         buttons, links: rise on hover, shrink while pressed
+   .ds-lift-stack   cards: rise and leave a paper-stack shadow behind (sets position: relative)
+   .ds-link         text links: highlighter sweeps in under the text */
+:where(.ds-press, .ds-lift, .ds-lift-stack) {
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out);
+}
+
+:where(.ds-press, .ds-lift, .ds-lift-stack):active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(var(--ds-press-scale));
+    transition-duration: var(--ds-duration-instant);
+}
+
+.ds-lift-stack {
+    --ds-stack-offset: 0.25rem;
+    position: relative;
+    isolation: isolate; /* keeps the z-index:-1 stack above ancestor backgrounds */
+}
+
+/* The stack is an L-shaped sliver outside the card, so it never covers the card's own background. */
+.ds-lift-stack::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--ds-border-width));
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--ds-ink);
+    clip-path: polygon(
+        calc(100% - var(--ds-stack-offset)) 0, 100% 0, 100% 100%,
+        0 100%, 0 calc(100% - var(--ds-stack-offset)),
+        calc(100% - var(--ds-stack-offset)) calc(100% - var(--ds-stack-offset))
+    );
+    opacity: 0;
+    transform: translate(var(--ds-stack-offset), var(--ds-stack-offset));
+    transition: opacity var(--ds-duration-fast) var(--ds-ease-out),
+        transform var(--ds-duration-fast) var(--ds-ease-out);
+    pointer-events: none;
+}
+
+.ds-lift-stack:focus-visible::after,
+.ds-lift-stack:focus-within::after {
+    opacity: 1;
+}
+
+.ds-link {
+    position: relative;
+    isolation: isolate;
+    color: var(--ds-ink);
+    text-decoration: none;
+}
+
+.ds-link::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: calc(0.05em - 0.4 * var(--ds-underline-shift));
+    z-index: -1;
+    block-size: calc(0.45em - var(--ds-underline-shift));
+    background: var(--ds-marker);
+    transform: scaleX(0.15);
+    transform-origin: left center;
+    opacity: 0.7;
+    transition: transform var(--ds-duration-base) var(--ds-ease-out),
+        opacity var(--ds-duration-base) var(--ds-ease-out);
+}
+
+.ds-link:focus-visible::after,
+.ds-link[aria-current]::after {
+    transform: scaleX(1);
+    opacity: 1;
+}
+
+@media (hover: hover) {
+    :where(.ds-lift):hover:not(:disabled, [aria-disabled='true']) {
+        transform: translateY(var(--ds-lift-distance));
+    }
+
+    :where(.ds-lift-stack):hover {
+        transform: translate(var(--ds-lift-distance), var(--ds-lift-distance));
+    }
+
+    .ds-lift-stack:hover::after {
+        opacity: 1;
+        /* Counter the card's own lift so the stack stays on the "table". */
+        transform: translate(
+            calc(var(--ds-stack-offset) - var(--ds-lift-distance)),
+            calc(var(--ds-stack-offset) - var(--ds-lift-distance))
+        );
+    }
+
+    .ds-link:hover::after {
+        transform: scaleX(1);
+        opacity: 1;
+    }
+}
+
+/* 3. State transitions ---------------------------------------------------------
+   Toggle with NihongoMotion.show(el) / hide(el) / toggle(el); they keep the
+   `hidden` attribute as the source of truth. Pick the movement with
+   data-transition="up" (default) | "down" | "fade" | "scale" | "drawer".
+   .ds-chevron rotates inside [aria-expanded='true'] controls.
+   <details> already animates through Global/disclosure.css (.nihongo-disclosure). */
+@media (prefers-reduced-motion: no-preference) {
+    .ds-entering { animation: ds-reveal-up var(--ds-duration-base) var(--ds-ease-out) both; }
+    .ds-leaving { animation: ds-reveal-up var(--ds-duration-fast) var(--ds-ease-exit) reverse both; }
+    [data-transition='down'].ds-entering { animation-name: ds-drop-in; }
+    [data-transition='down'].ds-leaving { animation-name: ds-drop-in; }
+    [data-transition='fade'].ds-entering { animation-name: ds-fade-in; }
+    [data-transition='fade'].ds-leaving { animation-name: ds-fade-in; }
+    [data-transition='scale'].ds-entering { animation-name: ds-scale-in; }
+    [data-transition='scale'].ds-leaving { animation-name: ds-scale-in; }
+    [data-transition='drawer'].ds-entering { animation-name: ds-drawer-in; }
+    [data-transition='drawer'].ds-leaving { animation-name: ds-drawer-in; }
+}
+
+.ds-chevron {
+    display: inline-block;
+    transition: transform var(--ds-duration-base) var(--ds-ease-out);
+}
+
+[aria-expanded='true'] .ds-chevron { transform: rotate(180deg); }
+
+/* Stamp: one-shot "graded" feedback, e.g. an N4 seal or 覚えた on a card. */
+@media (prefers-reduced-motion: no-preference) {
+    .ds-stamp-in { animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) both; }
+}
+
+/* 4. Loading skeleton ------------------------------------------------------------
+   Put aria-busy="true" on the region being loaded; NihongoMotion.skeleton(count)
+   returns ready-made card placeholders with a screen-reader label. */
+.ds-skeleton {
+    position: relative;
+    display: block;
+    overflow: hidden; /* clips the shimmer only; skeletons hold no content */
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-paper-grid);
+}
+
+.ds-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--ds-shimmer), transparent);
+    transform: translateX(-100%);
+}
+
+.ds-skeleton-line { block-size: 1em; inline-size: var(--ds-skeleton-width, 100%); }
+.ds-skeleton-title { block-size: 1.5em; inline-size: var(--ds-skeleton-width, 60%); }
+.ds-skeleton-card > .ds-skeleton-line:last-child { --ds-skeleton-width: 70%; }
+.ds-skeleton-block { min-block-size: 6rem; }
+.ds-skeleton-avatar { inline-size: var(--ds-touch); aspect-ratio: 1; border-radius: var(--ds-radius-round); }
+
+.ds-skeleton-card {
+    display: grid;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-5);
+    border: var(--ds-border-soft);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+}
+
+.ds-visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ds-skeleton::after { animation: ds-shimmer 1.4s var(--ds-ease-in-out) infinite; }
+}
+
+/* Keyframes. Every one animates transform and/or opacity only. */
+@keyframes ds-reveal-up {
+    from { opacity: 0; transform: translateY(var(--ds-reveal-distance)); }
+}
+
+@keyframes ds-drop-in {
+    from { opacity: 0; transform: translateY(calc(-1 * var(--ds-reveal-distance))); }
+}
+
+@keyframes ds-fade-in {
+    from { opacity: 0; }
+}
+
+@keyframes ds-scale-in {
+    from { opacity: 0; transform: scale(0.96); }
+}
+
+@keyframes ds-drawer-in {
+    from { opacity: 0.4; transform: translateX(-100%); }
+}
+
+@keyframes ds-stamp {
+    from { opacity: 0; transform: scale(1.4) rotate(var(--ds-stamp-angle, 10deg)); }
+    to { opacity: 1; transform: scale(1) rotate(var(--ds-stamp-angle, 10deg)); }
+}
+
+/* Highlighter stroke drawn left to right (pair with transform-origin: left). */
+@keyframes ds-marker-in {
+    from { transform: scaleX(0); }
+}
+
+@keyframes ds-shimmer {
+    to { transform: translateX(100%); }
+}

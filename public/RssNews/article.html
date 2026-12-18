@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <title>Bài đọc · Nihongo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="news.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <div class="reading-page reading-reader" data-reading-view="article">
+                    <a class="reading-button" id="reading-back" href="news.html">
+                        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Về danh sách bài
+                    </a>
+                    <p class="reading-status" id="reading-article-status" role="status">Đang tải bài đọc…</p>
+                    <article class="reading-article" id="reading-article" hidden>
+                        <header class="reading-article-header">
+                            <div class="reading-meta" id="reading-article-meta"></div>
+                            <h1 id="reading-article-title" lang="ja"></h1>
+                            <div class="reading-actions">
+                                <a class="reading-button reading-button-primary" id="reading-origin" target="_blank" rel="noopener noreferrer" hidden>
+                                    Mở báo gốc <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                                </a>
+                                <a class="reading-button" id="reading-mirror" target="_blank" rel="noopener noreferrer" hidden>Mở NHK Easier</a>
+                                <button class="reading-button" type="button" id="reading-furigana" aria-pressed="true" hidden>Furigana</button>
+                            </div>
+                        </header>
+                        <div id="reading-cover"></div>
+                        <div class="reading-audio" id="reading-audio" hidden>
+                            <h2>Bản nghe</h2>
+                            <audio id="reading-audio-player" controls preload="metadata" aria-label="Bản nghe của bài báo"></audio>
+                        </div>
+                        <p class="reading-body-kind" id="reading-body-kind"></p>
+                        <p class="reading-tools-hint">Bôi đen một từ hoặc câu để tra cứu, dịch hoặc sao chép.</p>
+                        <div class="reading-body" id="reading-body" lang="ja"></div>
+                        <section class="reading-tools" id="reading-tools" aria-label="Công cụ cho đoạn đã chọn" hidden>
+                            <div class="reading-tools-actions">
+                                <button class="reading-tools-button" type="button" data-tools="lookup"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tra cứu</button>
+                                <button class="reading-tools-button" type="button" data-tools="translate"><i class="fa-solid fa-language" aria-hidden="true"></i> Dịch</button>
+                                <button class="reading-tools-button" type="button" data-tools="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i> Sao chép</button>
+                                <button class="reading-tools-button reading-tools-close" type="button" data-tools="close" aria-label="Đóng công cụ"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="reading-tools-result" data-tools="result" aria-live="polite" hidden></div>
+                        </section>
+                        <footer id="reading-attribution" class="reading-attribution" hidden>
+                            <p>Nihongo trình bày lại nội dung từ <a id="reading-attribution-source" rel="noopener noreferrer" target="_blank"></a><span id="reading-license-note" hidden> theo <a id="reading-license" rel="noopener noreferrer" target="_blank"></a>; Nihongo đã chỉnh lại định dạng để hiển thị</span>.</p>
+                        </footer>
+                    </article>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="/api/assets/purify.js"></script>
+    <script src="../Global/global-utils.js"></script>
+    <script src="../Global/motion.js"></script>
+    <script src="news.js"></script>
+    <script src="reading-selection.js"></script>
+</body>
+</html>

@@ -1,6 +1,8 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
+// override: terminals (e.g. VS Code python.terminal.useEnvFile) can hold stale copies of .env values.
+require('dotenv').config({ override: true });
 
 // Khởi tạo app
 const app = express();
@@ -9,6 +11,15 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '4.5mb' }));
 app.use(express.urlencoded({ limit: '4.5mb', extended: true }));
+
+app.use('/uploads/avatars', (req, res, next) => {
+    if (!/^\/user_\d+_\d+\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(req.path)) return res.sendStatus(404);
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox"
+    });
+    next();
+});
 
 // Phục vụ trực tiếp giao diện từ thư mục public
 app.use(express.static('public'));
@@ -20,6 +31,17 @@ app.get('/api/config', (req, res) => {
     res.json({
         googleClientId: process.env.GOOGLE_CLIENT_ID
     });
+});
+
+app.get('/api/assets/purify.js', (req, res) => {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.sendFile(require.resolve('dompurify/dist/purify.min.js'));
+});
+
+// three.js for the page turn on review.html (one ES module file; the package's export map hides the build folder)
+app.get('/api/assets/three.module.js', (req, res) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'public, max-age=604800' });
+    res.type('text/javascript').sendFile(path.join(__dirname, 'node_modules/three/build/three.module.min.js'));
 });
 
 // Kết nối các Routes
@@ -46,12 +68,15 @@ app.use('/api/folders', folderRoutes);
 app.use('/api/minigames', minigameRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/rss-news', rssRoutes);
+app.use('/api/jlpt-exams', require('./routes/jlptPublicRoutes'));
+app.use('/api/tts', require('./routes/ttsRoutes'));
 
 // Khởi động Server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`🚀 Server đang chạy tại: http://localhost:${PORT}`);
     console.log(`👉 Mở giao diện Web tại: http://localhost:${PORT}`);
+    if (require.main === module && !process.env.VERCEL) require('./controllers/rssController').startScheduling();
 });
 
 module.exports = app;

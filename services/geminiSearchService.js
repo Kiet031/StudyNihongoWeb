@@ -13,6 +13,7 @@ const JAPANESE_MEANING_SYSTEM_PROMPT = [
     "Không dùng nghĩa tiếng Anh, meaning_en hoặc bản dịch tiếng Anh làm trung gian. Với từ kana, trợ từ, cụm cố định hoặc mẫu ngữ pháp, giải thích nghĩa của toàn bộ mục từ theo cách dùng tiếng Nhật, không cộng nghĩa từng Kanji.",
     "Chỉ trả các nghĩa tiếng Việt thông dụng và tự nhiên, xếp nghĩa phổ biến trước. Không bịa nghĩa hiếm hoặc suy ra nghĩa chỉ từ mặt chữ Kanji.",
     "Giữ nguyên cách viết của mục từ. Không tự thêm Kanji cho từ viết bằng kana.",
+    "Nếu mục từ là tên riêng (tên người, nhân vật, tác phẩm, tổ chức, địa danh), meaning chỉ ghi tên gọi tiếng Việt thông dụng hoặc phiên âm của tên đó; không mô tả, không kể nội dung, tác giả, lịch sử hay tiểu sử. Cách đọc reading quyết định đó là tên riêng hay từ thường.",
     `partOfSpeech phải là mảng tên loại từ tiếng Việt đầy đủ như Danh từ, Động từ, Ngoại động từ, Nội động từ, Tính từ đuôi I, Tính từ đuôi Na, Trạng từ hoặc Trợ từ; không dùng mã n, v, adj-i, adj-na. Nếu không chắc, dùng \"${UNKNOWN_PART_OF_SPEECH}\".`,
     `jlptLevel chỉ được là N5, N4, N3, N2 hoặc N1 khi có căn cứ đáng tin cậy cho chính mục từ; nếu không chắc, dùng \"${UNKNOWN_JLPT_LEVEL}\".`,
     "Mỗi phần tử meanings là một nghĩa khác nhau. Các cách diễn đạt tiếng Việt cùng nghĩa đặt chung trong mảng meaning; các nghĩa khác nhau phải tách thành nhóm riêng và giữ đúng thứ tự.",

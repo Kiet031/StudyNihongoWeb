@@ -1,7 +1,7 @@
 // Opt-in live HTTP + local MySQL smoke. Creates and removes only disposable users.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
+const { createSession } = require('../services/authSessions');
 require('dotenv').config({ quiet: true });
 const db = require('../config/db');
 
@@ -31,7 +31,8 @@ async function main() {
         await db.query('INSERT INTO folder_sets (folder_id, set_id) VALUES (?, ?)', [folder.insertId, set.insertId]);
         await db.query('INSERT INTO user_progress (user_id, card_id) VALUES (?, ?)', [a.id, card.insertId]);
         await db.query('INSERT INTO match_scores (user_id, set_id, score, time_seconds) VALUES (?, ?, ?, ?)', [a.id, set.insertId, 5, 20]);
-        const token = (user) => jwt.sign({ id: user.id, username: user.username }, process.env.TOKEN_SECRET, { expiresIn: '5m' });
+        const tokens = new Map(await Promise.all(users.map(async (user) => [user.id, (await createSession(db, user.id)).accessToken])));
+        const token = (user) => tokens.get(user.id);
         async function request(path, user, body) {
             const response = await fetch(new URL(path, base), {
                 method: body === undefined ? 'GET' : 'POST',

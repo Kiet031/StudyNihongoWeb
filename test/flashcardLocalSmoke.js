@@ -2,7 +2,7 @@
 // Creates only uniquely named disposable users, then removes them in finally.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const jwt = require('jsonwebtoken');
+const { createSession } = require('../services/authSessions');
 require('dotenv').config({ quiet: true });
 
 const db = require('../config/db');
@@ -22,7 +22,8 @@ async function main() {
             const [result] = await db.query('INSERT INTO users (username, role) VALUES (?, ?)', [username, 'user']);
             users.push({ id: result.insertId, username });
         }
-        const token = (user) => jwt.sign({ id: user.id, username: user.username }, process.env.TOKEN_SECRET, { expiresIn: '5m' });
+        const tokens = new Map(await Promise.all(users.map(async (user) => [user.id, (await createSession(db, user.id)).accessToken])));
+        const token = (user) => tokens.get(user.id);
         async function request(user, method, path, body, expectedStatus = 200) {
             const response = await fetch(`http://localhost:3000/api/flashcards${path}`, {
                 method,

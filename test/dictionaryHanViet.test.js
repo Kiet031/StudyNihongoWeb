@@ -30,10 +30,10 @@ const completeWord = {
     synonyms: '[]', antonyms: '[]'
 };
 
-async function search(question, dependencies) {
+async function search(question, dependencies, { user, status = 200 } = {}) {
     const response = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; } };
-    await searchWordWithDependencies({ query: { q: question }, headers: {} }, response, dependencies);
-    assert.equal(response.statusCode, 200);
+    await searchWordWithDependencies({ query: { q: question }, headers: {}, user, get: () => undefined, socket: {} }, response, dependencies);
+    assert.equal(response.statusCode, status);
     return response.body;
 }
 
@@ -84,11 +84,57 @@ test('translation fallback labels Japanese text from the written characters and 
         database: { query: async () => [[]] },
         translate: async () => ({ text: 'bản dịch thử', index: 1 })
     };
-    const kana = await search('コーヒー', dependencies);
+    const signedIn = { user: { id: 7 } };
+    const kana = await search('コーヒー', dependencies, signedIn);
     assert.equal(kana.isTranslation, true);
     assert.equal(kana.han_tu, 'Không có');
-    assert.equal((await search('素晴らしい', dependencies)).han_tu, 'TỐ TÌNH');
-    assert.equal((await search('Hôm nay trời đẹp.', dependencies)).han_tu, undefined);
+    assert.equal((await search('素晴らしい', dependencies, signedIn)).han_tu, 'TỐ TÌNH');
+    assert.equal((await search('Hôm nay trời đẹp.', dependencies, signedIn)).han_tu, undefined);
+});
+
+test('guests get ten AI translations a day, then must sign in; long keywords never reach the AI', async () => {
+    let translated = 0;
+    const buckets = new Map();
+    const dependencies = {
+        database: { query: async (sql, args) => {
+            if (sql.startsWith('INSERT INTO rate_limits')) {
+                const [bucket, now, expired] = args;
+                const row = buckets.get(bucket);
+                if (!row || row.window_start_ms <= expired) buckets.set(bucket, { hits: 1, window_start_ms: now });
+                else row.hits += 1;
+                return [{}];
+            }
+            if (sql.startsWith('SELECT hits')) return [[buckets.get(args[0])]];
+            return [[]];
+        } },
+        translate: async () => { translated += 1; return { text: 'bản dịch thử', index: 1 }; }
+    };
+    for (let use = 1; use <= 10; use += 1) {
+        const body = await search('コーヒー', dependencies);
+        assert.equal(body.isTranslation, true);
+        assert.equal(body.guestAiRemaining, 10 - use);
+    }
+    const blocked = await search('コーヒー', dependencies, { status: 403 });
+    assert.match(blocked.message, /Đăng nhập/u);
+    assert.equal(translated, 10);
+
+    const member = await search('コーヒー', dependencies, { user: { id: 7 } });
+    assert.equal(member.guestAiRemaining, undefined);
+    await search('あ'.repeat(256), dependencies, { user: { id: 7 }, status: 400 });
+    assert.equal(translated, 11);
+});
+
+test('without the rate_limits table guests are asked to sign in instead of reaching the AI', async () => {
+    let translated = 0;
+    const body = await search('コーヒー', {
+        database: { query: async (sql) => {
+            if (sql.includes('rate_limits')) throw Object.assign(new Error('no table'), { code: 'ER_NO_SUCH_TABLE' });
+            return [[]];
+        } },
+        translate: async () => { translated += 1; return { text: 'x', index: 1 }; }
+    }, { status: 403 });
+    assert.match(body.message, /Đăng nhập/u);
+    assert.equal(translated, 0);
 });
 
 test('missing meanings still use AI and persist only the locally checked Han-Viet reading', async () => {

@@ -1,4 +1,5 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+    await window.authSession.ready;
 
     // --- BIẾN TOÀN CỤC ---
     // Biến Container chính để đổ lịch sử vào
@@ -14,15 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1. HÀM TẢI DỮ LIỆU TỪ SERVER HOẶC LOCALSTORAGE
     async function loadHistory() {
-        const token = localStorage.getItem('token');
+        const signedIn = window.authSession.isSignedIn();
         let historyData = [];
 
-        if (token) {
+        if (signedIn) {
             // Đã đăng nhập -> Kéo lịch sử từ API Server
             try {
-                const response = await fetchWithAuth('/api/history/all', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                const response = await fetchWithAuth('/api/history/all');
                 if (response.ok) {
                     historyData = await response.json();
                 }
@@ -40,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Nếu không có dữ liệu
         if (!data || data.length === 0) {
             historyContainer.innerHTML = `
-                <div style="text-align: center; margin-top: 50px; color: #a4b0be;">
+                <div style="text-align: center; margin-top: 50px; color: var(--ds-ink-soft);">
                     <p style="font-size: 45px; margin-bottom: 10px;">📭</p>
                     <p>Chưa có lịch sử tra cứu nào</p>
                 </div>`;
@@ -103,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="history-list-item" data-word="${word}">
                         <button type="button" class="history-item-left">
                             <span class="icon-clock" aria-hidden="true">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#747d8c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             </span>
                             <span class="history-word-text">${word}</span>
                         </button>
@@ -120,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. GẮN SỰ KIỆN CLICK (TRA TỪ VÀ XOÁ)
     function attachEvents() {
-        const token = localStorage.getItem('token');
+        const signedIn = window.authSession.isSignedIn();
 
         // Sự kiện 1: Bấm vào từ vựng -> Trở về trang chủ và tra luôn từ đó
         document.querySelectorAll('.history-item-left').forEach(item => {
@@ -138,12 +137,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.stopPropagation(); // Chặn việc click nhầm vào sự kiện 1
                 const word = btn.getAttribute('data-word');
 
-                if (token) {
+                if (signedIn) {
                     // Xóa trên MySQL (Gọi API bạn đã viết sẵn ở bài trước)
                     await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
                         method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
+                        });
                 } else {
                     // Xóa dưới LocalStorage
                     let history = JSON.parse(localStorage.getItem(LOCAL_HISTORY_KEY)) || [];
@@ -177,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         closeModal();
         if (historyMainContent) {
             historyMainContent.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #a4b0be; padding-top: 50px;">
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--ds-ink-faint); padding-top: 50px;">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 10px;"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <p style="font-size: 16px; margin: 0;">Không có lịch sử tìm kiếm</p>
                 </div>
@@ -194,18 +192,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 btnConfirm.disabled = true;
 
                 // Kiểm tra xem người dùng đã đăng nhập chưa (Kiểm tra token)
-                const userToken = localStorage.getItem('token');
+                const signedIn = window.authSession.isSignedIn();
 
-                if (userToken) {
+                if (signedIn) {
                     // ==========================================
                     // TRƯỜNG HỢP 1: USER ĐÃ ĐĂNG NHẬP (Gọi API)
                     // ==========================================
                     const response = await fetchWithAuth('/api/history/all', {
                         method: 'DELETE',
-                        headers: {
-                            'Authorization': `Bearer ${userToken}`
-                        }
-                    });
+                        });
 
                     if (response.ok) {
                         clearHistoryUI(); // Xóa UI
