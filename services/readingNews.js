@@ -86,7 +86,7 @@ function createReadingNews(store, { apiKey, clock = Date.now, fetcher = fetch, r
             if (!await store.claimReader(article.id, article.readerCheckedAt, now)) return cached;
             try {
                 const { text } = await download(article.url, { fetcher, maxBytes: 1400000, ...(easy && { timeout: 4000 }) });
-                const html = easy ? easyBody(text, 'main article') : licensed.body(text, article.url);
+                const html = easy ? easyBody(text, 'main article') : await licensed.body(text, article.url);
                 await store.saveReader(article.id, now, readerPrefix + html, readerCover(html));
                 return html;
             } catch {

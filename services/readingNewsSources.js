@@ -1,7 +1,6 @@
 const { createHash } = require('node:crypto');
 const cheerio = require('cheerio');
 const { Readability } = require('@mozilla/readability');
-const { parseHTML } = require('linkedom');
 
 const DAY = 86400000;
 const MINUTE = 60000;
@@ -147,8 +146,10 @@ function mextImage(value, base) {
 }
 
 // Readability finds the article; sanitizedFragment keeps only reader tags and MEXT content images.
-function mextBody(html, url) {
+// linkedom is loaded with import(): its CommonJS build requires the ES-only css-select, which crashes the Vercel function at startup.
+async function mextBody(html, url) {
     if (!isMextArticle(url)) return '';
+    const { parseHTML } = await import('linkedom');
     const { document } = parseHTML(html);
     const article = new Readability(document).parse();
     // Minister press-conference pages go up before their transcript, whose turns start with "大臣）": a stub is not ready.

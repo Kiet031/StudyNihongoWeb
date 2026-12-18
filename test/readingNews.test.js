@@ -115,20 +115,20 @@ test('reads MEXT RDF items, keeps press releases and minister conferences only',
     assert.equal(articles[0].publishedAt, '2026-11-24T00:00:00.000Z');
 });
 
-test('MEXT reader extracts the article with Readability, keeps MEXT content images and strips the rest', () => {
-    const body = mextBody(mextPage('<p onclick="evil()">' + longText + '<a href="javascript:alert(1)">リンク</a><a href="/b_menu/a.htm">資料</a></p>' +
+test('MEXT reader extracts the article with Readability, keeps MEXT content images and strips the rest', async () => {
+    const body = await mextBody(mextPage('<p onclick="evil()">' + longText + '<a href="javascript:alert(1)">リンク</a><a href="/b_menu/a.htm">資料</a></p>' +
         '<p><img src="/content/photo.jpg" alt="会見" onerror="evil()"><img src="/common/img/icon.gif" alt="PDF">' +
         '<img src="https://example.jp/track.png"></p><script>evil()</script><iframe src="https://example.jp"></iframe>'), mextUrl);
     assert.match(body, /宇宙飛行士の募集/);
     assert.match(body, /<img src="https:\/\/www\.mext\.go\.jp\/content\/photo\.jpg" alt="会見"/);
     assert.match(body, /href="https:\/\/www\.mext\.go\.jp\/b_menu\/a\.htm"/);
     assert.doesNotMatch(body, /onclick|onerror|javascript|evil\(|iframe|icon\.gif|track\.png|トップ|ページの先頭/);
-    assert.equal(mextBody(mextPage('<p>' + longText + '</p>'), 'https://example.jp/b_menu/houdou/mext_01707.html'), '');
-    assert.equal(mextBody(mextPage('<p>' + longText + '無断転載を禁じます</p>'), mextUrl), '');
-    assert.equal(mextBody(mextPage('<p>短い</p>'), mextUrl), '');
+    assert.equal(await mextBody(mextPage('<p>' + longText + '</p>'), 'https://example.jp/b_menu/houdou/mext_01707.html'), '');
+    assert.equal(await mextBody(mextPage('<p>' + longText + '無断転載を禁じます</p>'), mextUrl), '');
+    assert.equal(await mextBody(mextPage('<p>短い</p>'), mextUrl), '');
     const conference = 'https://www.mext.go.jp/b_menu/daijin/detail/mext_00755.html';
-    assert.equal(mextBody(mextPage('<h2>キーワード</h2><p>' + longText + '</p>'), conference), '');
-    assert.match(mextBody(mextPage('<p>大臣）' + longText + '</p><p>記者）質問です。</p>'), conference), /大臣）/);
+    assert.equal(await mextBody(mextPage('<h2>キーワード</h2><p>' + longText + '</p>'), conference), '');
+    assert.match(await mextBody(mextPage('<p>大臣）' + longText + '</p><p>記者）質問です。</p>'), conference), /大臣）/);
 });
 
 test('MEXT articles open with the full text, cover and license, cached for later visits', async () => {
