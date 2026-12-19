@@ -12,7 +12,12 @@
         if (choice === 'light' || choice === 'dark') root.setAttribute('data-theme', choice);
         else root.removeAttribute('data-theme');
     }
-    function announce() { window.dispatchEvent(new CustomEvent('nihongo-theme', { detail: { choice: saved(), dark: isDark() } })); }
+    // Thanh trạng thái của điện thoại (và của app đã cài) cùng màu với header: --ds-surface sáng và tối.
+    var bar = document.createElement('meta');
+    bar.name = 'theme-color';
+    document.head.appendChild(bar);
+    function paintBar() { bar.content = isDark() ? '#222530' : '#ffffff'; }
+    function announce() { paintBar(); window.dispatchEvent(new CustomEvent('nihongo-theme', { detail: { choice: saved(), dark: isDark() } })); }
     function isDark() {
         var forced = root.getAttribute('data-theme');
         return forced ? forced === 'dark' : Boolean(systemDark && systemDark.matches);
@@ -34,6 +39,7 @@
     }
 
     paint(saved());
+    paintBar();
 
     // Kiểu chữ kanji (Cài đặt): 'mincho' | 'gothic' on <html data-kanji-font>; nothing for the default mix (nihongo.css).
     var FONT_KEY = 'nihongo.kanjiFont';

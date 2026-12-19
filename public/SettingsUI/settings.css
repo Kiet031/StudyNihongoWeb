@@ -250,6 +250,7 @@ input[type="range"] { inline-size: min(100%, 14rem); min-block-size: var(--ds-to
     cursor: var(--ds-cursor-pointer, pointer);
 }
 
+.settings-button[hidden] { display: none; }
 .settings-button.is-danger { border-color: var(--ds-shu-deep); color: var(--ds-shu-deep); }
 
 /* Phím tắt: tra cứu nhanh, không phải điều khiển. */

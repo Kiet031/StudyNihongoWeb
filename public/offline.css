@@ -1,0 +1,72 @@
+/* Trang báo mất mạng: đứng riêng, không có header, chỉ dùng token Genkō. */
+.offline-page {
+    display: grid;
+    min-block-size: 100vh;
+    min-block-size: 100dvh;
+    block-size: auto;
+    margin: 0;
+    overflow: auto;
+    place-items: center;
+    background: var(--ds-paper);
+}
+
+.offline {
+    box-sizing: border-box;
+    inline-size: min(100%, 34rem);
+    padding: var(--ds-space-6) var(--ds-gutter);
+}
+
+.offline img { border-radius: var(--ds-radius-md); }
+
+.offline h1 {
+    margin: var(--ds-space-4) 0 0;
+    font-size: var(--ds-text-display);
+    line-height: var(--ds-leading-tight);
+    letter-spacing: var(--ds-tracking-display);
+}
+
+.offline p {
+    margin: var(--ds-space-3) 0 0;
+    color: var(--ds-ink-soft);
+    font-size: var(--ds-text-base);
+    line-height: var(--ds-leading-body);
+}
+
+.offline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ds-space-3);
+    margin-block-start: var(--ds-space-5);
+}
+
+.offline-button {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 1 1 12rem;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--ds-touch);
+    padding-inline: var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-weight: var(--ds-weight-semibold);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.offline-button.is-main { background: var(--ds-ink); color: var(--ds-surface); }
+
+.offline-button:focus-visible {
+    outline: 2px solid var(--ds-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--ds-focus-halo);
+}
+
+.offline-button:active { transform: scale(var(--ds-press-scale)); }
+
+@media (hover: hover) {
+    .offline-button:hover { transform: translateY(-0.125rem); box-shadow: var(--ds-shadow-stack-sm); }
+}

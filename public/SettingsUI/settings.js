@@ -105,6 +105,23 @@
         ok ? report(event.currentTarget, 'Đã đặt lại') : report(event.currentTarget, blocked, false);
     });
 
+    // Cài ứng dụng: nút chỉ hiện khi trình duyệt cho cài ngay, còn lại là lời chỉ dẫn.
+    const installButton = document.getElementById('install-app');
+    const installText = {
+        installed: 'Hanano đã được cài. Mở từ màn hình chính của máy.',
+        ready: 'Mở từ màn hình chính như một ứng dụng, không có thanh địa chỉ.',
+        'manual-apple': 'Mở trang này bằng Safari, bấm nút Chia sẻ rồi chọn "Thêm vào Màn hình chính" (trên Mac là "Thêm vào Dock").',
+        manual: 'Mở menu của trình duyệt rồi chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính". Không thấy mục này thì hãy dùng Chrome hoặc Edge.'
+    };
+    function showInstall() {
+        const state = window.hananoInstall?.state() ?? 'manual';
+        installButton.hidden = state !== 'ready';
+        document.getElementById('install-desc').textContent = installText[state];
+    }
+    installButton.addEventListener('click', () => window.hananoInstall.install());
+    window.addEventListener('hanano-install', showInstall);
+    showInstall();
+
     // Mục lục: đánh dấu danh mục đang đọc; trên điện thoại kéo tab đó vào tầm nhìn của hàng cuộn ngang.
     const links = [...document.querySelectorAll('.settings-index a')];
     const groups = links.map(link => document.querySelector(link.hash));

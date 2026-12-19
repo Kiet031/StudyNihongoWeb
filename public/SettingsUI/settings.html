@@ -4,6 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <script src="../Global/theme.js"></script>
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/logo.svg" type="image/svg+xml">
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Hanano">
+    <script src="../Global/pwa.js" defer></script>
     <title>Cài đặt · Nihongo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +38,7 @@
                             <li><a href="#reading"><i class="fa-regular fa-newspaper" aria-hidden="true"></i> Đọc báo</a></li>
                             <li><a href="#sensei"><i class="fa-solid fa-robot" aria-hidden="true"></i> AI Sensei</a></li>
                             <li><a href="#notify"><i class="fa-regular fa-bell" aria-hidden="true"></i> Thông báo</a></li>
+                            <li><a href="#app"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Ứng dụng</a></li>
                             <li><a href="#data"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Dữ liệu &amp; quyền riêng tư</a></li>
                             <li><a href="#account"><i class="fa-regular fa-user" aria-hidden="true"></i> Tài khoản</a></li>
                         </ul>
@@ -251,6 +258,17 @@
                                     <p class="setting-desc" id="time-desc">Chọn giờ nhận lời nhắc.</p>
                                 </div>
                                 <div class="setting-control"><input type="time" id="reminder-time" disabled aria-disabled="true" aria-describedby="time-dev time-desc"></div>
+                            </div>
+                        </section>
+
+                        <section class="settings-group" id="app" aria-labelledby="app-title">
+                            <h2 id="app-title">Ứng dụng</h2>
+                            <div class="setting">
+                                <div class="setting-text">
+                                    <h3 class="setting-name">Cài Hanano lên máy</h3>
+                                    <p class="setting-desc" id="install-desc" aria-live="polite">Mở từ màn hình chính như một ứng dụng, không có thanh địa chỉ.</p>
+                                </div>
+                                <div class="setting-control"><button type="button" class="settings-button" id="install-app" aria-describedby="install-desc" hidden><i class="fa-solid fa-download" aria-hidden="true"></i> Cài ứng dụng</button></div>
                             </div>
                         </section>
 

@@ -374,6 +374,8 @@ select {
     transition: color var(--nav-duration) var(--ds-ease-out);
 }
 
+.sidebar-nav .nav-item[hidden] { display: none; }
+
 /* Nền bo góc của hover / active / focus. */
 .sidebar-nav .nav-item::after {
     content: '';

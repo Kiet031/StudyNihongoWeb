@@ -295,6 +295,10 @@ function renderLayout() {
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-gear"></i></span>
                         <span class="nav-label">Cài đặt</span>
                     </a>
+                    <button type="button" class="nav-item" id="nav-install-app" data-help="${basePath}SettingsUI/settings.html#app"${window.hananoInstall?.offered() ? '' : ' hidden'}>
+                        <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-download"></i></span>
+                        <span class="nav-label">Cài ứng dụng</span>
+                    </button>
                     <a href="${basePath}ReportUI/report.html" class="nav-item" data-path="report.html">
                         <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-comment-dots"></i></span>
                         <span class="nav-label">Báo cáo</span>

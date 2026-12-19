@@ -1,0 +1,23 @@
+{
+    "id": "/",
+    "name": "Hanano – Học tiếng Nhật",
+    "short_name": "Hanano",
+    "description": "Từ điển, thẻ ghi nhớ, luyện đọc và đề JLPT cho người Việt học tiếng Nhật.",
+    "lang": "vi",
+    "start_url": "/index.html",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#fbfcfd",
+    "theme_color": "#ffffff",
+    "categories": ["education"],
+    "icons": [
+        { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Ôn tập hôm nay", "url": "/FlashCard/review.html", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+        { "name": "Thẻ ghi nhớ", "url": "/FlashCard/flashcard.html", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+        { "name": "Ôn/thi JLPT", "url": "/JLPTUI/jlpt.html", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    ]
+}
