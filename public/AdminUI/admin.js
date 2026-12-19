@@ -32,14 +32,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const description = document.getElementById('admin-description');
     const railToggle = document.querySelector('.admin-rail-toggle');
     const descriptions = {
-        'tab-overview': 'Theo dõi hoạt động học tập và tra cứu trên Nihongo.',
+        'tab-overview': 'Theo dõi hoạt động học tập và tra cứu trên Hanano.',
         'tab-users': 'Xem tài khoản và quản lý quyền truy cập.',
         'tab-sets': 'Xem các bộ thẻ và tài khoản sở hữu.',
         'tab-public-sets': 'Xử lý báo cáo và gỡ bộ thẻ khỏi trang Khám phá.',
         'tab-suggestions': 'Duyệt đóng góp từ học viên và bản dịch từ AI.',
         'tab-vocabularies': 'Tìm kiếm và chỉnh sửa mục từ trong từ điển.',
         'tab-jlpt': 'Nhập, duyệt và công khai bộ đề cho học viên.',
-        'tab-settings': 'Quản lý các liên kết hiển thị trên Nihongo.'
+        'tab-settings': 'Quản lý các liên kết hiển thị trên Hanano.'
     };
 
     function selectTab(id, focus = false) {

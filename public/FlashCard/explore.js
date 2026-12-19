@@ -117,7 +117,7 @@
             return;
         }
         say(status, '');
-        document.title = `${set.title} · Khám phá bộ thẻ · Nihongo`;
+        document.title = `${set.title} · Khám phá bộ thẻ · Hanano`;
         byId('set-title').textContent = set.title;
         const showMeta = () => {
             byId('set-meta').textContent = [`${set.cards.length} thẻ`, `Đăng bởi ${set.author}`, `${set.copies} lượt lưu`,

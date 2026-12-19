@@ -236,12 +236,12 @@ exports.reportBug = async (req, res) => {
 
         // Thiết lập các thông số gửi Email
         const mailOptions = {
-            from: `"Nihongo Web Bug Report" <${process.env.MY_EMAIL}>`,
+            from: `"Hanano Bug Report" <${process.env.MY_EMAIL}>`,
             to: process.env.MY_EMAIL,
             subject: `[Bug Report] Báo cáo lỗi từ học viên: ${username}`.replace(/[\r\n]+/g, ' '),
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; border: 1px solid #edf2f7; border-radius: 12px; padding: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
-                    <h2 style="color: #ff4757; border-bottom: 2px solid #ff4757; padding-bottom: 10px; margin-top: 0;">Báo Cáo Lỗi Từ Nihongo Web</h2>
+                    <h2 style="color: #ff4757; border-bottom: 2px solid #ff4757; padding-bottom: 10px; margin-top: 0;">Báo Cáo Lỗi Từ Hanano</h2>
                     <p><strong>Người báo cáo:</strong> <span style="color: #6c5ce7; font-weight: bold;">${escapeHtml(username)}</span></p>
                     <p><strong>Mô tả chi tiết:</strong></p>
                     <div style="background-color: #f1f2f6; border-left: 4px solid #ff4757; padding: 15px; border-radius: 4px; font-style: italic; white-space: pre-wrap; line-height: 1.5;">${escapeHtml(description)}</div>

@@ -32,21 +32,11 @@
     padding: 10px 0;
 }
 
-/* The brand seal, larger: 日 in a square vermilion hanko. */
+/* The Hanano mark, larger. */
 .about-logo {
-    display: grid;
-    place-items: center;
-    inline-size: 5rem;
-    aspect-ratio: 1;
+    inline-size: 6rem;
     margin: 0 auto var(--ds-space-4);
-    border: 0.1875rem solid var(--ds-shu);
-    border-radius: var(--ds-radius-sm);
-    color: var(--ds-shu);
-    font-family: var(--ds-font-kanji);
-    font-size: 2.75rem;
-    font-weight: var(--ds-weight-kanji);
-    line-height: 1;
-    transform: rotate(-4deg);
+    color: var(--ds-ink);
 }
 
 .about-hero h2 {
@@ -294,8 +284,7 @@
     }
     
     .about-logo {
-        inline-size: 4rem;
-        font-size: 2.25rem;
+        inline-size: 5rem;
     }
     
     .about-divider {
@@ -321,5 +310,5 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .about-hero .about-logo { animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) 120ms backwards; --ds-stamp-angle: -4deg; }
+    .about-hero .about-logo { animation: ds-stamp var(--ds-duration-slow) var(--ds-ease-stamp) 120ms backwards; --ds-stamp-angle: 0deg; }
 }

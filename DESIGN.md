@@ -1,5 +1,5 @@
 ---
-name: Nihongo
+name: Hanano
 description: Từ điển và công cụ học tiếng Nhật cho người Việt, trong thế giới "Genkō": vở ô ly và mực son sửa bài.
 colors:
   paper: "#FBFCFD"
@@ -111,13 +111,13 @@ components:
     padding: "0.375rem 0.75rem"
 ---
 
-# Design System: Nihongo
+# Design System: Hanano
 
 ## Overview
 
 **Creative North Star: "Genkō (原稿): vở ô ly và mực son sửa bài"**
 
-Nihongo trông như góc bàn học của người đang luyện tiếng Nhật: giấy kẻ ô genkō yōshi, mực chàm để viết, bút son của thầy để chữa bài, và một cây bút dạ vàng để đánh dấu chữ đã thuộc. Mọi chi tiết thị giác đều lấy từ những vật đó. Chữ có nét như trên giấy. Đường viền là nét bút. Màu đỏ son chỉ xuất hiện ở những chỗ cần chú ý hoặc khi chấm điểm.
+Hanano trông như góc bàn học của người đang luyện tiếng Nhật: giấy kẻ ô genkō yōshi, mực chàm để viết, bút son của thầy để chữa bài, và một cây bút dạ vàng để đánh dấu chữ đã thuộc. Mọi chi tiết thị giác đều lấy từ những vật đó. Chữ có nét như trên giấy. Đường viền là nét bút. Màu đỏ son chỉ xuất hiện ở những chỗ cần chú ý hoặc khi chấm điểm.
 
 Mật độ vừa phải, ưu tiên đọc và thao tác. Bề mặt phẳng, không dùng gradient hay kính mờ. Độ sâu đến từ nét viền mực và "bóng chồng giấy" lệch cứng, không dùng bóng mờ mềm. Chuyển động mô phỏng hành động viết và chấm bài (nét kanji tự viết, khoanh son, đóng dấu), luôn để trả lời thao tác của người học chứ không để trang trí.
 
@@ -246,8 +246,11 @@ Góc gần vuông như mép giấy cắt (0.25rem) cho nút, thẻ, ô nhập v�
 ### Ô chữ genkō (Signature)
 Hàng ô vuông như vở luyện chữ, cạnh 3.2rem, đường kẻ màu lưới. Ký tự gõ vào rơi vào từng ô. Ô hiện tại có viền son và con trỏ nhấp nháy. Dùng cho ô tra cứu và luyện viết.
 
+### Logo
+Hanamaru son (bông hoa thầy cô vẽ khi bài làm tốt) bao quanh chữ の màu mực. Trên header, chữ "Hana" được viết tay cùng nét bút, cùng chiều cao với の (`.hanano-wordmark`), đứng trước logo và đọc liền thành Hanano. Không thay chữ này bằng font thường. Trong web dùng `.hanano-mark` nền trong suốt, nét theo màu giao diện sáng hoặc tối. Icon có nền chỉ dùng cho app đã cài.
+
 ### Con dấu son (Signature)
-Hình tròn viền son 2px, chữ Mincho, xoay nhẹ 8–12°. Dùng cho cấp độ JLPT và phản hồi "覚えた" khi thuộc thẻ. Khi xuất hiện có hiệu ứng "đóng dấu" (thu nhỏ từ 1.4 về 1, có nảy nhẹ).
+Hình tròn viền son 2px, chữ Mincho, xoay nhẹ 8–12°. Dùng cho cấp độ JLPT và phản hồi "覚えた" khi thuộc thẻ. Dấu 完 khi ôn xong trong ngày dùng hình hoa hanamaru (`.ds-hanamaru`). Khi xuất hiện có hiệu ứng "đóng dấu" (thu nhỏ từ 1.4 về 1, có nảy nhẹ).
 
 ### Skeleton
 Khối màu lưới ô ly với vệt sáng chạy ngang (chỉ dùng transform). Hình dạng khớp với nội dung thật để tránh nhảy bố cục.

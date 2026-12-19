@@ -1,6 +1,6 @@
-# Nihongo Web — Nền tảng học tiếng Nhật cho người Việt
+# Hanano — Nền tảng học tiếng Nhật cho người Việt
 
-Nihongo Web là ứng dụng web học tiếng Nhật dành cho người học Việt Nam. Trong cùng một giao diện có từ điển Nhật–Việt, viết tay kanji, dịch thuật và trợ lý AI Sensei (Google Gemini), flashcard với lịch ôn tập SM-2, kho bộ thẻ công khai, trò chơi ghép thẻ, luyện đọc báo Nhật và kho đề JLPT để ôn và thi thử. Trang quản trị dùng để quản lý người dùng, kho từ vựng, nội dung cộng đồng và soạn đề JLPT từ bản quét PDF.
+Hanano là ứng dụng web học tiếng Nhật dành cho người học Việt Nam. Trong cùng một giao diện có từ điển Nhật–Việt, viết tay kanji, dịch thuật và trợ lý AI Sensei (Google Gemini), flashcard với lịch ôn tập SM-2, kho bộ thẻ công khai, trò chơi ghép thẻ, luyện đọc báo Nhật và kho đề JLPT để ôn và thi thử. Trang quản trị dùng để quản lý người dùng, kho từ vựng, nội dung cộng đồng và soạn đề JLPT từ bản quét PDF.
 
 Dự án là full-stack JavaScript: giao diện HTML/CSS/JavaScript thuần (không framework, không bước build), máy chủ Node.js/Express 5, cơ sở dữ liệu MySQL/TiDB, triển khai trên Vercel.
 

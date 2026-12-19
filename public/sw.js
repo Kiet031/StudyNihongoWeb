@@ -6,7 +6,7 @@ const SHELL = `hanano-shell-${VERSION}`;
 const CDN = `hanano-cdn-${VERSION}`;
 const OFFLINE_PAGE = '/offline.html';
 const PRECACHE = [
-    OFFLINE_PAGE, '/offline.css', '/offline.js', '/manifest.webmanifest', '/icons/logo.svg', '/icons/icon-192.png',
+    OFFLINE_PAGE, '/offline.css', '/offline.js', '/manifest.webmanifest', '/icons/logo.svg', '/icons/favicon.svg', '/icons/icon-192.png',
     '/Global/theme.js', '/Global/pwa.js', '/Global/gloabal.css', '/Global/nihongo.css', '/Global/motion.css'
 ];
 // Địa chỉ có số phiên bản: nội dung không đổi, dùng bản lưu luôn.

@@ -129,6 +129,7 @@
     --ds-radius-md: 0.5rem;
     --ds-radius-round: 50%;
     --ds-border-width: 2px;
+    --ds-hanamaru: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='45 45 422 422'%3E%3Cpath fill='none' stroke='%23000' stroke-width='30' stroke-linejoin='round' d='M180 124.4A80 80 0 0 1 332 124.4A80 80 0 0 1 408 256A80 80 0 0 1 332 387.6A80 80 0 0 1 180 387.6A80 80 0 0 1 104 256A80 80 0 0 1 180 124.4Z'/%3E%3C/svg%3E");
     --ds-border: var(--ds-border-width) solid var(--ds-edge);
     --ds-border-soft: 1px solid var(--ds-line-soft);
 
@@ -348,7 +349,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
 .top-header .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--ds-space-2);
+    gap: 0.15em;
     min-block-size: var(--ds-touch);
     text-decoration: none;
     white-space: nowrap;
@@ -359,21 +360,21 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     letter-spacing: var(--ds-tracking-display);
 }
 
-/* A square hanko: red-pen outline, Mincho glyph, slightly off-axis like a hand-pressed seal. */
-.brand-mark {
-    display: grid;
-    place-items: center;
-    inline-size: clamp(1.75rem, 1.5rem + 1vw, 2rem);
-    aspect-ratio: 1;
-    border: var(--ds-border-width) solid var(--ds-shu);
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-surface);
-    color: var(--ds-shu);
-    font-family: var(--ds-font-kanji);
-    font-size: 1.125rem;
-    font-weight: var(--ds-weight-kanji);
-    line-height: 1;
-    transform: rotate(-4deg);
+/* The Hanano mark: a hanamaru (the flower a teacher draws on good work) around の. Both strokes follow the theme. */
+.hanano-mark { display: block; flex: none; aspect-ratio: 1; overflow: visible; fill: none; stroke-width: 36; stroke-linecap: round; stroke-linejoin: round; }
+.hanano-flower { stroke: var(--ds-shu); }
+.hanano-no { stroke: currentColor; }
+/* Header: "Hana" hand-lettered with the pen that writes の, then the mark. */
+.hanano-wordmark { block-size: clamp(2.125rem, 1.95rem + 0.8vw, 2.5rem); aspect-ratio: 1285 / 422; }
+
+/* A seal in the same flower shape, for finished work (完). It takes the seal's own text colour. */
+.ds-hanamaru::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    -webkit-mask: var(--ds-hanamaru) center / contain no-repeat;
+    mask: var(--ds-hanamaru) center / contain no-repeat;
 }
 
 .top-navigation { display: none; }

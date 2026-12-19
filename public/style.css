@@ -485,12 +485,10 @@
     z-index: 4;
     display: grid;
     place-items: center;
-    width: 2.9rem;
+    width: 3.5rem;
     aspect-ratio: 1;
     translate: -45% -50%;
-    border: 3px solid var(--ds-shu);
-    border-radius: var(--ds-radius-round);
-    background: color-mix(in srgb, var(--hr-paper) 72%, transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--hr-paper) 72%, transparent) 74%, transparent 75%);
     color: var(--ds-shu);
     font-family: var(--ds-font-kanji);
     font-weight: var(--ds-weight-kanji);
@@ -1252,7 +1250,7 @@
     .home-review-card { grid-template-rows: minmax(0, 1fr) auto auto; padding: 0.45rem 0.3rem 0.35rem; }
     .home-review-deck { display: block; max-width: 100%; overflow: hidden; color: var(--ds-ink-soft); font-size: 0.625rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
     .home-review-card:not(:first-child) .home-review-deck { visibility: hidden; }
-    .home-review-seal { width: 3.6rem; font-size: 1.8rem; }
+    .home-review-seal { width: 4.4rem; font-size: 1.8rem; }
     .home-review-count > span:not(.ds-visually-hidden) { max-width: 15rem; font-size: var(--ds-text-base); }
 }
 @container home-main (min-width: 43rem) {

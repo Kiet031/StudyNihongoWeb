@@ -43,11 +43,11 @@ exports.sendOTP = async (req, res) => {
         }
 
         const mailOptions = {
-            from: `"Nihongo Web" <${process.env.MY_EMAIL}>`,
+            from: `"Hanano" <${process.env.MY_EMAIL}>`,
             to: email,
-            subject: 'Mã xác nhận đăng ký tài khoản Nihongo',
+            subject: 'Mã xác nhận đăng ký tài khoản Hanano',
             html: `<div style="font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-                    <h2>Chào mừng đến với Nihongo Web!</h2>
+                    <h2>Chào mừng đến với Hanano!</h2>
                     <p>Mã xác nhận của bạn là:</p>
                     <h1 style="color: #ff4757; letter-spacing: 5px;">${issued.otp}</h1>
                     <p>Mã này sẽ hết hạn sau 5 phút. Vui lòng không chia sẻ cho người khác.</p>
@@ -382,7 +382,7 @@ exports.sendReport = async (req, res) => {
     } catch { /* gửi báo cáo kể cả khi không đọc được email */ }
 
     const mailOptions = {
-        from: `"Nihongo Web Report" <${process.env.MY_EMAIL}>`,
+        from: `"Hanano Report" <${process.env.MY_EMAIL}>`,
         to: process.env.MY_EMAIL,
         subject: `[BÁO CÁO HỆ THỐNG] - [${category.slice(0, 50)}] - ${title.slice(0, 100)}`.replace(/[\r\n]+/g, ' '),
         html: `

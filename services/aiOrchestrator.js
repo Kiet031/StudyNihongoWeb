@@ -123,7 +123,7 @@ function createAiOrchestrator({
                                 ? candidate.invalidName
                                     ? 'Bạn thử nhập tên ngắn hơn và bỏ dấu < hoặc > nếu có nhé. Tên thư mục dài tối đa 100 ký tự, tên bộ thẻ tối đa 255 ký tự.'
                                     : 'Bạn cho Sensei biết tên bộ thẻ hoặc thư mục muốn sửa nhé. Bạn có thể hỏi “Đổi tên thư mục N5 thành N4” hoặc “Thêm bộ thẻ N5 vào thư mục Ôn tập”.'
-                                : 'Sensei chưa làm được việc này. Bạn có thể hỏi cách tự làm trên Nihongo, hoặc nêu rõ tên bộ thẻ hay thư mục bạn muốn thay đổi.',
+                                : 'Sensei chưa làm được việc này. Bạn có thể hỏi cách tự làm trên Hanano, hoặc nêu rõ tên bộ thẻ hay thư mục bạn muốn thay đổi.',
                     intent: 'action_request',
                     dataStatus: 'not_required',
                     sources: [],

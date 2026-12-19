@@ -379,8 +379,9 @@
 .rd-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ds-space-4); }
 .rd-book { position: relative; display: grid; place-items: center; width: 4.25rem; aspect-ratio: 3 / 4; border-radius: 0.25rem; background: var(--review-cover); box-shadow: 0.2rem 0.2rem 0 var(--review-edge), 0.25rem 0.25rem 0 var(--ds-stack-color); }
 .rd-book::before { content: ''; position: absolute; inset: 0.35rem; border: 1px solid color-mix(in srgb, var(--review-on-cover) 35%, transparent); }
-.rd-book b { display: grid; place-items: center; width: 2.6rem; aspect-ratio: 1; border: 3px solid var(--review-cover-shu); border-radius: 50%; color: var(--review-cover-shu); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.35rem; rotate: -10deg; }
-.rd-book.is-rest b { border-color: var(--review-cover-moss); color: var(--review-cover-moss); }
+.rd-book b { position: relative; display: grid; place-items: center; width: 3.3rem; aspect-ratio: 1; color: var(--review-cover-shu); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); font-size: 1.35rem; rotate: -10deg; }
+.rd-book.is-rest b { width: 2.6rem; border: 3px solid; border-radius: 50%; color: var(--review-cover-moss); }   /* a rest day: a plain ring, the flower is for work done */
+.rd-book.is-rest b::before { content: none; }
 .rd-head h2 { text-wrap: balance; overflow-wrap: anywhere; font-size: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem); letter-spacing: var(--ds-tracking-display); line-height: 1.15; }
 .rd-head h2:focus { outline: none; }
 .rd-remark { margin-block-start: 0.3rem; font-family: var(--ds-font-ui); font-weight: 700; font-size: var(--ds-text-lg); line-height: 1.4; text-wrap: balance; color: var(--ds-moss); }   /* the kanji face has no Vietnamese stacked marks (ỉ, ộ, ợ) */

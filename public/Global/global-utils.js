@@ -177,10 +177,11 @@ function renderLayout() {
         const headerHTML = `
             <header class="top-header">
                 <div class="header-left">
-                    <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="Menu Nihongo" aria-controls="app-sidebar" aria-expanded="false">
+                    <button id="sidebar-toggle" class="icon-btn" type="button" aria-label="Menu Hanano" aria-controls="app-sidebar" aria-expanded="false">
                         <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h12M4 18h16"/></svg>
                     </button>
-                    <a class="brand" href="${basePath}index.html"><span class="brand-mark ds-kanji" aria-hidden="true" lang="ja">日</span><span>Nihongo</span></a>
+                    <!-- Chữ "Hana" viết tay cùng nét bút với の trong logo, đọc liền thành Hanano -->
+                    <a class="brand" href="${basePath}index.html" aria-label="Hanano, về trang tra cứu"><svg class="hanano-mark hanano-wordmark" viewBox="-20 45 1285 422" aria-hidden="true" focusable="false"><path class="hanano-no" d="M66 104C80 78 98 90 92 124C82 190 68 262 46 338M208 80C192 152 178 226 178 290C178 332 200 346 226 324M4 264C40 216 130 190 226 202M384 194C362 170 320 168 290 198C258 232 260 316 296 334C338 352 372 280 384 194C372 262 368 338 402 338C416 338 426 332 434 322M460 198C474 172 488 178 486 204C484 250 476 296 466 338M476 282C498 214 534 170 564 180C594 192 576 262 576 300C576 334 596 344 620 324M774 194C752 170 710 168 680 198C648 232 650 316 686 334C728 352 762 280 774 194C762 262 758 338 792 338C806 338 816 332 824 322"/><g transform="translate(798 0)"><path class="hanano-flower" d="M180 124.4A80 80 0 0 1 332 124.4A80 80 0 0 1 408 256A80 80 0 0 1 332 387.6A80 80 0 0 1 180 387.6A80 80 0 0 1 104 256A80 80 0 0 1 180 124.4Z"/><path class="hanano-no" transform="translate(256 256) scale(1.12) translate(-258 -258)" d="M270 190C266 240 244 304 214 310C188 314 174 284 180 252C188 210 226 186 270 186C314 186 340 218 338 256C336 296 308 322 274 332"/></g></svg></a>
                 </div>
 
                 <nav class="top-navigation" aria-label="Lối tắt học tập">

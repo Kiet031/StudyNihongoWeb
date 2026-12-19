@@ -354,7 +354,7 @@
         if (back.size) byId('back').href = 'news.html?' + back;
         try {
             const { article } = await request('/articles/' + encodeURIComponent(params.get('id') || '-'));
-            document.title = article.title + ' · Nihongo';
+            document.title = article.title + ' · Hanano';
             byId('article-meta').innerHTML = renderMeta(article);
             byId('article-title').textContent = article.title;
 

@@ -3,7 +3,7 @@ const SOURCE_LABELS = Object.freeze({
     get_my_learning_summary: { kind: 'my_learning_summary', label: 'Bộ thẻ của bạn' },
     list_my_flashcard_sets: { kind: 'my_flashcard_sets', label: 'Bộ thẻ của bạn' },
     get_my_folder_summary: { kind: 'my_folder_summary', label: 'Thư mục của bạn' },
-    lookup_dictionary: { kind: 'dictionary', label: 'Từ điển Nihongo' }
+    lookup_dictionary: { kind: 'dictionary', label: 'Từ điển Hanano' }
 });
 
 const UNAVAILABLE_ANSWER = 'Sensei chưa xem được thông tin bạn hỏi. Bạn thử lại sau một chút nhé.';
@@ -93,7 +93,7 @@ function summarizeFolders(result) {
 function summarizeDictionary(result) {
     if (typeof result?.found !== 'boolean') return null;
     if (!result.found) {
-        return { status: 'empty', answer: `Sensei không tìm thấy “${text(result.query)}” trong từ điển Nihongo. Bạn thử kiểm tra lại cách viết nhé.` };
+        return { status: 'empty', answer: `Sensei không tìm thấy “${text(result.query)}” trong từ điển Hanano. Bạn thử kiểm tra lại cách viết nhé.` };
     }
     const entry = result.entry;
     if (!entry || typeof entry !== 'object') return null;

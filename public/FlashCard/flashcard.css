@@ -2808,12 +2808,11 @@ input:checked + .slider:before { transform: translateX(1rem); }
 .review-callout.is-clear { min-height: var(--ds-touch); padding: 0 var(--ds-space-2) 0 var(--ds-space-3); gap: var(--ds-space-2); border: 1px solid var(--ds-line-soft); background: var(--ds-surface); box-shadow: none; }
 .review-callout.is-clear .review-callout-count { display: none; }
 .review-callout.is-clear .review-callout-seal {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 1.9rem;
+    width: 2.4rem;
     aspect-ratio: 1;
-    border: 2px solid var(--ds-shu);
-    border-radius: var(--ds-radius-round);
     color: var(--ds-shu);
     font-family: var(--ds-font-kanji);
     font-size: 1rem;

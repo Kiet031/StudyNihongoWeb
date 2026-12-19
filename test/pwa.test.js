@@ -123,7 +123,8 @@ test('every page links the manifest, the icons and the install script', () => {
     assert.ok(pages.length >= 17);
     for (const page of pages) {
         const html = read(page);
-        for (const target of ['manifest.webmanifest', 'icons/apple-touch-icon-180.png', 'icons/favicon-32.png', 'Global/pwa.js']) {
+        assert.match(html, /<title>[^<]*Hanano[^<]*<\/title>/, page);
+        for (const target of ['manifest.webmanifest', 'icons/apple-touch-icon-180.png', 'icons/favicon.svg', 'icons/favicon-32.png', 'Global/pwa.js']) {
             const href = html.match(new RegExp(`(?:href|src)="((?:\\.\\./)?${target.replaceAll('.', '\\.')})"`))?.[1];
             assert.ok(href, `${page}: ${target}`);
             assert.ok(fs.existsSync(path.join(root, path.dirname(page), href)), `${page}: ${href}`);
