@@ -240,6 +240,7 @@ Repo chưa kèm schema đầy đủ để tạo database từ đầu: các bản
 7. `2026-12-02_flashcard_review.sql`, `2026-12-03_flashcard_regrade.sql`: lịch ôn SM-2 (xếp lịch cho thẻ đã học trước đó).
 8. `2026-12-04_public_flashcard_sets.sql`, `2026-12-05_flashcard_set_reports.sql`: bộ thẻ công khai và báo cáo.
 9. `2026-12-17_email_otps_rate_limits.sql`: OTP và giới hạn tần suất lưu trong database.
+10. `2026-12-19_auth_sessions_prev_refresh.sql`: giữ mã refresh trước đó để mất phản hồi khi gia hạn không làm đăng xuất; chạy trước khi triển khai code mới.
 
 Mỗi lệnh `ALTER TABLE ... ADD COLUMN` chỉ chạy một lần; hãy sao lưu database trước khi chạy migration trên production. Kết nối dùng múi giờ `+07:00`.
 

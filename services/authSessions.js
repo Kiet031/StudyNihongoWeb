@@ -56,20 +56,30 @@ async function createSession(db, userId, expectedPasswordHash) {
     });
 }
 
+// Mỗi lần gia hạn đều đổi mã refresh. Nếu trình duyệt không nhận được cookie mới (tải lại trang hay mất mạng
+// giữa chừng), mã cũ phải dùng tiếp được, nếu không người dùng bị đăng xuất. Vì vậy giữ lại mã cuối cùng mà
+// trình duyệt đã chứng minh là đang giữ (prev_refresh_hash) cho đến khi nó dùng mã mới.
+// MySQL/TiDB gán SET từ trái sang phải: prev_refresh_hash phải lấy refresh_hash cũ trước khi đổi.
 async function rotateSession(db, refreshSecret, expectedSessionId) {
     if (!validSecret(refreshSecret)) return null;
+    const presented = hashSecret(refreshSecret);
     return withTransaction(db, async (connection) => {
         const [[row]] = await connection.execute(
-            'SELECT id, user_id, expires_at_ms FROM auth_sessions WHERE refresh_hash = ? FOR UPDATE',
-            [hashSecret(refreshSecret)]
+            `SELECT id, user_id, expires_at_ms, refresh_hash FROM auth_sessions
+             WHERE refresh_hash = ? OR prev_refresh_hash = ? LIMIT 1 FOR UPDATE`,
+            [presented, presented]
         );
         if (!row || Number(row.expires_at_ms) <= Date.now()
             || (expectedSessionId && expectedSessionId !== row.id)) return null;
 
+        const usedCurrent = Buffer.from(row.refresh_hash).equals(presented);
         const session = makeSession(row.id, row.user_id, Number(row.expires_at_ms));
-        await connection.execute('UPDATE auth_sessions SET refresh_hash = ? WHERE id = ?', [
-            hashSecret(session.refreshSecret), row.id
-        ]);
+        await connection.execute(
+            usedCurrent
+                ? 'UPDATE auth_sessions SET prev_refresh_hash = refresh_hash, refresh_hash = ? WHERE id = ?'
+                : 'UPDATE auth_sessions SET refresh_hash = ? WHERE id = ?',
+            [hashSecret(session.refreshSecret), row.id]
+        );
         return session;
     });
 }
@@ -98,7 +108,10 @@ async function revokeSession(db, refreshSecret, expectedSessionId, actor) {
     if (actor) {
         return withTransaction(db, async (connection) => {
             const [[cookieSession]] = validSecret(refreshSecret)
-                ? await connection.execute('SELECT id FROM auth_sessions WHERE refresh_hash = ? FOR UPDATE', [hashSecret(refreshSecret)])
+                ? await connection.execute(
+                    'SELECT id FROM auth_sessions WHERE refresh_hash = ? OR prev_refresh_hash = ? LIMIT 1 FOR UPDATE',
+                    [hashSecret(refreshSecret), hashSecret(refreshSecret)]
+                )
                 : [[]];
             await connection.execute('DELETE FROM auth_sessions WHERE id = ? AND user_id = ?', [actor.sid, actor.id]);
             return !cookieSession || cookieSession.id === actor.sid;
@@ -106,8 +119,8 @@ async function revokeSession(db, refreshSecret, expectedSessionId, actor) {
     }
     if (!validSecret(refreshSecret)) return true;
     const [result] = await db.execute(
-        'DELETE FROM auth_sessions WHERE refresh_hash = ? AND (? IS NULL OR id = ?)',
-        [hashSecret(refreshSecret), expectedSessionId || null, expectedSessionId || null]
+        'DELETE FROM auth_sessions WHERE (refresh_hash = ? OR prev_refresh_hash = ?) AND (? IS NULL OR id = ?)',
+        [hashSecret(refreshSecret), hashSecret(refreshSecret), expectedSessionId || null, expectedSessionId || null]
     );
     return result.affectedRows === 1 || !expectedSessionId;
 }
