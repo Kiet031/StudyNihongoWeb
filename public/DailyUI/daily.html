@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Hanano">
+    <script src="../Global/pwa.js" defer></script>
+    <title>Bài tập mỗi ngày · Hanano</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="../Global/streak.css">
+    <link rel="stylesheet" href="daily.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content daily-main">
+                <div class="daily-room" id="daily-room" data-view="wait" data-mood="calm">
+                    <!-- Phong cảnh, chiếu và các bạn chơi: daily-art.js vẽ, chỉ để ngắm. -->
+                    <div class="daily-scene" id="daily-scene" aria-hidden="true"></div>
+
+                    <header class="daily-noren">
+                        <div class="daily-flaps" aria-hidden="true"></div>
+                        <div class="daily-title">
+                            <h1>Bài tập mỗi ngày</h1>
+                            <div class="daily-flaps" aria-hidden="true"></div>
+                            <p id="daily-count"></p>
+                        </div>
+                        <div class="daily-flaps" aria-hidden="true"></div>
+                    </header>
+                    <ol class="daily-rope" id="daily-cells" aria-hidden="true"></ol>
+                    <div class="daily-reader" id="daily-reader" aria-hidden="true"></div>
+
+                    <div class="daily-sheet" id="daily-wait">
+                        <p id="daily-status" role="status">Đang tải bài hôm nay…</p>
+                        <button class="daily-button" id="daily-retry" type="button" hidden>Thử lại</button>
+                    </div>
+
+                    <section class="daily-sheet" id="daily-guest" aria-labelledby="daily-guest-title" hidden>
+                        <h2 id="daily-guest-title">Đăng nhập để bắt đầu chuỗi ngày học</h2>
+                        <p>Bài tập và chuỗi ngày được lưu theo tài khoản của bạn. Chưa có thẻ nào vẫn làm được: bài sẽ dùng từ vựng N5.</p>
+                        <button class="daily-button daily-button-go" id="daily-login" type="button">Đăng nhập</button>
+                    </section>
+
+                    <section class="daily-sheet" id="daily-start" aria-labelledby="daily-start-title" hidden>
+                        <h2 id="daily-start-title"></h2>
+                        <p id="daily-start-text"></p>
+                        <button class="daily-button daily-button-go" id="daily-go" type="button"></button>
+                    </section>
+
+                    <section class="daily-quiz" id="daily-quiz" aria-labelledby="daily-ask" hidden>
+                        <h2 class="daily-ask" id="daily-ask" tabindex="-1"><span id="daily-task"></span> <strong id="daily-prompt"></strong></h2>
+                        <div class="daily-choices" id="daily-choices" role="group" aria-labelledby="daily-ask"></div>
+                        <div class="daily-after">
+                            <ol class="daily-pile" id="daily-pile" aria-hidden="true"></ol>
+                            <div class="daily-feedback" id="daily-feedback">
+                                <p id="daily-result" role="status"></p>
+                                <div class="daily-actions" id="daily-next-row" hidden>
+                                    <button class="daily-button" id="daily-speak" type="button"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> Nghe</button>
+                                    <button class="daily-button daily-button-primary" id="daily-next" type="button">Câu tiếp theo</button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="daily-sheet daily-mile" id="daily-mile" aria-labelledby="daily-mile-title" hidden>
+                        <div class="daily-prize" id="daily-prize" aria-hidden="true"></div>
+                        <h2 id="daily-mile-title" tabindex="-1"></h2>
+                        <p id="daily-mile-text"></p>
+                        <button class="daily-button daily-button-primary" id="daily-mile-next" type="button">Xem kết quả hôm nay</button>
+                    </section>
+
+                    <section class="daily-sheet daily-done" id="daily-done" aria-labelledby="daily-done-title" hidden>
+                        <div class="daily-stamp" id="daily-stamp" aria-hidden="true"></div>
+                        <div>
+                            <h2 id="daily-done-title" tabindex="-1">Xong bài hôm nay</h2>
+                            <p id="daily-score"></p>
+                        </div>
+                    </section>
+
+                    <section class="daily-streak" id="daily-streak" aria-labelledby="daily-streak-title" hidden>
+                        <h2 id="daily-streak-title">Chuỗi ngày học</h2>
+                        <div class="streak" id="daily-streak-body"></div>
+                    </section>
+
+                    <div class="daily-more" id="daily-more" hidden>
+                        <section class="daily-sheet daily-missed" id="daily-missed" aria-labelledby="daily-missed-title" hidden>
+                            <h3 id="daily-missed-title">Từ cần xem lại</h3>
+                            <ul class="daily-words" id="daily-words"></ul>
+                        </section>
+                        <div class="daily-actions">
+                            <a class="daily-button daily-button-primary" href="../FlashCard/review.html">Ôn thẻ đến hạn</a>
+                            <a class="daily-button" href="../FlashCard/flashcard.html">Xem các bộ thẻ</a>
+                        </div>
+                    </div>
+
+                    <ol class="daily-fan" id="daily-fan" aria-hidden="true"></ol>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="../Global/streak.js"></script>
+    <script src="daily-art.js"></script>
+    <script src="daily-fx.js"></script>
+    <script src="daily.js"></script>
+</body>
+</html>
