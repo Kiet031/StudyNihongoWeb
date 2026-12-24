@@ -1,0 +1,107 @@
+/* Dải hoa (DESIGN.md › Dải hoa): đầu mỗi trang chính là một dải màu phẳng với lá bài hoa của trang đó phóng to.
+   Trang bật bằng data-band trên .main-content. Dải là các lớp nền nằm trên giấy ô ly, nên không đổi bố cục, không chắn bấm
+   và cuộn cùng nội dung. Tranh trong Global/flowers/ do scripts/build-flower-art.mjs vẽ, mỗi cỡ màn hình chỉ tải một tệp.
+     --flower-day, --flower-night   màu nền ở giao diện sáng, tối
+     --flower-band                  chiều cao dải: mép dưới khuất sau ô đầu tiên của trang
+     --flower-art, --flower-art-height   tranh, và chiều cao riêng khi tranh chỉ là dải hẹp trên tiêu đề (màn hình nhỏ)
+     --flower-shift                 đẩy tranh sang phải
+     --flower-push                  khoảng đẩy nội dung xuống nhường chỗ cho dải hẹp đó */
+.main-content[data-band] {
+    --flower-ground: var(--flower-day);
+    --flower-dim: transparent;
+    padding-block-start: calc(var(--ds-gutter) + var(--flower-push, 0rem));
+    background-image:
+        linear-gradient(var(--flower-dim) 0 0),
+        var(--flower-art, none),
+        linear-gradient(var(--flower-ground) calc(100% - var(--ds-border-width)), var(--ds-edge) 0),
+        var(--ds-paper-image);
+    background-size:
+        100% var(--flower-band),
+        100% var(--flower-art-height, calc(var(--flower-band) - var(--ds-border-width))),
+        100% var(--flower-band),
+        var(--ds-paper-size), var(--ds-paper-size);   /* giấy trơn có hai lớp */
+    background-position: 0 0, var(--flower-shift, 0rem) 0, 0 0, 0 0, 0 0;
+    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+}
+:root[data-theme="dark"] .main-content[data-band] { --flower-ground: var(--flower-night); --flower-dim: rgb(16 19 28 / 14%); }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .main-content[data-band] { --flower-ground: var(--flower-night); --flower-dim: rgb(16 19 28 / 14%); }
+}
+[data-band] .selection-view { border: var(--ds-border); }   /* khung chọn cách tạo thẻ: viền mực như mọi khung nằm trên dải */
+.sidebar:not(.show) { box-shadow: none; }   /* menu đang đóng vẫn hắt một vệt xám lên mép trái dải hoa */
+
+/* Lời dẫn nằm trên nền màu thì dùng mực đậm cho đủ tương phản. */
+[data-band] .lookup-heading-row p { color: var(--ds-ink); }
+/* Trời đêm: chữ trắng, kèm đúng màu dải ở sau chữ để vẫn đọc được nếu lời dẫn xuống dòng quá mép dải. */
+[data-band] .study-page-heading :is(h1, p) { inline-size: fit-content; background: linear-gradient(var(--flower-dim) 0 0) var(--flower-ground); color: #ffffff; }
+
+/* ───── Điện thoại ───── */
+[data-band="home"] { --flower-day: #f7a8bd; --flower-night: #5b3347; --flower-art: url("/Global/flowers/sakura-sm.svg"); --flower-band: 14rem; --flower-shift: max(0rem, 23.5rem - 100vw); }   /* máy hẹp: đẩy cành hoa ra mép, khỏi chạm tiêu đề */
+
+/* Dải hẹp trên tiêu đề, rồi tiêu đề trên nền màu */
+[data-band="news"] { --flower-day: #bfe0f5; --flower-night: #1f3350; --flower-art: url("/Global/flowers/kiku-sm.svg"); --flower-band: 14.5rem; }
+[data-band="jlpt"] { --flower-day: #303967; --flower-night: #232a55; --flower-art: url("/Global/flowers/susuki-sm.svg"); --flower-band: 14rem; }
+[data-band="video"] { --flower-day: #ffd95c; --flower-night: #4a3d17; --flower-art: url("/Global/flowers/ayame-sm.svg"); --flower-band: calc(var(--ds-gutter) + 5.75rem + 1.2 * var(--ds-text-display)); }
+[data-band="explore"] { --flower-day: #fde0e8; --flower-night: #472c3a; --flower-art: url("/Global/flowers/momiji-row.svg"); --flower-band: calc(var(--ds-gutter) + 6rem + 1.2 * var(--ds-text-2xl)); }
+:is([data-band="news"], [data-band="jlpt"], [data-band="video"], [data-band="explore"]) { --flower-push: 5rem; --flower-art-height: 5.25rem; }
+[data-band="explore"] { --flower-push: 4.25rem; }   /* .explore-page đã chừa sẵn 1rem phía trên */
+
+[data-band] :is(.video-lead, .explore-lead) { margin-block-start: var(--ds-space-3); }   /* lời dẫn đứng dưới mép dải */
+
+[data-band="cards"] { --flower-day: #fde0e8; --flower-night: #472c3a; --flower-art: url("/Global/flowers/momiji-sm.svg"); --flower-band: 6rem; }
+
+/* Trang chỉ có một khung lớn: dải hoa ló ra trên khung */
+[data-band="sensei"] { --flower-day: #dfe5fa; --flower-night: #2a2f52; --flower-band: 0rem; }
+[data-band="translate"] { --flower-day: #c6cdf8; --flower-night: #2f3566; --flower-art: url("/Global/flowers/hagi-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
+[data-band="match"] { --flower-day: #bfe0f5; --flower-night: #1f3350; --flower-art: url("/Global/flowers/ume-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
+[data-band="creator"] { --flower-day: #fff0b3; --flower-night: #453c1e; --flower-art: url("/Global/flowers/matsu-sm.svg"); --flower-band: 8rem; --flower-push: 4rem; }
+@media (min-height: 38rem) {   /* khung chat cao theo màn hình, nên chỉ nhường chỗ khi màn hình đủ cao và bàn phím chưa mở */
+    [data-band="sensei"] { --flower-art: url("/Global/flowers/fuji-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
+}
+
+@media (min-width: 30rem) {
+    [data-band="home"] { --flower-band: 11.75rem; }
+}
+
+/* ───── Máy tính bảng ───── */
+@media (min-width: 48rem) {
+    [data-band="home"] { --flower-art: url("/Global/flowers/sakura-md.svg"); }
+    [data-band="news"] { --flower-art: url("/Global/flowers/kiku-md.svg"); --flower-band: 9.5rem; }
+    [data-band="jlpt"] { --flower-art: url("/Global/flowers/susuki-md.svg"); --flower-band: 9rem; }
+    :is([data-band="news"], [data-band="jlpt"]) { --flower-push: 0rem; --flower-art-height: initial; }
+    [data-band="cards"] { --flower-art: url("/Global/flowers/momiji-md.svg"); --flower-band: 6.5rem; }
+}
+
+/* ───── Máy tính ───── */
+@media (min-width: 64rem) {
+    [data-band="home"] { --flower-band: 15.5rem; }
+    [data-band="news"] { --flower-band: 18.75rem; }
+    [data-band="jlpt"] { --flower-band: 14.5rem; }
+    [data-band="jlpt"]:has(.study-filter-box:not([open])) { --flower-band: 12.25rem; }   /* khung lọc gập lại thì mép dải vẫn khuất sau nó */
+    [data-band="video"] { --flower-art: url("/Global/flowers/ayame-md.svg"); --flower-band: 10.75rem; }
+    [data-band="explore"] { --flower-art: url("/Global/flowers/momiji-right.svg"); --flower-band: 9.25rem; }
+    :is([data-band="video"], [data-band="explore"]) { --flower-push: 0rem; --flower-art-height: initial; }
+    [data-band] .video-lead { max-inline-size: min(var(--ds-measure), 100% - 16rem); margin-block-start: 0; color: var(--ds-ink); }   /* xuống dòng trước khi chạm hoa */
+    [data-band] .explore-lead { margin-block-start: 3rem; }
+    [data-band="cards"] { --flower-band: 8rem; }
+    [data-band="sensei"] { --flower-art: url("/Global/flowers/fuji-lg.svg"); --flower-band: 17rem; --flower-push: 0rem; }
+    [data-band="creator"] { --flower-art: url("/Global/flowers/matsu-lg.svg"); --flower-band: 18rem; --flower-push: 0rem; }
+}
+@media (min-width: 80rem) {
+    [data-band="home"] { --flower-art: url("/Global/flowers/sakura-lg.svg"); --flower-band: 15rem; }
+    [data-band="news"] { --flower-art: url("/Global/flowers/kiku-lg.svg"); }
+    [data-band="jlpt"] { --flower-art: url("/Global/flowers/susuki-lg.svg"); }
+    [data-band="video"] { --flower-art: url("/Global/flowers/ayame-lg.svg"); }
+    [data-band] .video-lead { max-inline-size: min(var(--ds-measure), 100% - 29.5rem); }
+    :is([data-band="cards"], [data-band="explore"]) { --flower-art: url("/Global/flowers/momiji-lg.svg"); }
+    [data-band="translate"] { --flower-art: url("/Global/flowers/hagi-lg.svg"); --flower-band: 18rem; --flower-push: 0rem; }
+    [data-band="match"] { --flower-art: url("/Global/flowers/ume-lg.svg"); --flower-band: 11rem; --flower-push: 2rem; }
+}
+
+/* Làm đề, học thẻ, xem video, soạn thẻ: giấy ô ly trơn cho dễ tập trung. */
+[data-band="cards"]:not(:has(> .my-sets-section)),
+[data-band="cards"]:has(> .my-sets-section[style*="none"]),
+[data-band="jlpt"]:has(#exam-catalog[hidden]),
+[data-band="video"]:has(.video-header[hidden]),
+[data-band="explore"]:has(.explore-list-view[hidden]),
+[data-band="creator"]:has(.selection-view[style*="none"]) { --flower-band: 0rem; --flower-push: 0rem; --flower-art: none; }

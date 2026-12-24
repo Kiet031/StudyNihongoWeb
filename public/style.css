@@ -292,7 +292,7 @@
 .dictionary-panel:has(.result-card:not([hidden])) .lookup-heading-row p { font-size: var(--ds-text-base); }
 .dictionary-panel:has(.result-card:not([hidden])) .lookup-examples { display: none; }
 
-/* 2. Learning tools: index tiles, each opened by its kanji in a genkō cell. */
+/* 2. Learning tools: index tiles, each opened by its flower card. */
 .learning-tools { margin-block-start: var(--ds-space-7); }
 
 .learning-tools h2 {
@@ -348,21 +348,8 @@
 .learning-tools-list strong { font-size: var(--ds-text-base); font-weight: var(--ds-weight-semibold); }
 .learning-tools-list small { margin-block-start: var(--ds-space-1); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-snug); }
 
-/* Genkō cell: grid square with the dashed cross guide of a practice notebook. */
-.learning-tool-icon {
-    display: grid;
-    place-items: center;
-    inline-size: 3rem;
-    aspect-ratio: 1;
-    border: 1px solid var(--ds-paper-grid);
-    background:
-        linear-gradient(90deg, transparent calc(50% - 0.5px), var(--ds-paper-grid) calc(50% - 0.5px), var(--ds-paper-grid) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
-        linear-gradient(transparent calc(50% - 0.5px), var(--ds-paper-grid) calc(50% - 0.5px), var(--ds-paper-grid) calc(50% + 0.5px), transparent calc(50% + 0.5px));
-    color: var(--ds-ink);
-    font-size: 1.75rem;
-    line-height: 1;
-    transition: border-color var(--ds-duration-fast) var(--ds-ease-out), color var(--ds-duration-fast) var(--ds-ease-out);
-}
+/* The section's flower card, the same picture that fills the band on that page (Global/flowers.css). */
+.learning-tool-card { inline-size: 2.5rem; block-size: auto; transition: rotate var(--ds-duration-fast) var(--ds-ease-out); }
 
 .learning-tool-arrow { color: var(--ds-ink); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
 
@@ -1276,7 +1263,7 @@
 
     .learning-tools-list a:hover { transform: translate(-0.125rem, -0.125rem); }
     .learning-tools-list a:hover::after { opacity: 1; transform: translate(0.375rem, 0.375rem); }
-    .learning-tools-list a:hover .learning-tool-icon { border-color: var(--ds-shu); color: var(--ds-shu); }
+    .learning-tools-list a:hover .learning-tool-card { rotate: -6deg; }
     .learning-tools-list a:hover .learning-tool-arrow { transform: translateX(0.25rem); }
 
     .dictionary-sense__summary:hover { background: var(--ds-marker-wash); }
