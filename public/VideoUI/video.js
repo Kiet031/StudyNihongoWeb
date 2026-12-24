@@ -118,7 +118,8 @@
         player.allow = 'accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
         player.allowFullscreen = true;
         player.referrerPolicy = 'strict-origin-when-cross-origin';   // without a referrer YouTube refuses to play (error 153)
-        player.src = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?playsinline=1&rel=0&hl=vi&cc_lang_pref=ja`;
+        // hl also picks the title and the captions the player starts with: with vi, YouTube covers the Japanese ones.
+        player.src = `https://www.youtube-nocookie.com/embed/${video.youtubeId}?playsinline=1&rel=0&hl=ja&cc_lang_pref=ja`;
         byId('player').replaceChildren(player);
 
         setTitle(byId('title'), video.title);
