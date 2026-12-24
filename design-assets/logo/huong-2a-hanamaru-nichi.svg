@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Nihongo">
+  <title>Nihongo: hanamaru và chữ 日</title>
+  <path fill="#FBFCFD" d="M0 0H512V512H0Z"/>
+  <path fill="#C8361F" stroke="#C8361F" stroke-width="32" stroke-linejoin="round" d="M180 124.4A80 80 0 0 1 332 124.4A80 80 0 0 1 408 256A80 80 0 0 1 332 387.6A80 80 0 0 1 180 387.6A80 80 0 0 1 104 256A80 80 0 0 1 180 124.4Z"/>
+  <path fill="#FBFCFD" fill-rule="evenodd" d="M160 144H352V368H160ZM192 176V240H320V176ZM192 272V336H320V272Z"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Nihongo">
+  <title>Nihongo: chữ に</title>
+  <path fill="#1F2A44" d="M0 0H512V512H0Z"/>
+  <g fill="none" stroke-width="52" stroke-linecap="round" stroke-linejoin="round" transform="translate(256 256) scale(.97) translate(-262 -255)">
+    <path stroke="#FBFCFD" d="M150 124C126 204 124 300 144 386C158 370 168 354 176 336"/>
+    <path stroke="#FBFCFD" d="M254 168C300 178 346 176 390 162"/>
+    <path stroke="#FFE27A" d="M262 296C234 356 278 392 396 368"/>
+  </g>
+</svg>

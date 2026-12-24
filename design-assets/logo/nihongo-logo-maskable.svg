@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Nihongo</title>
+  <path fill="#C8361F" d="M0 0H512V512H0Z"/>
+  <g transform="translate(256 256) scale(.82) translate(-256 -256)">
+    <path fill="#1F2A44" d="M112 112H432V432H112Z"/>
+    <path fill="#FBFCFD" d="M80 80H400V400H80Z"/>
+    <path fill="#1F2A44" d="M140 118C156 121 172 124 186 130V360H184C172 366 156 368 143 365Z"/>
+    <path fill="#1F2A44" d="M180 130H298Q306 124 312 116Q328 123 340 136L336 146V362C322 368 308 369 296 365V164H180Z"/>
+    <path fill="#1F2A44" d="M180 318H300V352H180Z"/>
+    <path fill="#C8361F" d="M176 222C212 217 268 217 306 221C311 231 310 247 304 256C264 252 214 253 178 258C172 248 171 233 176 222Z"/>
+  </g>
+</svg>
