@@ -242,7 +242,7 @@
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ cardId: card.id, isKnown })
+                body: JSON.stringify({ cardId: card.id, isKnown: isKnown ? 1 : 0 })   // the server takes 0 or 1, not a boolean
             }).catch(() => { /* Learning continues even if persistence is unavailable. */ });
         }
 
