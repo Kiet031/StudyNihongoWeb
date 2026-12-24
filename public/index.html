@@ -183,6 +183,13 @@
                                         </a>
                                     </li>
                                     <li>
+                                        <a href="./VideoUI/video.html">
+                                            <img class="learning-tool-card" src="./Global/flowers/card-ayame.svg" width="60" height="96" alt="" loading="lazy">
+                                            <span><strong>Luyện nghe</strong><small>Xem video Nhật theo cấp độ.</small></span>
+                                            <i class="fa-solid fa-arrow-right learning-tool-arrow" aria-hidden="true"></i>
+                                        </a>
+                                    </li>
+                                    <li>
                                         <a href="./TranslateUI/translate.html">
                                             <img class="learning-tool-card" src="./Global/flowers/card-hagi.svg" width="60" height="96" alt="" loading="lazy">
                                             <span><strong>Dịch thuật</strong><small>Dịch câu và đoạn văn Nhật – Việt.</small></span>
@@ -223,6 +230,22 @@
                                 <button class="practice-lookup ds-press" type="button" data-lookup-term="駅">Tra từ <span lang="ja">駅</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                             </section>
 
+                            <!-- One video a day from Nghe qua video (end of script.js). If none can be loaded, the card just opens that page. -->
+                            <section class="practice-card home-video" id="home-video" aria-labelledby="home-video-heading">
+                                <h2 id="home-video-heading"><i class="fa-solid fa-circle-play" aria-hidden="true"></i> Nghe qua video</h2>
+                                <p class="practice-reason" id="home-video-reason">Vừa xem vừa nghe</p>
+                                <a class="home-video-watch" id="home-video-watch" href="./VideoUI/video.html">
+                                    <span class="home-video-tv"><span class="home-video-screen" id="home-video-screen"><span class="ds-kanji" lang="ja" aria-hidden="true">聴</span></span></span>
+                                    <span class="home-video-copy">
+                                        <span class="home-video-meta" id="home-video-meta"></span>
+                                        <strong class="home-video-title" id="home-video-title">Vlog và trò chuyện của người Nhật</strong>
+                                        <span class="home-video-intro" id="home-video-intro">Video chọn sẵn theo cấp độ, chỉ việc ngồi xem và nghe.</span>
+                                        <span class="home-video-channel" id="home-video-channel"></span>
+                                    </span>
+                                </a>
+                                <a class="home-video-all ds-press" id="home-video-all" href="./VideoUI/video.html"><span>Xem tất cả video</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </section>
+
                             <section class="practice-card" aria-labelledby="practice-topics-heading">
                                 <h2 id="practice-topics-heading"><i class="fa-solid fa-list-ul" aria-hidden="true"></i> Từ vựng theo chủ đề</h2>
                                 <dl class="practice-topics">
@@ -254,6 +277,7 @@
     <script src="./vendor/sakuga-vfx/core.js"></script>
     <script src="./Global/practice-recommendations.js"></script>
     <script src="./handwriting/pad.js"></script>
+    <script src="./Global/videos.js"></script>
     <script src="./Global/motion.js"></script>
     <script src="script.js"></script>
 </body>

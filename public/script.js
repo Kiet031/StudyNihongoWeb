@@ -1230,3 +1230,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         performSearch();
     }
 });
+
+// NGHE QUA VIDEO: a video a day on the small television (index.html #home-video, style.css 3b).
+// Outside the block above because it does not wait for the sign-in.
+(() => {
+    const block = document.getElementById('home-video');
+    if (!block || !window.HananoVideos) return;
+    const { load, setTitle, lengthOf, pictureOf } = window.HananoVideos;
+    const byId = id => document.getElementById('home-video-' + id);
+
+    load().then(videos => {
+        if (!videos.length) return;
+        const now = new Date();
+        const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);   // turns at the reader's own midnight
+        const video = videos[day % videos.length];
+        const level = document.createElement('b');
+        const youtube = document.createElement('img');
+        const picture = pictureOf(video, '20rem');
+        level.textContent = video.levels.join(' · ');
+        Object.assign(youtube, { src: './VideoUI/youtube.svg', alt: 'YouTube', width: 20, height: 14 });
+        picture.addEventListener('load', () => picture.classList.add('is-on'));
+
+        byId('reason').textContent = 'Video hôm nay';
+        byId('watch').href = `./VideoUI/video.html?v=${encodeURIComponent(video.youtubeId)}`;
+        byId('screen').append(picture);
+        byId('meta').append(level, ' ', lengthOf(video));
+        setTitle(byId('title'), video.title);
+        byId('intro').textContent = video.intro;
+        byId('channel').append(youtube, ' ', video.channel);
+        if (videos.length > 1) byId('all').firstElementChild.textContent = `Xem cả ${videos.length} video`;
+    }).catch(() => { /* the card still opens the page, which says what is wrong */ });
+})();
