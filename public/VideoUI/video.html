@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Hanano">
+    <script src="../Global/pwa.js" defer></script>
+    <title>Nghe qua video · Hanano</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://i.ytimg.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="video.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <!-- One page, two views: the list, and one video at ?v=<YouTube id>. video.js shows the parts of the open view. -->
+                <div class="video-page" id="video-page">
+                    <header class="video-header" data-view="list" hidden>
+                        <h1>Nghe qua video</h1>
+                        <p class="video-lead">Vlog và video đời thường của người Nhật, chia sẵn theo cấp độ. Chọn một video hợp với bạn, rồi ngồi xem và nghe.</p>
+                    </header>
+                    <form class="video-filters" id="video-filters" autocomplete="off" hidden>
+                        <fieldset class="video-levels">
+                            <legend class="ds-visually-hidden">Cấp độ</legend>
+                            <label><input type="radio" name="level" value="" checked><span>Tất cả</span></label>
+                            <label><input type="radio" name="level" value="N5"><span>N5</span></label>
+                            <label><input type="radio" name="level" value="N4"><span>N4</span></label>
+                            <label><input type="radio" name="level" value="N3"><span>N3</span></label>
+                            <label><input type="radio" name="level" value="N2"><span>N2</span></label>
+                            <label><input type="radio" name="level" value="N1"><span>N1</span></label>
+                        </fieldset>
+                        <div class="video-topic" id="video-topic-field">
+                            <label for="video-topic">Chủ đề</label>
+                            <select id="video-topic" name="topic"><option value="">Tất cả</option></select>
+                        </div>
+                    </form>
+                    <a class="video-back" href="video.html" data-view="watch" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Tất cả video</a>
+
+                    <div class="video-message" id="video-message" role="status">
+                        <p id="video-message-text"></p>
+                        <a class="video-button" id="video-message-link" hidden></a>
+                    </div>
+
+                    <ul class="video-grid" id="video-grid" data-view="list" hidden></ul>
+                    <div class="video-layout" id="video-layout" hidden>
+                        <article class="video-main" aria-labelledby="video-title">
+                            <div class="video-player" id="video-player"></div>
+                            <h1 id="video-title"></h1>
+                            <p class="video-meta" id="video-meta"></p>
+                            <p class="video-intro" id="video-intro"></p>
+                            <a class="video-button" id="video-source" target="_blank" rel="noopener"><img class="video-youtube" src="youtube.svg" alt="" width="20" height="14"> Mở trên YouTube</a>
+                        </article>
+                        <aside class="video-next" id="video-next" aria-labelledby="video-next-title">
+                            <h2 id="video-next-title">Xem tiếp</h2>
+                            <ul id="video-next-list"></ul>
+                        </aside>
+                    </div>
+
+                    <p class="video-note">Video được phát bằng trình phát của YouTube. Khi xem, bạn đồng ý với <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Điều khoản dịch vụ của YouTube</a>. Xem thêm <a href="../AboutUI/privacy.html">Quyền riêng tư</a>.</p>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="video.js"></script>
+</body>
+</html>

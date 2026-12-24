@@ -82,6 +82,8 @@
     margin: 0 0 12px 0;
 }
 
+.about-description a { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+
 .about-description p strong {
     color: var(--primary);
 }

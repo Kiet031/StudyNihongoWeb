@@ -1,6 +1,6 @@
 # Hanano — Nền tảng học tiếng Nhật cho người Việt
 
-Hanano là ứng dụng web học tiếng Nhật dành cho người học Việt Nam. Trong cùng một giao diện có từ điển Nhật–Việt, viết tay kanji, dịch thuật và trợ lý AI Sensei (Google Gemini), flashcard với lịch ôn tập SM-2, kho bộ thẻ công khai, trò chơi ghép thẻ, luyện đọc báo Nhật và kho đề JLPT để ôn và thi thử. Trang quản trị dùng để quản lý người dùng, kho từ vựng, nội dung cộng đồng và soạn đề JLPT từ bản quét PDF.
+Hanano là ứng dụng web học tiếng Nhật dành cho người học Việt Nam. Trong cùng một giao diện có từ điển Nhật–Việt, viết tay kanji, dịch thuật và trợ lý AI Sensei (Google Gemini), flashcard với lịch ôn tập SM-2, kho bộ thẻ công khai, trò chơi ghép thẻ, luyện đọc báo Nhật, nghe qua video YouTube và kho đề JLPT để ôn và thi thử. Trang quản trị dùng để quản lý người dùng, kho từ vựng, nội dung cộng đồng và soạn đề JLPT từ bản quét PDF.
 
 Dự án là full-stack JavaScript: giao diện HTML/CSS/JavaScript thuần (không framework, không bước build), máy chủ Node.js/Express 5, cơ sở dữ liệu MySQL/TiDB, triển khai trên Vercel.
 
@@ -62,6 +62,13 @@ Chọn bộ thẻ, nhóm thẻ và kích thước bàn (6–15 cặp); lưu đi�
 - Tìm theo từ khóa, lọc theo cấp độ, chủ đề, nguồn, ngày; nút **Tìm thêm qua GNews** khi có API key (cache 30 phút, tối đa 40 truy vấn/ngày).
 - Đồng bộ: máy chủ Node thường tự đồng bộ mỗi 15 phút; trên Vercel dùng Vercel Cron gọi `/api/rss-news/cron` mỗi ngày.
 
+### Nghe qua video
+
+- Các video YouTube do quản trị viên chọn (vlog, nấu ăn, du lịch…), lọc theo cấp độ và chủ đề. Trang chỉ để ngồi xem và nghe, không có câu hỏi hay điểm, và không cần đăng nhập.
+- Quản trị viên dán link ở **Quản trị → Nghe qua video**, chọn cấp độ, chủ đề và viết lời giới thiệu tiếng Việt. Máy chủ hỏi YouTube Data API và từ chối video đã xóa, không cho nhúng, giới hạn độ tuổi, bị chặn ở Việt Nam, dành cho trẻ em hoặc đang phát trực tiếp.
+- Mỗi ngày các video được kiểm tra lại cùng lúc với việc đồng bộ tin tức: video không còn xem được thì tự ẩn, xem lại được thì tự hiện.
+- Khi sửa trang này, cần giữ [quy định của YouTube](https://developers.google.com/youtube/terms/developer-policies): không đặt gì đè lên trình phát, trình phát rộng và cao ít nhất 200px, có link về video gốc, link điều khoản YouTube và chính sách quyền riêng tư (`public/AboutUI/privacy.html`), không thưởng cho việc xem, và không giữ tên video quá 30 ngày mà không kiểm tra lại.
+
 ### Kho đề JLPT
 
 - Trang **Ôn và thi JLPT** liệt kê đề công khai theo cấp độ N1–N5, năm và tháng. Chế độ ôn chấm từng câu; chế độ thi thử chấm khi nộp bài, có phần Nghe hiểu tự phát bản nghe theo từng câu.
@@ -76,7 +83,7 @@ Mọi nút phát âm tiếng Nhật gọi `GET /api/tts`, dùng giọng Azure `j
 - Đăng ký bằng email kèm OTP; đăng nhập bằng tên người dùng/mật khẩu hoặc Google.
 - Access token sống 15 phút trong bộ nhớ tab; refresh token nằm trong cookie bảo mật, được xoay vòng, phiên tối đa 7 ngày. Đổi mật khẩu thu hồi mọi phiên.
 - Hồ sơ, ảnh đại diện (thu nhỏ và mã hóa lại thành WebP), cài đặt, góp ý, xóa tài khoản có xác thực lại.
-- Vai trò `user` và `admin`. Trang quản trị: thống kê, người dùng, bộ thẻ, bộ thẻ công khai bị báo cáo, đề xuất nghĩa, từ vựng do AI tạo, kho từ vựng, kho đề JLPT và liên kết hiển thị ở trang giới thiệu.
+- Vai trò `user` và `admin`. Trang quản trị: thống kê, người dùng, bộ thẻ, bộ thẻ công khai bị báo cáo, đề xuất nghĩa, từ vựng do AI tạo, kho từ vựng, kho đề JLPT, video YouTube và liên kết hiển thị ở trang giới thiệu.
 
 Cấp quyền admin cho một tài khoản có sẵn:
 
@@ -114,6 +121,7 @@ flowchart LR
     C --> TTS[Azure Speech]
     C --> MAIL[Gmail SMTP]
     C --> NEWS[NHK / MEXT / Digital Agency / GNews]
+    C --> YT[YouTube Data API]
     C --> R2[(Cloudflare R2)]
     C -.chỉ cục bộ.-> OCR[Python OCR + FFmpeg]
 ```
@@ -149,6 +157,7 @@ flowchart LR
 │   ├── AIUI/                 # AI Sensei
 │   ├── TranslateUI/          # Dịch thuật
 │   ├── RssNews/              # Luyện đọc báo
+│   ├── VideoUI/              # Nghe qua video YouTube
 │   ├── MatchGame/            # Minigame ghép thẻ
 │   ├── HistoryUI/, ProfileUI/, SettingsUI/, ReportUI/, AboutUI/
 │   ├── AdminUI/              # Trang quản trị và công cụ soạn đề JLPT
@@ -207,6 +216,7 @@ Mở `http://localhost:3000`. Khi chạy bằng `node server.js`, máy chủ t�
 | `AI_SENSEI_ALLOW_EXTERNAL_INTENT_CLASSIFICATION` | `true` để AI Sensei gửi câu hỏi tới Gemini để phân loại ý định khi bộ phân loại cục bộ không chắc. Nên bật trên production |
 | `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` | Key và vùng (ví dụ `japaneast`) của Azure Speech. Thiếu thì dùng Web Speech |
 | `GNEWS_API_KEY` | Tìm thêm và đồng bộ tin qua GNews |
+| `YOUTUBE_API_KEY` | Khóa YouTube Data API v3 (tạo trong Google Cloud, nên giới hạn chỉ cho API này) để thêm và kiểm tra lại video của trang Nghe qua video. Thiếu khóa thì không thêm được video, và video đã thêm tự ẩn sau gần 30 ngày |
 | `CRON_SECRET` | Bearer token bảo vệ `/api/rss-news/cron`. Cần trên Vercel |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | Cloudflare R2 cho tệp đề JLPT. Cần đủ cả bốn; bắt buộc nếu muốn có kho đề trên Vercel |
 | `JLPT_STORAGE_DIR` | Thư mục lưu tệp đề khi không dùng R2, mặc định `data/jlpt/`. Phải nằm ngoài `public/` |
@@ -227,7 +237,7 @@ Các biến này phục vụ công cụ soạn đề JLPT, cần Python và FFmp
 
 ## Cơ sở dữ liệu và migration
 
-Các bảng chính: `users`, `auth_sessions`, `user_avatars`, `vocabularies`, `search_history`, `vocab_comments`, `vocab_suggestions`, `pending_vocabularies`, `flashcard_sets`, `flashcards`, `user_progress`, `folders`, `folder_sets`, `match_scores`, `system_settings`, `flashcard_set_reports`, `ai_action_proposals`, `ai_study_events`, `jlpt_exams`, `jlpt_exam_questions`, `reading_news_*`, `tts_audio`, `tts_usage`, `email_otps`, `rate_limits`.
+Các bảng chính: `users`, `auth_sessions`, `user_avatars`, `vocabularies`, `search_history`, `vocab_comments`, `vocab_suggestions`, `pending_vocabularies`, `flashcard_sets`, `flashcards`, `user_progress`, `folders`, `folder_sets`, `match_scores`, `system_settings`, `flashcard_set_reports`, `ai_action_proposals`, `ai_study_events`, `jlpt_exams`, `jlpt_exam_questions`, `reading_news_*`, `tts_audio`, `tts_usage`, `email_otps`, `rate_limits`, `listening_videos`.
 
 Repo chưa kèm schema đầy đủ để tạo database từ đầu: các bảng gốc (người dùng, từ vựng, flashcard, thư mục...) cần có sẵn, sau đó chạy các migration trong `migrations/` theo thứ tự:
 
@@ -241,6 +251,7 @@ Repo chưa kèm schema đầy đủ để tạo database từ đầu: các bản
 8. `2026-12-04_public_flashcard_sets.sql`, `2026-12-05_flashcard_set_reports.sql`: bộ thẻ công khai và báo cáo.
 9. `2026-12-17_email_otps_rate_limits.sql`: OTP và giới hạn tần suất lưu trong database.
 10. `2026-12-19_auth_sessions_prev_refresh.sql`: giữ mã refresh trước đó để mất phản hồi khi gia hạn không làm đăng xuất; chạy trước khi triển khai code mới.
+11. `2026-12-24_listening_videos.sql`: video của trang Nghe qua video.
 
 Mỗi lệnh `ALTER TABLE ... ADD COLUMN` chỉ chạy một lần; hãy sao lưu database trước khi chạy migration trên production. Kết nối dùng múi giờ `+07:00`.
 
@@ -281,7 +292,7 @@ Các file `test/*LocalSmoke.js` và `test/aiExpansionHttpLive.js` là smoke test
 
 ## Triển khai lên Vercel
 
-`vercel.json` build `server.js` bằng `@vercel/node` cho mọi `/api/*`, phục vụ `public/` và `sounds/` dạng tĩnh, và đặt Vercel Cron gọi `/api/rss-news/cron` lúc 02:15 UTC mỗi ngày. `.vercelignore` loại tài liệu, test, dữ liệu đề và công cụ phát triển khỏi bản deploy.
+`vercel.json` build `server.js` bằng `@vercel/node` cho mọi `/api/*`, phục vụ `public/` và `sounds/` dạng tĩnh, và đặt Vercel Cron gọi `/api/rss-news/cron` lúc 02:15 UTC mỗi ngày để đồng bộ tin tức và kiểm tra lại video. `.vercelignore` loại tài liệu, test, dữ liệu đề và công cụ phát triển khỏi bản deploy.
 
 1. Import repository vào Vercel.
 2. Khai báo biến môi trường: nhóm bắt buộc, các key tính năng cần dùng, `CRON_SECRET`, `AI_SENSEI_ALLOW_EXTERNAL_INTENT_CLASSIFICATION=true` và bốn biến `R2_*` nếu dùng kho đề. Không cần các biến `JLPT_OCR_*`, `JLPT_FFMPEG`, `JLPT_STORAGE_DIR`.
@@ -306,7 +317,8 @@ Mọi API riêng tư nhận `Authorization: Bearer <access_token>`. Các API dù
 | Tin tức | `/api/rss-news` | Danh sách, bài đọc, `refresh`, `discover`, `cron` |
 | Đề JLPT công khai | `/api/jlpt-exams` | Danh sách, chi tiết, chấm bài, tệp media |
 | Phát âm | `/api/tts` | `GET ?text=` trả MP3 |
-| Quản trị | `/api/admin` | Cần `role = 'admin'`: thống kê, người dùng, bộ thẻ, bộ công khai, đề xuất, từ vựng AI, từ vựng, cài đặt, `jlpt-exams`, `jlpt-import` |
+| Nghe qua video | `/api/videos` | Danh sách video đang xem được |
+| Quản trị | `/api/admin` | Cần `role = 'admin'`: thống kê, người dùng, bộ thẻ, bộ công khai, đề xuất, từ vựng AI, từ vựng, cài đặt, `videos`, `jlpt-exams`, `jlpt-import` |
 
 Các endpoint đăng nhập, OTP, báo cáo, AI, tra từ bằng Gemini và phát âm có giới hạn tần suất.
 

@@ -76,6 +76,9 @@ router.post('/public-sets/:id/unpublish', moderate(async req => ({ setId: await 
 router.post('/public-sets/:id/dismiss', moderate(async req => ({ setId: await moderation.dismiss(req.params.id) })));
 router.post('/public-sets/:id/allow', moderate(async req => ({ setId: await moderation.allow(req.params.id) })));
 
+// 3c. Video YouTube của trang Nghe qua video
+router.use('/videos', require('./videoRoutes').createVideoAdminRouter());
+
 // 6. Cấu hình hệ thống
 router.put('/settings', adminController.updateSettings);
 

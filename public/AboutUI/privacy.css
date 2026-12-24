@@ -1,0 +1,19 @@
+/* Chính sách quyền riêng tư: one sheet of plain reading text in the Genkō look (DESIGN.md). */
+.privacy-page {
+    max-width: calc(var(--ds-measure) + 2 * var(--ds-space-6));
+    margin: 0 auto var(--ds-space-6);
+    padding: clamp(var(--ds-space-4), 4vw, var(--ds-space-6));
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-base);
+    line-height: var(--ds-leading-body);
+    overflow-wrap: anywhere;
+}
+.privacy-page h1 { margin: 0; font-size: var(--ds-text-2xl); line-height: var(--ds-leading-snug); }
+.privacy-page h2 { margin: var(--ds-space-6) 0 0; font-size: var(--ds-text-lg); line-height: var(--ds-leading-snug); }
+.privacy-page p { margin: var(--ds-space-3) 0 0; }
+.privacy-page ul { display: grid; gap: var(--ds-space-2); margin: var(--ds-space-3) 0 0; padding-inline-start: 1.25rem; }
+.privacy-page a { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+.privacy-page .privacy-date { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }

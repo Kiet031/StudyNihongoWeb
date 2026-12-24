@@ -3,11 +3,18 @@ const db = require('../config/db');
 const { createStore } = require('../services/readingNewsStore');
 const { createReadingNews } = require('../services/readingNews');
 const { MINUTE } = require('../services/readingNewsSources');
+const { createListeningVideos } = require('../services/listeningVideos');
 
 const news = createReadingNews(createStore(db), { apiKey: process.env.GNEWS_API_KEY });
+const videos = createListeningVideos();
 
 function logFailure(error) {
     console.warn('[reading-news]', error.code || error.name);
+}
+
+// The videos of "Nghe qua video" are checked by the same daily job. A failure there never fails the news.
+function checkVideos() {
+    return videos.refresh().catch(error => console.warn('[listening-videos]', error.code || error.message));
 }
 
 function handle(action) {
@@ -33,6 +40,8 @@ function startScheduling() {
     const sync = () => news.sync().catch(logFailure);
     sync();
     setInterval(sync, 5 * MINUTE).unref();
+    checkVideos();
+    setInterval(checkVideos, 60 * MINUTE).unref();
 }
 
 module.exports = {
@@ -51,7 +60,8 @@ module.exports = {
     }),
     cron: handle(async (req, res) => {
         if (!permittedCron(req)) return res.sendStatus(401);
-        const sources = await news.sync();
+        const checked = checkVideos();
+        const sources = await news.sync().finally(() => checked);
         const failed = sources.every(source => source.state === 'unavailable');
         res.status(failed ? 502 : 200).json({ success: !failed, sources });
     }),

@@ -39,6 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         'tab-suggestions': 'Duyệt đóng góp từ học viên và bản dịch từ AI.',
         'tab-vocabularies': 'Tìm kiếm và chỉnh sửa mục từ trong từ điển.',
         'tab-jlpt': 'Nhập, duyệt và công khai bộ đề cho học viên.',
+        'tab-videos': 'Chọn video YouTube cho học viên ngồi xem và nghe.',
         'tab-settings': 'Quản lý các liên kết hiển thị trên Hanano.'
     };
 
@@ -66,6 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (id === 'tab-settings') loadSettings();
         if (id === 'tab-jlpt') window.initJlptImport();
+        if (id === 'tab-videos') window.loadAdminVideos();
     }
 
     function selectFromLocation(focus) {
