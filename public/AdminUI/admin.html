@@ -47,6 +47,7 @@
                                 <button class="admin-tab" type="button" data-tab="tab-suggestions" aria-controls="tab-suggestions" aria-pressed="false"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>Đề xuất nghĩa</span><span id="suggestion-badge" aria-label="Số mục chờ duyệt">0</span></button>
                                 <button class="admin-tab" type="button" data-tab="tab-vocabularies" aria-controls="tab-vocabularies" aria-pressed="false"><i class="fa-solid fa-language" aria-hidden="true"></i><span>Từ vựng</span></button>
                                 <button class="admin-tab" type="button" data-tab="tab-jlpt" aria-controls="tab-jlpt" aria-pressed="false"><i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Kho đề JLPT</span></button>
+                                <button class="admin-tab" type="button" data-tab="tab-videos" aria-controls="tab-videos" aria-pressed="false"><i class="fa-solid fa-circle-play" aria-hidden="true"></i><span>Nghe qua video</span></button>
                                 <button class="admin-tab" type="button" data-tab="tab-settings" aria-controls="tab-settings" aria-pressed="false"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Cấu hình hệ thống</span></button>
                             </div>
                         </div>
@@ -739,6 +740,34 @@
                     </section>
                     <!-- JLPT importer: end -->
 
+                    <!-- Video YouTube của trang Nghe qua video (admin-videos.js) -->
+                    <div class="admin-tab-content" id="tab-videos">
+                        <div class="panel-header">
+                            <h2>Danh sách video</h2>
+                            <button class="admin-button admin-button--primary" type="button" id="video-add"><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm video</button>
+                        </div>
+                        <p class="admin-video-note" id="video-key-note" hidden><i class="fa-solid fa-key" aria-hidden="true"></i> Chưa thêm được video vì máy chủ chưa có <code>YOUTUBE_API_KEY</code>. Đặt khóa này trong <code>.env</code> (trên Vercel là Environment Variables) rồi khởi động lại.</p>
+                        <p class="admin-video-note" id="video-count" role="status"></p>
+                        <div class="table-container">
+                            <table class="admin-table admin-video-table">
+                                <thead>
+                                    <tr>
+                                        <th>Video</th>
+                                        <th>Cấp độ</th>
+                                        <th>Chủ đề</th>
+                                        <th>Trạng thái</th>
+                                        <th>Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="video-table-body">
+                                    <tr>
+                                        <td colspan="5" class="admin-table-status"><span role="status">Đang tải dữ liệu…</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <div class="admin-tab-content" id="tab-settings">
                         <form id="admin-settings-form" class="admin-settings-form" aria-labelledby="settings-links-title">
                             <h2 id="settings-links-title">Liên kết và thông tin liên hệ</h2>
@@ -909,11 +938,50 @@
         </div>
     </dialog>
 
+    <!-- Modal Thêm/Sửa video -->
+    <dialog id="video-modal" class="admin-dialog" aria-labelledby="video-modal-title">
+        <div class="admin-dialog-content">
+            <h2 id="video-modal-title">Thêm video</h2>
+            <form id="video-form">
+                <div class="form-group" id="video-link-group">
+                    <label for="video-link">Link YouTube</label>
+                    <input type="text" id="video-link" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" required>
+                </div>
+                <div class="admin-video-check" id="video-check" role="status"></div>
+                <div class="form-group">
+                    <label for="video-level">Cấp độ</label>
+                    <select id="video-level" required>
+                        <option value="">Chọn cấp độ</option>
+                        <option>N5</option>
+                        <option>N4</option>
+                        <option>N3</option>
+                        <option>N2</option>
+                        <option>N1</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="video-topic">Chủ đề (chọn trong gợi ý hoặc gõ chủ đề mới)</label>
+                    <input type="text" id="video-topic" list="video-topics" maxlength="40" autocomplete="off" required>
+                    <datalist id="video-topics"></datalist>
+                </div>
+                <div class="form-group">
+                    <label for="video-intro">Giới thiệu bằng tiếng Việt, một hai câu</label>
+                    <textarea id="video-intro" rows="3" maxlength="300" placeholder="Ví dụ: Đi dạo quanh ga Tokyo buổi tối. Người quay nói chậm, dễ đoán theo hình." required></textarea>
+                </div>
+                <div class="admin-dialog-actions">
+                    <button type="button" class="admin-button" id="video-cancel">Hủy</button>
+                    <button type="submit" class="admin-button admin-button--primary" id="video-save">Lưu video</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
     <script src="../Global/global-utils.js"></script>
     <script src="jlpt-answer-key.js"></script>
     <script src="jlpt-compose.js"></script>
     <script src="../vendor/sakuga-vfx/progress.js"></script>
     <script src="jlpt-import.js"></script>
+    <script src="admin-videos.js"></script>
     <script src="admin.js"></script>
 </body>
 

@@ -70,6 +70,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/rss-news', rssRoutes);
 app.use('/api/jlpt-exams', require('./routes/jlptPublicRoutes'));
 app.use('/api/tts', require('./routes/ttsRoutes'));
+app.use('/api/videos', require('./routes/videoRoutes').createVideoRouter());
 
 // Khởi động Server
 const PORT = process.env.PORT || 3000;

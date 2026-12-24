@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Hanano">
+    <script src="../Global/pwa.js" defer></script>
+    <title>Chính sách quyền riêng tư · Hanano</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="privacy.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content">
+                <article class="privacy-page">
+                    <h1>Chính sách quyền riêng tư</h1>
+                    <p>Trang này cho biết Hanano lưu gì về bạn, gửi gì cho dịch vụ bên ngoài, và bạn xóa dữ liệu của mình bằng cách nào.</p>
+
+                    <h2>Hanano lưu gì</h2>
+                    <ul>
+                        <li><strong>Tài khoản:</strong> tên đăng nhập, email, ảnh đại diện và mật khẩu ở dạng băm (không đọc ngược lại được). Nếu bạn đăng nhập bằng Google, Hanano nhận tên, email, ảnh và mã tài khoản Google của bạn, không nhận mật khẩu.</li>
+                        <li><strong>Việc học khi bạn đăng nhập:</strong> từ đã tra, bộ thẻ, thư mục, tiến độ ôn tập, điểm trò chơi, bình luận và góp ý nghĩa của từ.</li>
+                        <li><strong>Trên trình duyệt của bạn:</strong> một cookie giữ đăng nhập trong tối đa 7 ngày, các từ vừa tra và lựa chọn trong Cài đặt.</li>
+                        <li><strong>Địa chỉ IP:</strong> chỉ để giới hạn số lần thao tác trong một khoảng thời gian, như đăng nhập hay dịch bằng AI.</li>
+                    </ul>
+                    <p>Hanano không đặt quảng cáo và không gắn công cụ thống kê truy cập.</p>
+
+                    <h2 id="youtube">Video YouTube</h2>
+                    <p>Trang <a href="../VideoUI/video.html">Nghe qua video</a> dùng Dịch vụ API của YouTube (YouTube API Services) và trình phát của YouTube. Ảnh bìa và video được tải thẳng từ YouTube, nên khi bạn mở trang này:</p>
+                    <ul>
+                        <li>YouTube nhận được địa chỉ IP, loại trình duyệt của bạn và biết bạn xem video nào.</li>
+                        <li>YouTube có thể đặt cookie hoặc dùng công nghệ tương tự trên trình duyệt của bạn, và có thể hiện quảng cáo của họ trong video.</li>
+                        <li>Hanano không gửi thông tin tài khoản Hanano của bạn cho YouTube, và không lưu việc bạn đã xem video nào.</li>
+                    </ul>
+                    <p>Khi xem video, bạn đồng ý với <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Điều khoản dịch vụ của YouTube</a>. Google dùng dữ liệu thế nào được ghi trong <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Chính sách quyền riêng tư của Google</a>.</p>
+
+                    <h2>Dịch vụ khác mà Hanano dùng</h2>
+                    <ul>
+                        <li><strong>Google:</strong> đăng nhập bằng Google, phông chữ của trang và Gemini. Câu hỏi cho AI Sensei kèm vài lượt trò chuyện gần nhất, đoạn văn bạn nhờ dịch và từ cần AI giải nghĩa được gửi tới Gemini để tạo câu trả lời.</li>
+                        <li><strong>Microsoft Azure:</strong> chữ tiếng Nhật cần đọc thành tiếng được gửi tới Azure để tạo giọng đọc.</li>
+                        <li><strong>GNews:</strong> từ khóa bạn dùng để tìm thêm tin ở mục Luyện đọc.</li>
+                        <li><strong>Gmail:</strong> gửi mã xác nhận khi bạn đăng ký, và chuyển báo cáo bạn viết tới người quản trị.</li>
+                        <li><strong>Vercel và TiDB Cloud:</strong> nơi chạy trang web và lưu dữ liệu.</li>
+                        <li><strong>cdnjs, jsDelivr và SheetJS:</strong> nơi tải biểu tượng và thư viện của trang.</li>
+                    </ul>
+
+                    <h2>Xóa dữ liệu của bạn</h2>
+                    <ul>
+                        <li>Xóa từ đã tra ở trang <a href="../HistoryUI/history.html">Lịch sử</a>.</li>
+                        <li>Xóa tài khoản ở <a href="../ProfileUI/profile.html">trang tài khoản</a>. Bộ thẻ, tiến độ, điểm, bình luận và từ đã tra của bạn bị xóa cùng lúc và không khôi phục được.</li>
+                    </ul>
+
+                    <h2>Liên hệ</h2>
+                    <p>Bạn có câu hỏi về quyền riêng tư? Hãy viết cho <a href="about.html" id="privacy-contact">người quản trị Hanano</a>, hoặc gửi ở trang <a href="../ReportUI/report.html">Báo cáo</a>.</p>
+                    <p class="privacy-date">Cập nhật ngày 24/12/2026.</p>
+                </article>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="privacy.js"></script>
+</body>
+</html>

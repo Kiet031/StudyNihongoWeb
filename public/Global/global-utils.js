@@ -132,6 +132,7 @@ function getBasePath() {
         currentPath.includes('/ReportUI/') ||
         currentPath.includes('/AboutUI/') ||
         currentPath.includes('/SettingsUI/') ||
+        currentPath.includes('/VideoUI/') ||
         currentPath.includes('/TranslateUI/');
     return isSubFolder ? '../' : './';
 }
@@ -265,6 +266,10 @@ function renderLayout() {
                                 <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-newspaper"></i></span>
                                 <span class="nav-label">Đọc báo</span>
                             </a>
+                            <a href="${basePath}VideoUI/video.html" class="nav-item sub-item" data-path="video.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-circle-play"></i></span>
+                                <span class="nav-label">Nghe qua video</span>
+                            </a>
                             <a href="${basePath}JLPTUI/jlpt.html" class="nav-item sub-item" data-path="jlpt.html">
                                 <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-clipboard-check"></i></span>
                                 <span class="nav-label">Ôn/thi JLPT</span>
@@ -319,7 +324,7 @@ function renderLayout() {
     const hasFolderId = urlParams.get('folderId');
     const page = currentPath.split('/').pop() || 'index.html';
     // Pages inside a section light up that section's link: an article under Luyện đọc, the review under Thẻ ghi nhớ.
-    const sectionPage = { 'article.html': 'news.html', 'review.html': 'flashcard.html', 'explore.html': 'flashcard.html' }[page];
+    const sectionPage = { 'article.html': 'news.html', 'review.html': 'flashcard.html', 'explore.html': 'flashcard.html', 'privacy.html': 'about.html' }[page];
     document.querySelectorAll('.sidebar-nav [data-path], .top-navigation [data-path]').forEach(item => {
         const dataPath = item.dataset.path;
         const currentReadingSection = sectionPage === dataPath;

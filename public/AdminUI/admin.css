@@ -288,7 +288,7 @@
 .admin-search { margin-block-end: var(--admin-gap); }
 .admin-search-field { display: flex; align-items: center; gap: 0.55rem; }
 .admin-search-field > span { color: var(--admin-muted); }
-.admin-page :is(.admin-search, .admin-settings-form, .admin-dialog) :is(input:not([type="hidden"]), select) {
+.admin-page :is(.admin-search, .admin-settings-form, .admin-dialog) :is(input:not([type="hidden"]), select, textarea) {
     min-inline-size: 0;
     inline-size: 100%;
     min-block-size: var(--ds-touch);
@@ -439,6 +439,26 @@
     .hot-list li:nth-child(n+5) meter { animation-delay: 320ms; }
 }
 @keyframes admin-bar-draw { from { transform: scaleX(0); } }
+
+/* Nghe qua video: the table of videos and the answer from YouTube in the add dialog (admin-videos.js). */
+.admin-video-note { margin: 0 0 var(--admin-gap); color: var(--admin-muted); font-size: 0.9rem; line-height: 1.55; }
+.admin-video-note:empty, .admin-video-note[hidden] { display: none; }
+.admin-video-name, .admin-video-state { display: grid; gap: 0.2rem; min-inline-size: 0; }
+.admin-video-name a { color: inherit; font-weight: 700; }
+.admin-video-table small { color: var(--admin-muted); font-size: 0.85rem; line-height: 1.5; }
+.admin-video-check { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; min-inline-size: 0; }
+.admin-video-check:empty { display: none; }
+.admin-video-check p { flex: 1 1 11rem; min-inline-size: 0; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-video-check img { inline-size: 9rem; block-size: auto; aspect-ratio: 16 / 9; border-radius: var(--ds-radius-sm); background: var(--ds-paper-grid); }
+.admin-video-check .is-refused { color: var(--admin-danger); font-weight: 650; }
+.admin-dialog .form-group[hidden] { display: none; }
+.admin-dialog textarea { resize: vertical; line-height: 1.5; }
+@media (min-width: 64rem) {
+    .admin-video-table th:nth-child(2) { inline-size: 6rem; }
+    .admin-video-table th:nth-child(3) { inline-size: 18%; }
+    .admin-video-table th:nth-child(4) { inline-size: 28%; }
+    .admin-video-table :is(th, td[data-label="Hành động"]):last-child { inline-size: 8.25rem; }
+}
 
 /* Bộ thẻ công khai: one short line a set, the whole story on its own page (#tab-public-sets/<id>).
    Text is one colour (ink); colour lives in the side bar and the icons, and every state also has an icon and words. */

@@ -1,0 +1,156 @@
+/* Nghe qua video (video.html): the list and the watch view in the Genkō look (DESIGN.md). Mobile first. */
+.video-page {
+    display: grid;
+    gap: var(--ds-space-5);
+    width: min(100%, var(--ds-page-max));
+    margin-inline: auto;
+    padding-block-end: var(--ds-space-6);
+    color: var(--ds-ink);
+    overflow-wrap: anywhere;   /* YouTube titles and channel names can be one long word */
+}
+.video-page [hidden] { display: none; }
+.video-page :is(h1, h2, h3, p, ul, fieldset) { margin: 0; }
+.video-page ul { padding: 0; list-style: none; }
+.video-page .video-youtube { flex: none; filter: none; }   /* YouTube's mark keeps its own colours, in dark too */
+
+.video-header { display: grid; gap: var(--ds-space-2); }
+.video-header h1 { font-size: var(--ds-text-display); line-height: var(--ds-leading-tight); letter-spacing: var(--ds-tracking-display); }
+.video-lead { max-width: var(--ds-measure); color: var(--ds-ink-soft); line-height: var(--ds-leading-body); }
+
+/* Filters: levels are one segmented control, the topic a native select. */
+.video-filters { display: grid; gap: var(--ds-space-3); }
+.video-levels { display: grid; grid-template-columns: 1.5fr repeat(5, 1fr); min-width: 0; padding: 0; border: 0; }
+.video-levels label { position: relative; display: grid; }
+.video-levels input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: var(--ds-cursor-pointer, pointer); }
+.video-levels span {
+    display: grid;
+    place-content: center;
+    min-height: var(--ds-touch);
+    padding-inline: var(--ds-space-1);
+    border: var(--ds-border);
+    background: var(--ds-surface);
+    font-weight: var(--ds-weight-semibold);
+    white-space: nowrap;
+}
+.video-levels label + label span { border-inline-start: 0; }
+.video-levels label:first-of-type span { border-radius: var(--ds-radius-sm) 0 0 var(--ds-radius-sm); }
+.video-levels label:last-of-type span { border-radius: 0 var(--ds-radius-sm) var(--ds-radius-sm) 0; }
+.video-levels input:checked + span { background: var(--ds-marker); color: var(--ds-on-marker); }
+.video-levels input:focus-visible + span { outline: 2px solid var(--ds-focus); outline-offset: 2px; z-index: 1; }
+
+.video-topic { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--ds-space-3); }
+.video-topic label { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); font-weight: var(--ds-weight-semibold); }
+.video-topic select {
+    width: 100%;
+    min-height: var(--ds-touch);
+    padding: 0 var(--ds-space-3);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.video-message { display: grid; justify-items: start; gap: var(--ds-space-3); color: var(--ds-ink-soft); }
+.video-button {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-touch);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: var(--ds-ink);
+    font-size: var(--ds-text-sm);
+    font-weight: var(--ds-weight-semibold);
+    text-decoration: none;
+}
+
+/* List */
+.video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--ds-space-5); }
+.video-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: var(--ds-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-surface);
+    color: inherit;
+    text-decoration: none;
+    transition: transform var(--ds-duration-fast) var(--ds-ease-out);
+}
+.video-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: var(--ds-paper-grid); }
+.video-card .video-thumb { border-block-end: var(--ds-border); border-radius: 0.125rem 0.125rem 0 0; }
+.video-card-body { display: flex; flex: 1; flex-direction: column; gap: var(--ds-space-2); min-width: 0; padding: var(--ds-space-4); }
+/* YouTube titles run to 100 characters: three lines in a list, all of it on the watch page. */
+.video-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-family: var(--ds-font-jp);
+    font-size: var(--ds-text-lg);
+    font-weight: var(--ds-weight-bold);
+    line-height: 1.5;
+    word-break: auto-phrase;
+}
+.video-intro { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+.video-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+.video-level { padding: 0.1rem 0.4rem; border: 1px solid var(--ds-edge); border-radius: var(--ds-radius-sm); background: var(--ds-marker-wash); color: var(--ds-ink); font-weight: var(--ds-weight-bold); }
+.video-topic-name { color: var(--ds-moss); font-weight: var(--ds-weight-semibold); }
+.video-card .video-channel { display: flex; align-items: center; gap: var(--ds-space-2); margin-block-start: auto; padding-block-start: var(--ds-space-1); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
+
+/* Watch view. YouTube's rules: nothing is ever drawn over the player, and it is at least 200px tall (without the border). */
+.video-back { justify-self: start; display: inline-flex; align-items: center; gap: var(--ds-space-2); min-height: var(--ds-touch); color: var(--ds-ink); font-weight: var(--ds-weight-semibold); text-decoration: none; }
+.video-layout { display: grid; gap: var(--ds-space-6); align-items: start; }
+.video-main { display: grid; gap: var(--ds-space-3); min-width: 0; }
+.video-player {
+    inline-size: min(100%, max(22.25rem, (100dvh - 8rem) * 16 / 9));
+    min-inline-size: 0;   /* otherwise the minimum height widens the grid item past a 320px screen */
+    min-block-size: 12.75rem;
+    aspect-ratio: 16 / 9;
+    margin-inline: auto;
+    border: var(--ds-border);
+    background: #000;
+    box-shadow: var(--ds-shadow-stack);
+}
+.video-player iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
+.video-main h1 { margin-block-start: var(--ds-space-3); word-break: auto-phrase; font-family: var(--ds-font-jp); font-size: var(--ds-text-xl); line-height: 1.5; }
+.video-main .video-intro { max-width: var(--ds-measure); font-size: var(--ds-text-base); }
+
+.video-next { display: grid; gap: var(--ds-space-3); min-width: 0; }
+.video-next h2 { font-size: var(--ds-text-lg); }
+.video-next ul { display: grid; gap: var(--ds-space-3); }
+.video-row { display: grid; grid-template-columns: minmax(7.5rem, 9.5rem) minmax(0, 1fr); gap: var(--ds-space-3); align-items: start; color: inherit; text-decoration: none; }
+.video-row .video-thumb { border: var(--ds-border); border-radius: var(--ds-radius-sm); }
+.video-row .video-title { font-size: var(--ds-text-base); line-height: 1.45; }
+.video-row div { display: grid; gap: var(--ds-space-1); min-width: 0; }
+
+.video-note { max-width: var(--ds-measure); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+.video-note a { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
+
+.video-page :is(a, select):focus-visible { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
+.video-page :is(.video-card, .video-button):active { transform: scale(var(--ds-press-scale)); }
+
+@media (hover: hover) {
+    .video-card:hover { transform: translate(-0.125rem, -0.125rem); box-shadow: var(--ds-shadow-stack); }
+    .video-levels input:not(:checked):hover + span { background: var(--ds-marker-wash); }
+    .video-button:hover { box-shadow: var(--ds-shadow-stack-sm); }
+    :is(.video-card, .video-row):hover .video-title, .video-back:hover { text-decoration: underline; text-decoration-color: var(--ds-marker); text-decoration-thickness: 0.3em; text-underline-offset: calc(-0.1em + var(--ds-underline-shift)); text-decoration-skip-ink: none; }
+}
+
+@media (min-width: 48rem) {
+    .video-filters { grid-template-columns: minmax(0, 26rem) minmax(14rem, 18rem); justify-content: space-between; align-items: center; }
+}
+
+@media (min-width: 64rem) {
+    .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .video-layout { grid-template-columns: minmax(0, 1fr) 21rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .video-card { transition: none; }
+}
