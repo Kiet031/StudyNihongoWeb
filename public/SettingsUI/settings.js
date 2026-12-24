@@ -80,7 +80,7 @@
         if (control.dataset.setting === window.nihongoKanjiFont?.key) compareFonts(event.target.value);
         const value = event.target.type === 'checkbox' ? String(event.target.checked) : event.target.value;
         // Giao diện cần áp ngay, nên đi qua theme.js (cũng lưu luôn); các mục khác chỉ cần lưu.
-        const live = [window.nihongoTheme, window.nihongoKanjiFont].find(setting => setting?.key === control.dataset.setting);
+        const live = [window.nihongoTheme, window.nihongoKanjiFont, window.hananoAir].find(setting => setting?.key === control.dataset.setting);
         const saved = live ? live.set(value) : write(control.dataset.setting, value);
         saved ? report(event.target, 'Đã lưu') : report(event.target, blocked, false);
     });
@@ -99,6 +99,7 @@
         const ok = settings.every(control => remove(control.dataset.setting));
         window.nihongoTheme?.apply('system');
         window.nihongoKanjiFont?.set('default');
+        window.hananoAir?.set('true');
         fontBefore = 'default';
         fontPreview.hidden = true;
         load();

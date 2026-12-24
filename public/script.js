@@ -1005,6 +1005,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     refreshPracticeRecommendations();
 
+    // BÀI TẬP MỖI NGÀY: chuỗi ngày học và lối vào bài hôm nay (index.html #home-daily). Không tải được thì ẩn cả khối.
+    function setupHomeDaily() {
+        const block = document.getElementById('home-daily');
+        if (!block || !window.NihongoStreak) return;
+        const body = document.getElementById('home-daily-streak');
+        const go = document.getElementById('home-daily-go');
+        let request = 0;
+
+        async function load() {
+            const mine = ++request;
+            try {
+                await window.authSession?.ready;
+                let streak = null;
+                if (window.authSession?.isSignedIn()) {
+                    const response = await window.fetchWithAuth('/api/daily-exercise/streak');
+                    if (!response.ok) throw new Error(`Không tải được chuỗi ngày (${response.status}).`);
+                    streak = await response.json();
+                }
+                if (mine !== request) return;
+                window.NihongoStreak.render(body, streak, streak ? '' : 'Mỗi bài 10 câu, làm bao nhiêu bài tùy thích. Đăng nhập để có chuỗi ngày học.');
+                go.classList.toggle('is-done', Boolean(streak?.doneToday));
+                go.firstElementChild.textContent = streak?.doneToday ? 'Làm thêm bài nữa' : 'Làm bài hôm nay';
+                block.hidden = false;
+                block.removeAttribute('aria-busy');
+            } catch {
+                if (mine === request) block.hidden = true;
+            }
+        }
+        window.addEventListener('pageshow', event => { if (event.persisted) load(); });
+        document.addEventListener('nihongo:auth-changed', load);
+        load();
+    }
+    setupHomeDaily();
+
     // =========================================================
     // ÔN TẬP HÔM NAY: the desk calendar between the lookup and the tools (index.html #home-review, style.css 2b).
     // The queue comes from Global/review-due.js (shared with the set list); a visitor sees a labelled example.

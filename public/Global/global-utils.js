@@ -56,6 +56,7 @@ function forgetSession({ notifyTabs = false } = {}) {
     accessExpiresAt = 0;
     sessionId = null;
     sessionProfile = null;
+    window.hananoDecor?.save(null);
     if (document.readyState !== 'loading') notifyAuthChange();
 }
 
@@ -67,7 +68,10 @@ function refreshSession() {
         if (authRevision !== revision) return false;
         const res = await cookieRequest('/api/auth/refresh-token', undefined, expectedSession);
         if (!res.ok) {
-            if (res.status === 401 && expectedSession && authRevision === revision) forgetSession();
+            if (res.status === 401 && authRevision === revision) {
+                if (expectedSession) forgetSession();
+                else window.hananoDecor?.save(null);   // phiên đã hết từ lần mở web trước
+            }
             return false;
         }
         const data = await res.json();
@@ -100,6 +104,7 @@ function signIn(path, credentials) {
             authRevision += 1;
             setAccessToken(data);
             sessionProfile = { username: data.username, avatar: data.avatar, role: data.role };
+            window.hananoDecor?.save(null);   // món của người vừa đăng nhập: checkLoginStatus hỏi máy chủ
             notifyAuthChange();
         }
         return { ok: res.ok, data };
@@ -123,6 +128,7 @@ function getBasePath() {
     const currentPath = window.location.pathname;
     const isSubFolder = currentPath.includes('/AIUI/') ||
         currentPath.includes('/FlashCard/') ||
+        currentPath.includes('/DailyUI/') ||
         currentPath.includes('/HistoryUI/') ||
         currentPath.includes('/AdminUI/') ||
         currentPath.includes('/JLPTUI/') ||
@@ -143,6 +149,7 @@ function getBasePath() {
 document.addEventListener("DOMContentLoaded", async () => {
     renderLayout(); // Bơm Header & Sidebar
     renderPopups(); // Bơm Auth Modal, Confirm, Toast
+    loadAir();
 
     await window.authSession.ready;
     checkLoginStatus();
@@ -190,6 +197,7 @@ function renderLayout() {
                     <a href="${basePath}AIUI/aiChat.html" data-path="aiChat.html">AI Sensei</a>
                     <a href="${basePath}FlashCard/flashcard.html" data-path="flashcard.html">Thẻ ghi nhớ</a>
                     <a href="${basePath}RssNews/news.html" data-path="news.html">Luyện đọc</a>
+                    <a href="${basePath}VideoUI/video.html" data-path="video.html">Luyện nghe</a>
                     <a href="${basePath}JLPTUI/jlpt.html" data-path="jlpt.html">Ôn/thi JLPT</a>
                 </nav>
 
@@ -210,6 +218,7 @@ function renderLayout() {
 
                             <a href="${basePath}ProfileUI/profile.html" class="dropdown-item" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-user"></i> Thông tin tài khoản</a>
                             <a href="${basePath}SettingsUI/settings.html" class="dropdown-item" id="btn-open-settings" style="text-decoration: none; color: inherit; display: block;"><i class="fa-solid fa-gear" aria-hidden="true"></i> Cài đặt</a>
+                            <a href="${basePath}DailyUI/shop.html#kho" class="dropdown-item"><i class="fa-solid fa-box-open" aria-hidden="true"></i> Kho đồ</a>
                             <button type="button" class="dropdown-item" id="btn-toggle-theme" aria-pressed="false"><i class="fa-regular fa-moon" aria-hidden="true"></i> Giao diện tối</button>
                             <button class="dropdown-item text-danger" id="btn-logout"><i class="fa-solid fa-sign-out-alt"></i> Đăng xuất</button>
                         </div>
@@ -218,6 +227,7 @@ function renderLayout() {
             </header>
         `;
         appLayout.insertAdjacentHTML('afterbegin', headerHTML);
+        showOrnament();
     }
 
     // --- BƠM SIDEBAR ---
@@ -250,6 +260,10 @@ function renderLayout() {
                         
                         <div class="nav-submenu" id="practice-navigation" hidden>
                           <div class="nav-submenu-inner">
+                            <a href="${basePath}DailyUI/daily.html" class="nav-item sub-item" data-path="daily.html">
+                                <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-calendar-check"></i></span>
+                                <span class="nav-label">Bài tập mỗi ngày</span>
+                            </a>
                             <a href="${basePath}FlashCard/flashcard.html" class="nav-item sub-item" data-path="flashcard.html">
                                 <span aria-hidden="true" class="nav-icon"><i class="fa-solid fa-clone"></i></span>
                                 <span class="nav-label">Thẻ Ghi Nhớ</span>
@@ -323,8 +337,8 @@ function renderLayout() {
     const urlParams = new URLSearchParams(window.location.search);
     const hasFolderId = urlParams.get('folderId');
     const page = currentPath.split('/').pop() || 'index.html';
-    // Pages inside a section light up that section's link: an article under Luyện đọc, the review under Thẻ ghi nhớ.
-    const sectionPage = { 'article.html': 'news.html', 'review.html': 'flashcard.html', 'explore.html': 'flashcard.html', 'privacy.html': 'about.html' }[page];
+    // Pages inside a section light up that section's link: an article under Luyện đọc, the review under Thẻ ghi nhớ, the GEM shop under Bài tập mỗi ngày.
+    const sectionPage = { 'article.html': 'news.html', 'review.html': 'flashcard.html', 'explore.html': 'flashcard.html', 'privacy.html': 'about.html', 'shop.html': 'daily.html' }[page];
     document.querySelectorAll('.sidebar-nav [data-path], .top-navigation [data-path]').forEach(item => {
         const dataPath = item.dataset.path;
         const currentReadingSection = sectionPage === dataPath;
@@ -465,6 +479,49 @@ function renderPopups() {
         `;
         document.body.insertAdjacentHTML('beforeend', authHTML);
     }
+}
+
+// Món người học bày trên thanh đầu trang (window.hananoDecor ở theme.js), cạnh ảnh đại diện. Có món thì mới tải tranh.
+let ornamentScript;
+function showOrnament() {
+    const menu = document.getElementById('header-user-menu');
+    const shown = menu?.querySelector('.header-ornament');
+    const item = window.hananoDecor?.get().header;
+    if (!menu || shown?.dataset.item === item) return;
+    shown?.remove();
+    const art = window.HananoOrnaments?.ART[item];
+    if (art) {
+        menu.insertAdjacentHTML('afterbegin', `<a class="header-ornament" data-item="${item}" href="${getBasePath()}DailyUI/shop.html#kho-header" aria-label="Đổi món bày trên thanh đầu trang">${art}</a>`);
+    } else if (item && !window.HananoOrnaments && !ornamentScript) {
+        ornamentScript = document.createElement('script');
+        ornamentScript.src = `${getBasePath()}Global/ornaments.js`;
+        ornamentScript.addEventListener('load', showOrnament);
+        document.head.append(ornamentScript);
+    }
+}
+window.addEventListener('hanano-decor', showOrnament);
+
+// Hiệu ứng bay (Global/air.js) chỉ tải khi đang dùng một hiệu ứng và không tắt ở Cài đặt, sau khi trang đã hiện xong.
+let airScript;
+function loadAir() {
+    if (airScript || !window.hananoDecor?.get().air || !window.hananoAir.on()) return;
+    if (document.readyState !== 'complete') return window.addEventListener('load', loadAir, { once: true });
+    airScript = document.createElement('script');
+    airScript.src = `${getBasePath()}Global/air.js`;
+    document.head.append(airScript);
+}
+window.addEventListener('hanano-decor', loadAir);
+
+// Người học có thể đã đổi món ở máy khác, nên mười phút hỏi lại máy chủ một lần.
+async function syncDecor() {
+    const decor = window.hananoDecor, at = decor?.get().at, revision = authRevision;
+    if (!decor || Math.abs(Date.now() - at) < 600000) return;
+    try {
+        const res = await fetchWithAuth('/api/daily-exercise/decor');
+        const latest = res.ok && await res.json();
+        // Trong lúc chờ, người học có thể đã đăng xuất hoặc vừa đổi món ở Kho đồ.
+        if (latest && revision === authRevision && at === decor.get().at) decor.save(latest);
+    } catch { /* mất mạng: giữ món đang có */ }
 }
 
 // ==========================================
@@ -818,6 +875,7 @@ window.checkLoginStatus = function () {
 
     if (signedIn) {
         window.loadSidebarFolders();
+        syncDecor();
     } else {
         const folderListContainer = document.getElementById('sidebar-folders-list');
         if (folderListContainer) folderListContainer.innerHTML = '';

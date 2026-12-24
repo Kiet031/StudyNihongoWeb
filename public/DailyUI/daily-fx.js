@@ -46,6 +46,16 @@ window.DailyFx = (() => {
         { transform: 'scale(.92) rotate(0deg)', offset: 0.62, easing: 'ease-out' },
         { transform: 'none', opacity: 1 }
     ], { duration: 420, delay, easing: 'ease-in' });
+    // Đổi chỗ: el đã nằm ở chỗ mới, cho nó bay từ khung cũ (from) sang, nổi trên các lá khác. Đang bay dở thì bay tiếp từ đúng chỗ đang thấy.
+    function glide(el, from, timing) {
+        el.getAnimations().forEach(run => run.cancel());
+        const to = el.getBoundingClientRect(), size = from.width / to.width;
+        const x = from.left + from.width / 2 - to.left - to.width / 2, y = from.top + from.height / 2 - to.top - to.height / 2;
+        if (Math.hypot(x, y) < 1 && Math.abs(size - 1) < 0.05) return;
+        const options = { duration: 340, easing: SOFT, ...timing };
+        move(el, [{ transform: `translate(${x}px, ${y}px) scale(${size})` }, { transform: 'none' }], options);
+        move(el.parentNode, [{ zIndex: 3 }, { zIndex: 3 }], options);
+    }
     // Con số cũ trôi lên, số mới đẩy vào từ dưới.
     function roll(box, before, delay) {
         if (calm()) return;
@@ -70,27 +80,72 @@ window.DailyFx = (() => {
         host.append(el);
         return el;
     }
-    const bit = (color, size, shape = PETAL, host) => layer(`<svg viewBox="-11 -13 22 26" fill="var(--${color})" stroke="var(--hk)" stroke-width="1.8" stroke-linejoin="round"><path d="${shape}"/></svg>`, size, size * 1.2, host);
+    // art: tên màu của một cánh hoa (hoặc hình shape), hay cả tranh svg của quản trò.
+    const bit = (art, size, shape = PETAL, host) => layer(art[0] === '<' ? art : `<svg viewBox="-11 -13 22 26" fill="var(--${art})" stroke="var(--hk)" stroke-width="1.8" stroke-linejoin="round"><path d="${shape}"/></svg>`, size, size * 1.2, host);
     // Mọi khung hình viết cùng một chuỗi hàm: khác chuỗi mà có scale(0) thì trình duyệt không nội suy, mảnh giấy sẽ đứng khựng.
     const at = (x, y, turn = 0, size = 1) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${Math.round(turn)}deg) scale(${size})`;
     const drop = (el, frames, options) => { el.animate(frames, { fill: 'both', ...options }).onfinish = () => el.remove(); };
 
-    // Cánh hoa bung ra từ mép lá bài rồi chao xuống như hoa rụng. Bay dưới đề bài và ô kết quả (z-index 1) nên không phủ lên chữ.
-    function burst(box, colors, count, reach, delay = 0) {
+    // Cách bay của từng loại mảnh, từ mép lá bài (x0, y0) tới chỗ (x, y) rồi tan. side: 1 là bên phải, -1 là bên trái. time: ngắn nhất, dài nhất.
+    const WAYS = {
+        petal: { time: [1000, 1450], path: (x0, y0, x, y, side) => [   // chao xuống như hoa rụng
+            { transform: at(x0, y0, 0, 0.2), easing: OUT },
+            { transform: at(x, y, side * 160), offset: 0.38, easing: 'ease-in-out' },
+            { transform: at(x + side * 16, y + 34, side * 230, 0.9), offset: 0.7, easing: 'ease-in' },
+            { transform: at(x - side * 6, y + 86, side * 330, 0) }
+        ] },
+        drift: { time: [1700, 2400], path: (x0, y0, x, y, side) => [   // lơ lửng như lông chim, bông tuyết
+            { transform: at(x0, y0, 0, 0.2), easing: OUT },
+            { transform: at(x, y - 12, side * 34), offset: 0.24, easing: 'ease-in-out' },
+            { transform: at(x - side * 24, y + 26, side * -30), offset: 0.52, easing: 'ease-in-out' },
+            { transform: at(x + side * 14, y + 62, side * 26), offset: 0.8, easing: 'ease-in-out' },
+            { transform: at(x - side * 4, y + 96, 0, 0) }
+        ] },
+        rise: { time: [1100, 1600], path: (x0, y0, x, y, side) => [   // bốc lên như lửa, bong bóng
+            { transform: at(x0, y0, 0, 0.2), easing: OUT },
+            { transform: at(x, y, side * -8, 1.15), offset: 0.3, easing: 'ease-in-out' },
+            { transform: at(x + side * 10, y - 54, side * 9, 0.85), offset: 0.66, easing: 'ease-in-out' },
+            { transform: at(x - side * 5, y - 120, 0, 0) }
+        ] },
+        splash: { time: [720, 1000], path: (x0, y0, x, y, side) => [   // bắn lên rồi rơi nhanh như nước
+            { transform: at(x0, y0, side * 50, 0.3), easing: OUT },
+            { transform: at(x, y - 44, side * 30), offset: 0.4, easing: 'ease-in' },
+            { transform: at(x + side * 24, y + 96, side * -12, 0.9), offset: 0.92 },
+            { transform: at(x + side * 25, y + 106, 0, 0) }
+        ] },
+        spin: { time: [560, 820], path: (x0, y0, x, y, side) => [   // phi thẳng, xoay tít
+            { transform: at(x0, y0, 0, 0.4) },
+            { transform: at(x0 + (x - x0) * 2.8, y0 + (y - y0) * 2.8, side * 1000), offset: 0.85 },
+            { transform: at(x0 + (x - x0) * 3.1, y0 + (y - y0) * 3.1, side * 1180, 0) }
+        ] },
+        twinkle: { time: [1000, 1500], path: (x0, y0, x, y) => [   // lấp lánh tại chỗ
+            { transform: at(x, y, -40, 0), easing: OUT },
+            { transform: at(x, y, 0, 1.25), offset: 0.25, easing: 'ease-in-out' },
+            { transform: at(x, y, 10, 0.4), offset: 0.5, easing: 'ease-in-out' },
+            { transform: at(x, y, 0, 1), offset: 0.72, easing: 'ease-in' },
+            { transform: at(x, y, 45, 0) }
+        ] },
+        bounce: { time: [1500, 2000], path: (x0, y0, x, y, side) => [   // rơi xuống, nảy hai lần rồi đứng yên
+            { transform: at(x0, y0, 0, 0.3), easing: OUT },
+            { transform: at(x, y - 40, side * 50), offset: 0.2, easing: 'ease-in' },
+            { transform: at(x + side * 8, y + 66, side * -24), offset: 0.44, easing: OUT },
+            { transform: at(x + side * 14, y + 36, side * 16), offset: 0.58, easing: 'ease-in' },
+            { transform: at(x + side * 19, y + 66, side * -10), offset: 0.72, easing: OUT },
+            { transform: at(x + side * 22, y + 56, side * 6), offset: 0.8, easing: 'ease-in' },
+            { transform: at(x + side * 24, y + 66), offset: 0.88 },
+            { transform: at(x + side * 24, y + 66, 0, 0) }
+        ] }
+    };
+    // Mảnh nhỏ bung ra từ mép lá bài. Bay dưới đề bài và ô kết quả (z-index 1) nên không phủ lên chữ.
+    function burst(box, arts, count, reach, delay = 0, way = 'petal') {
         if (calm()) return;
-        const cx = box.left + box.width / 2, cy = box.top + box.height / 2, all = less(count);
+        const cx = box.left + box.width / 2, cy = box.top + box.height / 2, all = less(count), { time, path } = WAYS[way];
         for (let i = 0; i < all; i++) {
-            const angle = (i + random(0, 0.8)) / all * 6.283, cos = Math.cos(angle), sin = Math.sin(angle), size = random(11, 21), way = cos < 0 ? -1 : 1;
+            const angle = (i + random(0, 0.8)) / all * 6.283, cos = Math.cos(angle), sin = Math.sin(angle), art = arts[i % arts.length], size = art[0] === '<' ? random(17, 27) : random(11, 21);
             const edge = Math.min(box.width / 2 / Math.max(Math.abs(cos), 0.01), box.height / 2 / Math.max(Math.abs(sin), 0.01)), far = edge + reach * random(0.45, 1.05);
-            const x = cx - size / 2, y = cy - size / 2, tx = x + cos * far, ty = y + sin * far;
-            const petal = bit(colors[i % colors.length], size);
-            petal.style.zIndex = 1;
-            drop(petal, [
-                { transform: at(x + cos * edge, y + sin * edge, 0, 0.2), easing: OUT },
-                { transform: at(tx, ty, way * 160), offset: 0.38, easing: 'ease-in-out' },
-                { transform: at(tx + way * 16, ty + 34, way * 230, 0.9), offset: 0.7, easing: 'ease-in' },
-                { transform: at(tx - way * 6, ty + 86, way * 330, 0) }
-            ], { duration: random(1000, 1450), delay });
+            const x = cx - size / 2, y = cy - size / 2, el = bit(art, size);
+            el.style.zIndex = 1;
+            drop(el, path(x + cos * edge, y + sin * edge, x + cos * far, y + sin * far, cos < 0 ? -1 : 1), { duration: random(...time), delay: way === 'twinkle' ? delay + random(0, 420) : delay });
         }
     }
     // Gió thổi hoa ngang phòng, bay sau các lá bài nên không che chữ.
@@ -108,17 +163,14 @@ window.DailyFx = (() => {
         }
     }
     const SCRAP = 'M-6 -9H6V9H-6Z', PAPERS = ['hp', 'hy', 'hb', 'hs', 'hw', 'hr'];
-    function confetti(count = 90) {
+    // Hết ván: giấy màu rơi khắp màn hình, hoặc mảnh riêng của quản trò. up: bay từ dưới lên, không lộn vòng.
+    function confetti(count = 90, arts = PAPERS, up) {
         if (calm()) return;
-        const width = innerWidth, high = innerHeight;
+        const width = innerWidth, high = innerHeight, y = [-40, high * 0.35, high * 0.7, high + 40], turn = up ? 8 : 200;
+        if (up) y.reverse();
         for (let i = 0; i < less(count); i++) {
-            const x = random(0, width), sway = random(30, 90);
-            drop(bit(PAPERS[i % 6], random(11, 20), i % 3 ? SCRAP : PETAL), [
-                { transform: at(x, -40) },
-                { transform: at(x + sway, high * 0.35, 200) },
-                { transform: at(x - sway, high * 0.7, 420) },
-                { transform: at(x, high + 40, 640) }
-            ], { duration: random(1900, 3600), delay: random(0, 700) });
+            const x = random(0, width), sway = random(30, 90), art = arts[i % arts.length];
+            drop(bit(art, art[0] === '<' ? random(18, 32) : random(11, 20), i % 3 ? SCRAP : PETAL), y.map((top, step) => ({ transform: at(x + [0, sway, -sway, 0][step], top, up ? [0, turn, -turn, 0][step] : step * turn) })), { duration: random(1900, 3600), delay: random(0, 700) });
         }
     }
     // Khói nhỏ khi đèn lồng tắt.
@@ -131,6 +183,42 @@ window.DailyFx = (() => {
                 { transform: at(x, y + 8, 0, 0.3) }, { transform: at(x + side * 6, y - 12), offset: 0.5 }, { transform: at(x + side * 9, y - 28, 0, 0) }
             ], { duration: 620, delay: delay + i * 50, easing: 'ease-out' });
         }
+    }
+    // Khói trùm lấy một chỗ, cho các bạn biết biến hình.
+    function poof(box, delay = 0) {
+        if (calm()) return;
+        const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+        for (let i = 0; i < 9; i++) {
+            const angle = i / 9 * 6.283, size = random(0.3, 0.46) * box.width, x = cx - size / 2, y = cy - size * 0.6, dx = Math.cos(angle) * box.width * 0.42, dy = Math.sin(angle) * box.height * 0.42;
+            const el = bit('hw', size, 'M-9 0A9 9 0 1 1 9 0A9 9 0 1 1 -9 0Z');
+            el.style.zIndex = 1;
+            drop(el, [
+                { transform: at(x, y, 0, 0.3), easing: OUT }, { transform: at(x + dx, y + dy, 0, 1.1), offset: 0.4, easing: 'ease-in' }, { transform: at(x + dx * 1.35, y + dy * 1.35 - 18, 0, 0) }
+            ], { duration: random(480, 680), delay });
+        }
+    }
+    // Vòng sóng loang ra từ (x, y); flat dưới 1 thì dẹt như trên mặt nước.
+    function ripple(x, y, size, { color = 'hk', flat = 1, delay = 0 } = {}) {
+        if (calm()) return;
+        const el = layer(`<svg viewBox="-20 -20 40 40" fill="none" stroke="var(--${color})" stroke-width="2.4"><ellipse rx="18" ry="${18 * flat}"/></svg>`, size, size);
+        el.style.zIndex = 1;
+        drop(el, [{ transform: at(x - size / 2, y - size / 2, 0, 0.2), opacity: 1 }, { transform: at(x - size / 2, y - size / 2, 0, 1.5), opacity: 0 }], { duration: 560, delay, easing: OUT });
+    }
+    // Chữ tượng thanh như trong truyện tranh, bật từng chữ cạnh quản trò rồi tan. Chỉ để ngắm: nghĩa của nó nằm ở cửa hàng.
+    function shout(text, box, color = 'hy', delay = 120, right) {
+        if (calm()) return;
+        const letters = [...text], width = box.width * Math.min(0.42 + letters.length * 0.12, 1.15), high = width * 46 / (letters.length * 30 + 12);
+        const el = layer(`<svg viewBox="0 0 ${letters.length * 30 + 12} 46">${letters.map((letter, i) => `<text x="${21 + i * 30}" y="${i % 2 ? 33 : 38}" transform="rotate(${i % 2 ? 7 : -8} ${21 + i * 30} 26)">${letter}</text>`).join('')}</svg>`, width, high);
+        el.classList.add('daily-shout');
+        el.style.setProperty('--ink', `var(--${color})`);
+        const x = right ? box.right - width * 0.26 : box.left - width * 0.74, y = box.top - high * 0.1;
+        drop(el, [
+            { transform: at(x + 10, y + 14, 4, 0.2), opacity: 0, easing: SPRING },
+            { transform: at(x, y, -9), opacity: 1, offset: 0.2 },
+            { transform: at(x - 2, y - 3, -7, 1.03), opacity: 1, offset: 0.78, easing: 'ease-in' },
+            { transform: at(x - 6, y - 14, -7, 0.9), opacity: 0 }
+        ], { duration: 1250, delay });
+        el.querySelectorAll('text').forEach((letter, i) => move(letter, [{ translate: '0 0' }, { translate: '0 -5px' }, { translate: '0 0' }], { duration: 240, delay: delay + 160 + i * 55 }));
     }
     // Một lá bay theo đường cong từ ô này sang ô khác, luồn dưới các lá bài khác (z-index -1) nên không che chữ nào.
     function fly(from, to, html, { duration = 460, delay = 0, spin = 360, tilt = 0, lift = 60 } = {}) {
@@ -222,5 +310,5 @@ window.DailyFx = (() => {
         room.addEventListener('focusin', event => { const box = event.target.getBoundingClientRect(); look(box.left + box.width / 2, box.top + box.height / 2); });
     }
 
-    return { calm, move, pop, shake, slap, swing, hop, tilt, draw, stamp, roll, later, nextTurn, burst, gust, confetti, puff, fly, cover, hit, wreath, split, watch, SPRING };
+    return { calm, move, pop, shake, slap, swing, hop, tilt, draw, stamp, glide, roll, later, nextTurn, random, less, layer, bit, at, drop, burst, gust, confetti, puff, poof, ripple, shout, fly, cover, hit, wreath, split, watch, SPRING };
 })();

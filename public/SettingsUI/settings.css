@@ -116,6 +116,7 @@ fieldset.setting > .setting-control { margin-block-start: var(--ds-space-3); }
     font-size: var(--ds-text-sm);
     line-height: 1.55;
 }
+.setting-desc a { color: var(--ds-ink); font-weight: var(--ds-weight-semibold); }
 
 .setting-control {
     display: flex;
@@ -307,7 +308,7 @@ kbd {
 .setting-saved.is-error { color: var(--ds-shu-deep); white-space: normal; }
 .setting-saved.is-fading { opacity: 0; }
 
-:is(.choice:has(:focus-visible), .switch-input:focus-visible, .settings-button:focus-visible, .settings-index a:focus-visible, .setting-control :is(select, input):focus-visible) {
+:is(.choice:has(:focus-visible), .switch-input:focus-visible, .settings-button:focus-visible, .settings-index a:focus-visible, .setting-desc a:focus-visible, .setting-control :is(select, input):focus-visible) {
     outline: 2px solid var(--ds-focus);
     outline-offset: 2px;
     box-shadow: 0 0 0 5px var(--ds-focus-halo);

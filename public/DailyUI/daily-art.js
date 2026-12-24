@@ -1,12 +1,8 @@
-// Tranh của trang Bài tập mỗi ngày: mười lá bài hoa (花かるた), căn phòng, phong cảnh và các bạn chơi.
-// Vẽ bằng SVG phẳng viền mực như phần còn lại của web; màu lấy từ biến --h* trong daily.css nên tự đổi theo giao diện sáng, tối.
+// Tranh của trang Bài tập mỗi ngày: mười lá bài hoa (花かるた), căn phòng, phong cảnh và các bạn chơi. Quản trò ở daily-hosts.js.
+// Vẽ bằng SVG phẳng viền mực như phần còn lại của web; màu lấy từ biến --h* trong nihongo.css và daily.css nên tự đổi theo giao diện sáng, tối.
 window.DailyArt = (() => {
-    const f1 = n => +n.toFixed(2);
+    const { f1, at, dot, oval, path, svg, ring, sakura, grin, snout } = window.HananoOrnaments;
     const pol = (r, deg) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)];   // 0 độ là hướng lên
-    const at = (x, y, body, rot = 0, s = 1) => `<g transform="translate(${f1(x)} ${f1(y)})${rot ? ` rotate(${rot})` : ''}${s !== 1 ? ` scale(${s})` : ''}">${body}</g>`;
-    const ring = (n, body, off = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${f1(off + i * 360 / n)})">${body}</g>`).join('');
-    const dot = (x, y, r, fill, line = 1) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="var(--${fill})"${line ? '' : ' stroke="none"'}/>`;
-    const path = (d, fill = 'none', extra = '') => `<path d="${d}" fill="${fill === 'none' ? 'none' : `var(--${fill})`}" ${extra}/>`;
 
     // bông cánh tròn nối nhau, cùng kiểu nét với hanamaru của logo
     function scallop(n, r, bulge = 1.12) {
@@ -14,7 +10,6 @@ window.DailyArt = (() => {
         return `M${p[0].map(f1)}${p.slice(1).concat([p[0]]).map(q => `A${a} ${a} 0 0 1 ${q.map(f1)}`).join('')}Z`;
     }
     const ume = (r, c = 'hp') => `${path(scallop(5, r, 1.25), c)}${ring(5, `<path d="M0 ${f1(-r * 0.2)}V${f1(-r * 0.5)}" stroke-width=".9"/><circle cy="${f1(-r * 0.56)}" r=".9" fill="var(--hk)" stroke="none"/>`, 36)}${dot(0, 0, f1(r * 0.2), 'hy')}`;
-    const sakura = (r, c = 'hp2') => `${ring(5, path(`M0 0C${f1(-r * 0.62)} ${f1(-r * 0.3)} ${f1(-r * 0.52)} ${f1(-r * 0.92)} ${f1(-r * 0.2)} ${f1(-r)}L0 ${f1(-r * 0.8)}L${f1(r * 0.2)} ${f1(-r)}C${f1(r * 0.52)} ${f1(-r * 0.92)} ${f1(r * 0.62)} ${f1(-r * 0.3)} 0 0Z`, c))}${ring(5, `<path d="M0 0V${f1(-r * 0.42)}" stroke="var(--hr)" stroke-width=".9"/>`)}${dot(0, 0, f1(r * 0.15), 'hy')}`;
     const kikyo = (r, c = 'hb', c2 = 'hb2') => `${ring(5, path(`M0 ${f1(-r * 0.1)}C${f1(-r * 0.56)} ${f1(-r * 0.34)} ${f1(-r * 0.4)} ${f1(-r * 0.74)} 0 ${f1(-r)}C${f1(r * 0.4)} ${f1(-r * 0.74)} ${f1(r * 0.56)} ${f1(-r * 0.34)} 0 ${f1(-r * 0.1)}Z`, c))}${ring(5, `<path d="M0 ${f1(-r * 0.24)}V${f1(-r * 0.7)}" stroke="var(--${c2})" stroke-width="1.2"/>`)}${path(scallop(5, r * 0.26, 1.2), 'hw')}${dot(0, 0, f1(r * 0.1), 'hy')}`;
     const kiku = (r, c = 'hy', c2 = 'hw', n = 13) => {
         const petal = (a, b, w) => `M${f1(-w * 0.6)} ${f1(-a)}L${f1(-w)} ${f1(-b)}A${f1(w)} ${f1(w)} 0 0 1 ${f1(w)} ${f1(-b)}L${f1(w * 0.6)} ${f1(-a)}Z`;
@@ -86,30 +81,24 @@ window.DailyArt = (() => {
     const BACK = wrap(fill('ha') + `<rect x="7" y="7" width="46" height="82" rx="2" stroke="var(--hb)" stroke-width="1.1"/><g stroke="var(--hb)" stroke-width="26" transform="translate(30 48) scale(.098) translate(-256 -256)"><path d="${BLOOM}"/><path d="${NO}" stroke="var(--hb2)"/></g>` + [[30, 17], [30, 79]].map(([x, y]) => at(x, y, `<path d="${scallop(5, 4.6, 1.2)}" stroke="var(--hb)" stroke-width="1.1"/>`)).join(''));
 
     /* ───── Căn phòng: nhân vật, phong cảnh, đồ vật ───── */
-    const svg = (cls, w, h, body, line = 2.2) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" fill="none" stroke="var(--hk)" stroke-width="${line}" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body}</svg>`;
-    const oval = (x, y, rx, ry, c, line = 1) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${rx}" ry="${ry}" fill="var(--${c})"${line ? '' : ' stroke="none"'}/>`;
     const flip = (body, w) => body + `<g transform="translate(${w} 0) scale(-1 1)">${body}</g>`;   // vẽ nửa trái, soi gương ra nửa phải
 
     // Mặt có ba kiểu, CSS bật theo data-mood của phòng: m-calm (đang chơi), m-happy (đúng), m-sorry (trượt).
+    // mx: giữa mặt, gap: từ đó tới mỗi mắt, ey và my: bề cao của mắt và miệng.
+    const two = (mx, gap, draw) => draw(mx - gap, -1) + draw(mx + gap, 1);
+    const eyes = (mx, gap, ey, rx = 5, ry = 6.2) => two(mx, gap, x => oval(x, ey, rx, ry, 'hk', 0) + `<circle cx="${f1(x + rx * 0.3)}" cy="${f1(ey - ry * 0.36)}" r="${f1(rx * 0.38)}" fill="#fff" stroke="none"/>`);
+    const brows = (mx, gap, y) => two(mx, gap, (x, s) => `<path d="M${x + s * 8} ${y - 4}Q${x} ${y - 7} ${x - s * 7} ${y - 11}" stroke-width="2.8"/>`);
+    const frown = (mx, my) => `<path d="M${mx - 8} ${my + 7}Q${mx - 4} ${my + 2} ${mx} ${my + 6}T${mx + 8} ${my + 5}"/>`;
+    const sweat = (x, y) => `<path d="M${x} ${y}C${x - 7} ${y + 11} ${x + 7} ${y + 11} ${x} ${y}Z" fill="var(--hs)"/>`;
+    const look = body => `<g class="look">${body}</g>`;   // mắt nhìn theo con trỏ (daily-fx.js)
+    const faces = (calm, happy, sorry) => `<g class="m-calm">${calm}</g><g class="m-happy">${happy}</g><g class="m-sorry">${sorry}</g>`;
     function mood(mx, gap, ey, my, { rx = 5, ry = 6.2, nose = 'hp', cheek = 22 } = {}) {
-        const two = f => f(mx - gap, -1) + f(mx + gap, 1);
-        const eye = x => oval(x, ey, rx, ry, 'hk', 0) + `<circle cx="${f1(x + rx * 0.3)}" cy="${f1(ey - ry * 0.36)}" r="${f1(rx * 0.38)}" fill="#fff" stroke="none"/>`;
-        const lips = `<path d="M${mx} ${my - 2}V${my + 1}Q${mx - 5} ${my + 8} ${mx - 11.5} ${my + 3.4}M${mx} ${my + 1}Q${mx + 5} ${my + 8} ${mx + 11.5} ${my + 3.4}"/>`;
-        return two(x => oval(x + (x < mx ? -1 : 1) * (cheek - gap * 0.35), my, 6.6, 4.2, 'hp', 0)) +
-            `<g class="m-calm"><g class="look">${two(eye)}</g>${lips}</g>` +
-            `<g class="m-happy">${two(x => `<path d="M${x - rx - 3} ${ey + 3}Q${x} ${ey - 9} ${x + rx + 3} ${ey + 3}" stroke-width="3.4"/>`)}<path d="M${mx - 10} ${my + 1}Q${mx} ${my + 5} ${mx + 10} ${my + 1}Q${mx + 8} ${my + 16} ${mx} ${my + 16}T${mx - 10} ${my + 1}Z" fill="var(--hr)"/><path d="M${mx - 5} ${my + 13}Q${mx} ${my + 8} ${mx + 5} ${my + 13}Q${mx} ${my + 17} ${mx - 5} ${my + 13}Z" fill="var(--hp)" stroke="none"/></g>` +
-            `<g class="m-sorry">${two(eye)}${two((x, s) => `<path d="M${x + s * 8} ${ey - ry - 4}Q${x} ${ey - ry - 7} ${x - s * 7} ${ey - ry - 11}" stroke-width="2.8"/>`)}<path d="M${mx - 8} ${my + 7}Q${mx - 4} ${my + 2} ${mx} ${my + 6}T${mx + 8} ${my + 5}"/><path d="M${mx + gap * 1.72} ${ey - 24}C${mx + gap * 1.72 - 7} ${ey - 13} ${mx + gap * 1.72 + 7} ${ey - 13} ${mx + gap * 1.72} ${ey - 24}Z" fill="var(--hs)"/></g>` +
-            `<path d="M${mx - 4.8} ${my - 7.4}Q${mx} ${my - 9.6} ${mx + 4.8} ${my - 7.4}Q${mx + 3.6} ${my - 2.4} ${mx} ${my - 2}Q${mx - 3.6} ${my - 2.4} ${mx - 4.8} ${my - 7.4}Z" fill="var(--${nose})"/>`;
+        const pair = eyes(mx, gap, ey, rx, ry);
+        return two(mx, gap, x => oval(x + (x < mx ? -1 : 1) * (cheek - gap * 0.35), my, 6.6, 4.2, 'hp', 0)) +
+            faces(look(pair) + `<path d="M${mx} ${my - 2}V${my + 1}Q${mx - 5} ${my + 8} ${mx - 11.5} ${my + 3.4}M${mx} ${my + 1}Q${mx + 5} ${my + 8} ${mx + 11.5} ${my + 3.4}"/>`,
+                grin(mx, gap, ey, my, rx), pair + brows(mx, gap, ey - ry) + frown(mx, my) + sweat(mx + gap * 1.72, ey - 24)) +
+            snout(mx, my, nose);
     }
-
-    // Mèo tam thể cầm lá bài đọc: đầu ló sau lá, hai chân vịn mép lá.
-    const HEAD = 'M27 68C25 38 49 23 80 23S135 38 133 68C132 94 111 108 80 108S28 94 27 68Z';
-    const cat = () => svg('daily-cat', 160, 112,
-        path('M33 52C28 35 26 19 29 8C30 4 34 3 37 6C48 13 58 21 64 29Z', 'ho') + path('M127 52C132 35 134 19 131 8C130 4 126 3 123 6C112 13 102 21 96 29Z', 'hc') +
-        path('M39 37C36 29 35 21 36 15C43 19 49 25 53 29Z', 'hp', 'stroke="none"') + path('M121 37C124 29 125 21 124 15C117 19 111 25 107 29Z', 'hp', 'stroke="none"') +
-        path(HEAD, 'hw') + path('M27 68C25 45 40 29 68 24C71 37 63 50 48 52C37 54 30 60 27 68Z', 'ho', 'stroke="none"') + path('M133 68C135 45 119 28 91 23.6C89 37 98 50 112 52C123 54 130 60 133 68Z', 'hc', 'stroke="none"') + path(HEAD) +
-        '<path d="M33 80L10 76M34 87L12 90M127 80L150 76M126 87L148 90" stroke-width="1.6"/>' + mood(80, 22, 70, 86) + at(42, 24, sakura(10.5, 'hp'), -12));
-    const paws = () => svg('daily-paws', 160, 34, flip(path('M22 2V17C22 27 28 31 36 31S50 27 50 17V2Z', 'hw') + '<path d="M31.500 20V28M40.500 20V28"/>', 160));
 
     const cushion = c => path('M12 196C40 184 140 184 168 196C176 202 176 210 168 214C140 224 40 224 12 214C4 210 4 202 12 196Z', c) + '<path d="M20 205C60 199 120 199 160 205" stroke-width="1.6"/>';
     const shiba = () => svg('daily-friend is-shiba', 180, 226, cushion('hb') +
@@ -134,9 +123,6 @@ window.DailyArt = (() => {
     const daruma = () => svg('daily-daruma', 120, 118, path('M60 5C96 5 114 33 114 65C114 97 93 113 60 113S6 97 6 65C6 33 24 5 60 5Z', 'hr') + path('M60 27C86 23 101 37 99 57C97 75 82 80 60 80S23 75 21 57C19 37 34 23 60 27Z', 'hw') +
         '<path d="M28 45C34 33 47 34 53 42M92 45C86 33 73 34 67 42" stroke-width="5"/>' + dot(42, 56, 10.5, 'hw') + dot(78, 56, 10.5, 'hw') + `<circle class="eye-two" cx="42" cy="56" r="5.600" fill="var(--hk)" stroke="none"/><circle cx="78" cy="56" r="5.600" fill="var(--hk)" stroke="none"/>` +
         '<path d="M56 62Q60 66 64 62M50 72Q60 68 70 72" /><path d="M36 73Q44 66 50 70M84 73Q76 66 70 70" stroke-width="3.400"/>' + '<path d="M16 88C26 82 32 92 24 97M104 88C94 82 88 92 96 97M20 104C30 100 36 104 38 111M100 104C90 100 84 104 82 111" stroke="var(--hy)" stroke-width="3"/>' + '<text x="60" y="105" text-anchor="middle" fill="var(--hy)" stroke="none" font-size="21" font-weight="800">福</text>');
-
-    // Đèn lồng đếm số câu đúng liền nhau.
-    const lamp = () => svg('daily-lamp', 44, 62, '<path class="cord" d="M22 -136V10"/><path class="body" d="M13 14C1 20 1 45 13 51H31C43 45 43 20 31 14Z"/><path class="rib" d="M6 23Q22 27 38 23M4.500 32.500Q22 36.500 39.500 32.500M6 42Q22 46 38 42" stroke-width="1.300"/><rect class="cap" x="11.500" y="9.500" width="21" height="5.500" rx="1.500"/><rect class="cap" x="11.500" y="50" width="21" height="5.500" rx="1.500"/>');
 
     // Quả cầu giấy kusudama: hai nửa treo chung một điểm, xong bài thì bung ra.
     const BALL = 'M80 22A46 46 0 0 0 80 114Z';
@@ -173,10 +159,10 @@ window.DailyArt = (() => {
         const spray = (x, y, s) => [-58, -22, 16, 52, 88].map((a, i) => at(x, y, `<path d="M0 0C-9 -20 -7 -48 0 -66C7 -48 9 -20 0 0Z" fill="var(--shade)" stroke="none"/>`, s * a + 90 * s, 0.8 + (i % 3) * 0.16)).join('');
         return svg('daily-shade', 200, 620, stalk(40, 14) + stalk(118, -10) + spray(62, 196, 1) + spray(56, 372, 1) + spray(104, 96, -1) + spray(112, 300, -1) + spray(70, 500, 1) + at(52, 470, sakura(17, 'hp2'), 20) + at(146, 214, sakura(15, 'hp'), -14) + at(150, 548, sakura(13, 'hp2'), 40), 1.8);
     };
-    // Hoa rụng trên chiếu: mỗi câu đúng thêm một nhóm, nên càng về cuối bài phòng càng nhiều hoa.
+    // Hoa rụng trên sàn: mỗi câu đúng thêm một nhóm, nên càng về cuối bài phòng càng nhiều hoa.
     const fallen = () => Array.from({ length: 40 }, (_, i) => `<i class="daily-petal" data-group="${i % 10}" style="left:${(i * 61.8 + 7) % 98}%;top:${(i * 37.3 + 11) % 94}%;rotate:${i * 137 % 360}deg"></i>`).join('');
 
-    // Cả căn phòng, xếp từ xa tới gần: phong cảnh ngoài hiên, chiếu, cửa giấy, hốc tường, các bạn chơi.
+    // Cả căn phòng, xếp từ xa tới gần: phong cảnh ngoài hiên, sàn, cửa giấy, hốc tường, các bạn chơi.
     const room = () => `<div class="daily-wall"><i class="daily-sun"></i>${cloud('is-a', CLOUD_A)}${cloud('is-b', CLOUD_B)}${fuji()}${pagoda()}${grove()}</div><div class="daily-floor">${fallen()}</div>${branch()}<div class="daily-shoji">${shade()}</div><div class="daily-alcove">${daruma()}${vase()}</div>${shiba()}${rabbit()}${snack()}${toys()}`;
-    return { BACK, BLOOM, CARDS, face, special, sakura, ume, kiku, kikyo, momiji, cat, paws, daruma, lamp, kusudama, room };
+    return { BACK, BLOOM, CARDS, face, special, scallop, sakura, ume, kiku, kikyo, momiji, leaf, pine, iris, raceme, daruma, kusudama, pagoda, room, wrap, flip, two, eyes, brows, frown, sweat, look, faces, mood };
 })();

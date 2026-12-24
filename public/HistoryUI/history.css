@@ -155,7 +155,7 @@
     animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.custom-modal::backdrop { background: var(--ds-ink-soft); }
+.custom-modal::backdrop { background: var(--ds-backdrop); }
 
 /* Hiệu ứng nảy lên cho đẹp */
 @keyframes popIn {
@@ -231,8 +231,8 @@
 /* Genkō: the page sits on grid paper like the rest of Nihongo. */
 body:has(.history-page-wrapper) {
     background-color: var(--ds-paper);
-    background-image: linear-gradient(var(--ds-paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
-    background-size: var(--ds-grid-cell) var(--ds-grid-cell);
+    background-image: var(--ds-paper-image);
+    background-size: var(--ds-paper-size);
 }
 .history-page-wrapper { box-shadow: none; }
 .history-list-item { border: var(--ds-border); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }

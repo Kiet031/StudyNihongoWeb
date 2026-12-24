@@ -1,0 +1,29 @@
+/* Chuỗi ngày học (Global/streak.js): con số, bảy ô ly của tuần, ngày đã làm được đóng dấu hoa son. */
+.streak { container-type: inline-size; display: grid; gap: var(--ds-space-3); min-width: 0; color: var(--ds-ink); }
+.streak p { margin: 0; }
+.streak-count { display: flex; align-items: baseline; gap: var(--ds-space-2); font-weight: var(--ds-weight-semibold); }
+.streak-count strong { font-size: var(--ds-text-display); font-variant-numeric: tabular-nums; letter-spacing: var(--ds-tracking-display); line-height: 1; }
+.streak-week { display: grid; grid-template-columns: repeat(7, minmax(0, 3.25rem)); gap: var(--ds-space-1); margin: 0; padding: 0; list-style: none; }
+.streak-day { display: grid; justify-items: center; gap: var(--ds-space-1); min-width: 0; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-snug); }
+.streak-day b {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--ds-line-soft);
+    background: var(--ds-surface);
+    color: var(--ds-shu);
+    font-family: var(--ds-font-kanji);
+    font-size: clamp(0.875rem, 5cqi, 1.125rem);
+    font-weight: var(--ds-weight-kanji);
+    line-height: 1;
+}
+.streak-day .ds-hanamaru::before { inset: 6%; }
+/* Túi bùa 御守: ngày lỡ được bùa che, và số bùa còn giữ. */
+:is(.streak-day.is-saved, .streak-charms) b { border-color: transparent; background: var(--ds-shu); color: var(--ds-surface); font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); clip-path: polygon(30% 4%, 70% 4%, 90% 24%, 90% 100%, 10% 100%, 10% 24%); }
+.streak-charms { white-space: nowrap; }
+.streak-charms b { padding: 0.25em 0.35em 0.05em; }
+.streak-day.is-today { color: var(--ds-ink); font-weight: var(--ds-weight-bold); }
+.streak-day.is-today b { border: var(--ds-border); }
+.streak-note { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); overflow-wrap: anywhere; }

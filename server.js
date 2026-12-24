@@ -65,6 +65,7 @@ app.use('/api/dictionary', dictionaryRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/flashcards', flashcardRoutes);
 app.use('/api/folders', folderRoutes);
+app.use('/api/daily-exercise', require('./routes/dailyExerciseRoutes'));
 app.use('/api/minigames', minigameRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/rss-news', rssRoutes);

@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="./Global/gloabal.css">
     <link rel="stylesheet" href="./Global/nihongo.css">
+    <link rel="stylesheet" href="./Global/streak.css">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="handwriting/pad.css">
 </head>
@@ -114,6 +115,19 @@
                             </section>
 
                             <div class="result-card" aria-live="polite" hidden></div>
+
+                            <!-- Daily exercise and study streak: script.js › setupHomeDaily. Hidden if it cannot load. Until the sign-in is
+                                 back, this empty week (the markup of Global/streak.js) holds the block's size. -->
+                            <section class="home-daily" id="home-daily" aria-labelledby="home-daily-title" aria-busy="true">
+                                <h2 id="home-daily-title">Bài tập mỗi ngày</h2>
+                                <div class="streak" id="home-daily-streak">
+                                    <p class="streak-count"><strong>–</strong> <span>ngày liên tiếp</span></p>
+                                    <ol class="streak-week" aria-hidden="true"><li class="streak-day"><span>T2</span><b></b></li><li class="streak-day"><span>T3</span><b></b></li><li class="streak-day"><span>T4</span><b></b></li><li class="streak-day"><span>T5</span><b></b></li><li class="streak-day"><span>T6</span><b></b></li><li class="streak-day"><span>T7</span><b></b></li><li class="streak-day"><span>CN</span><b></b></li></ol>
+                                    <p class="streak-note">Đang tải chuỗi ngày học…</p>
+                                </div>
+                                <div class="home-daily-fan" aria-hidden="true"><img src="./Global/flowers/card-sakura.svg" width="60" height="96" alt=""><img src="./Global/flowers/card-ayame.svg" width="60" height="96" alt=""><img src="./Global/flowers/card-kiku.svg" width="60" height="96" alt=""><img src="./Global/flowers/card-susuki.svg" width="60" height="96" alt=""><img src="./Global/flowers/card-momiji.svg" width="60" height="96" alt=""></div>
+                                <a class="home-daily-go ds-press" id="home-daily-go" href="./DailyUI/daily.html"><span>Làm bài hôm nay</span> <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                            </section>
 
                             <!-- Today's review, on a ring-bound desk calendar. script.js fills it from /api/flashcards/review
                                  (signed in) or with a labelled example (visitor); until then it holds its size as a skeleton. -->
@@ -235,6 +249,7 @@
     <script src="./Global/global-utils.js"></script>
     <script src="/api/assets/purify.js"></script>
     <script src="./Global/review-due.js"></script>
+    <script src="./Global/streak.js"></script>
     <script src="./vendor/sakuga-vfx/core.js"></script>
     <script src="./Global/practice-recommendations.js"></script>
     <script src="./handwriting/pad.js"></script>

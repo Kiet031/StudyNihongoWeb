@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+    <script src="../Global/theme.js"></script>
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png">
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Hanano">
+    <script src="../Global/pwa.js" defer></script>
+    <title>Cửa hàng · Hanano</title>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@600;800&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../Global/gloabal.css">
+    <link rel="stylesheet" href="../Global/nihongo.css">
+    <link rel="stylesheet" href="../Global/streak.css">
+    <link rel="stylesheet" href="daily.css">
+    <link rel="stylesheet" href="shop.css">
+</head>
+<body>
+    <div class="app-layout">
+        <div class="main-body">
+            <main class="main-content daily-main">
+                <!-- Vẫn là căn phòng của trang Bài tập mỗi ngày: món đang dùng hiện đúng chỗ của nó quanh tủ. -->
+                <div class="daily-room shop-room" id="daily-room" data-view="wait" data-mood="happy">
+                    <div class="daily-scene" id="daily-scene" aria-hidden="true"></div>
+
+                    <header class="daily-noren">
+                        <div class="daily-flaps" aria-hidden="true"></div>
+                        <nav class="daily-title" aria-label="Cửa hàng và kho đồ">
+                            <a href="daily.html" aria-label="Về Bài tập mỗi ngày"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Bài tập</span></a>
+                            <a href="#hang" id="shop-tab-hang">Cửa hàng</a>
+                            <a href="#kho" id="shop-tab-kho">Kho đồ</a>
+                            <div class="daily-flaps" aria-hidden="true"></div>
+                            <p id="shop-balance"></p>
+                        </nav>
+                        <div class="daily-flaps" aria-hidden="true"></div>
+                    </header>
+                    <ol class="daily-rope" id="daily-cells" aria-hidden="true"></ol>
+                    <div class="daily-reader" id="daily-reader" aria-hidden="true"></div>
+
+                    <div class="shop-cabinet">
+                        <h1 class="ds-visually-hidden" id="shop-title" tabindex="-1">Cửa hàng</h1>
+                        <p class="shop-status" id="shop-status" role="status"></p>
+                        <button class="daily-button" id="shop-retry" type="button" hidden>Thử lại</button>
+
+                        <div class="shop-shelves" id="shop-hang" hidden></div>
+
+                        <section class="shop-kho" id="shop-kho" aria-labelledby="shop-place" hidden>
+                            <nav class="shop-slots" id="shop-slots" aria-label="Chỗ dùng và chỗ bày"></nav>
+                            <h2 id="shop-place"></h2>
+                            <p id="shop-use"></p>
+                            <div class="shop-choices" id="shop-choices" role="radiogroup" aria-labelledby="shop-place"></div>
+                            <div class="shop-now" id="shop-now"></div>
+                            <div class="daily-actions" id="shop-more"></div>
+                        </section>
+
+                        <section class="shop-item" id="shop-item" aria-labelledby="shop-item-name" hidden></section>
+                    </div>
+
+                    <section class="daily-streak" id="shop-streak" aria-labelledby="shop-streak-title" hidden>
+                        <h2 id="shop-streak-title">Chuỗi ngày học</h2>
+                        <div class="streak" id="shop-streak-body"></div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="../Global/global-utils.js"></script>
+    <script src="../Global/streak.js"></script>
+    <script src="shop-items.js"></script>
+    <script src="../Global/ornaments.js"></script>
+    <script src="daily-art.js"></script>
+    <script src="daily-items.js"></script>
+    <script src="daily-fx.js"></script>
+    <script src="daily-hosts.js"></script>
+    <script src="daily-room.js"></script>
+    <script src="shop.js"></script>
+</body>
+</html>

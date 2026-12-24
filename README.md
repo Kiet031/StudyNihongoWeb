@@ -47,6 +47,8 @@ Dự án là full-stack JavaScript: giao diện HTML/CSS/JavaScript thuần (kh�
 - **Học thông minh**: lô nhỏ, trắc nghiệm / tự luận / trộn; câu tiếng Nhật dạng sắp xếp ký tự; lặp lại thẻ sai trong phiên.
 - **Luyện nghe**: nghe tiếng Nhật chọn nghĩa hoặc ngược lại, dùng TTS lúc chạy.
 - **Ôn tập hôm nay** (SM-2): mỗi thẻ được hẹn lịch ôn theo đánh giá Quên / Khó / Nhớ / Dễ, từ 10 phút đến vài năm; trang thẻ hiện số thẻ đến hạn. Có thể chấm lại câu vừa trả lời.
+- **Bài tập mỗi ngày**: mỗi ván 10 câu trắc nghiệm đúng cấp JLPT người học chọn ở lần mở đầu tiên (đổi được trên trang), một ngày chơi bao nhiêu ván cũng được. Câu hỏi lấy từ các câu từ vựng và ngữ pháp đã duyệt trong kho đề, kể cả đề Riêng tư; câu đã gặp nghỉ 14 ngày hoặc 50 ván. Kho của cấp đó thiếu câu thì bù bằng thẻ của người học, rồi bằng từ N5. Thêm câu hỏi bằng cách lưu đề đúng cấp và duyệt câu ở trang Admin, không cần sửa code. Câu sai được làm lại một lần ở cuối ván, sai nữa thì thôi. Câu ★ là câu xếp bốn cụm thành câu đúng (bấm lá để đặt hoặc bỏ, giữ lá để kéo sang ô khác) khi lời giải có ghi thứ tự (ví dụ "Thứ tự 1–4–3–2") và khớp với đáp án ở ô ★; thiếu thì là câu chọn cụm ở ô ★. Xong một ván là ngày đó được tính; trang chủ hiện chuỗi ngày liên tiếp và tuần này. Ngày tính theo giờ Việt Nam.
+- **GEM, cửa hàng và kho đồ**: câu đúng ngay được 2 GEM, đúng khi làm lại được 1, xong ván đầu trong ngày thêm 10, chuỗi tròn 7, 14, 21... ngày thêm 30; mỗi ngày chỉ ba ván đầu có GEM. Mỗi món ghi rõ giúp việc học (bùa giữ chuỗi khi lỡ một ngày, câu tục ngữ quản trò đọc) hay trang trí. Đồ trang trí dùng được ở mọi trang (hoa văn làm nền giấy, món bày trên thanh đầu trang, hiệu ứng bay) và trong căn phòng của trang Bài tập mỗi ngày (quản trò ôm lá bài, lưng bài, ngoài hiên, trên sàn), mỗi chỗ đổi riêng. Mỗi quản trò có giọng nói và hiệu ứng riêng khi người học làm đúng, làm sai, đúng liền từ ba câu và xong ván. Hiệu ứng bay (hoa anh đào, lá phong, tuyết, bong bóng xà phòng, đom đóm) giữ được bằng chuột hoặc ngón tay, rê nhanh thì thành gió cuốn; tắt, bật riêng từng máy ở Cài đặt, máy chạy không kịp thì tự bớt mảnh. Món mua rồi nằm trong kho đồ, chạm để dùng, đổi hoặc trả về như ban đầu. Từ tiếng Nhật của món vào bộ thẻ "Đồ trong phòng". Giá, công dụng và chỗ bày khai báo ở `public/DailyUI/shop-items.js`, hình vẽ ở `public/DailyUI/daily-items.js` và `public/Global/ornaments.js`, tranh, lời nói và hiệu ứng của quản trò ở `public/DailyUI/daily-hosts.js`, hoa văn nền giấy ở `public/Global/nihongo.css`, cách bay của hiệu ứng ở `public/Global/air.js`.
 - **Khám phá bộ thẻ**: chủ bộ có thể công khai bộ thẻ; ai cũng xem và học thử được, người đã đăng nhập có thể lưu bản sao về thư viện. Người học báo cáo bộ không phù hợp, quản trị viên gỡ công khai, bỏ qua hoặc cho phép lại.
 - Gửi báo lỗi kèm ảnh chụp màn hình qua email.
 
@@ -146,11 +148,12 @@ flowchart LR
 ├── middleware/               # Validation, JWT, admin, kiểm tra origin
 ├── migrations/               # Các file SQL thay đổi schema
 ├── scripts/
+│   ├── build-flower-art.mjs           # Vẽ dải hoa đầu trang vào public/Global/flowers/
 │   ├── build-handwriting-assets.mjs   # Đóng gói dữ liệu nhận diện viết tay
 │   └── jlpt/                 # OCR đề JLPT (Python), xem trước, tính lại, đẩy tệp lên R2
 ├── public/                   # Toàn bộ giao diện (phục vụ tĩnh)
 │   ├── index.html, script.js, style.css   # Trang tra cứu
-│   ├── Global/               # Header, sidebar, tiện ích, theme, font dùng chung
+│   ├── Global/               # Header, sidebar, tiện ích, theme, font, dải hoa dùng chung
 │   ├── handwriting/          # Bộ nhận diện viết tay
 │   ├── FlashCard/            # Bộ thẻ, tạo thẻ, học, luyện nghe, ôn tập, khám phá
 │   ├── JLPTUI/               # Ôn và thi JLPT
@@ -159,6 +162,7 @@ flowchart LR
 │   ├── RssNews/              # Luyện đọc báo
 │   ├── VideoUI/              # Nghe qua video YouTube
 │   ├── MatchGame/            # Minigame ghép thẻ
+│   ├── DailyUI/              # Bài tập mỗi ngày, cửa hàng GEM và kho đồ
 │   ├── HistoryUI/, ProfileUI/, SettingsUI/, ReportUI/, AboutUI/
 │   ├── AdminUI/              # Trang quản trị và công cụ soạn đề JLPT
 │   └── vendor/               # Thư viện hiệu ứng đi kèm
@@ -237,7 +241,7 @@ Các biến này phục vụ công cụ soạn đề JLPT, cần Python và FFmp
 
 ## Cơ sở dữ liệu và migration
 
-Các bảng chính: `users`, `auth_sessions`, `user_avatars`, `vocabularies`, `search_history`, `vocab_comments`, `vocab_suggestions`, `pending_vocabularies`, `flashcard_sets`, `flashcards`, `user_progress`, `folders`, `folder_sets`, `match_scores`, `system_settings`, `flashcard_set_reports`, `ai_action_proposals`, `ai_study_events`, `jlpt_exams`, `jlpt_exam_questions`, `reading_news_*`, `tts_audio`, `tts_usage`, `email_otps`, `rate_limits`, `listening_videos`.
+Các bảng chính: `users`, `auth_sessions`, `user_avatars`, `vocabularies`, `search_history`, `vocab_comments`, `vocab_suggestions`, `pending_vocabularies`, `flashcard_sets`, `flashcards`, `user_progress`, `folders`, `folder_sets`, `match_scores`, `system_settings`, `flashcard_set_reports`, `ai_action_proposals`, `ai_study_events`, `daily_exercises`, `gem_entries`, `jlpt_exams`, `jlpt_exam_questions`, `listening_videos`, `reading_news_*`, `tts_audio`, `tts_usage`, `email_otps`, `rate_limits`.
 
 Repo chưa kèm schema đầy đủ để tạo database từ đầu: các bảng gốc (người dùng, từ vựng, flashcard, thư mục...) cần có sẵn, sau đó chạy các migration trong `migrations/` theo thứ tự:
 
@@ -251,7 +255,11 @@ Repo chưa kèm schema đầy đủ để tạo database từ đầu: các bản
 8. `2026-12-04_public_flashcard_sets.sql`, `2026-12-05_flashcard_set_reports.sql`: bộ thẻ công khai và báo cáo.
 9. `2026-12-17_email_otps_rate_limits.sql`: OTP và giới hạn tần suất lưu trong database.
 10. `2026-12-19_auth_sessions_prev_refresh.sql`: giữ mã refresh trước đó để mất phản hồi khi gia hạn không làm đăng xuất; chạy trước khi triển khai code mới.
-11. `2026-12-24_listening_videos.sql`: video của trang Nghe qua video.
+11. `2026-12-23_daily_exercises.sql`: bài tập mỗi ngày và chuỗi ngày học.
+12. `2026-12-23_user_jlpt_level.sql`: cấp JLPT của người học và của từng bài tập mỗi ngày; chạy trước khi triển khai code mới.
+13. `2026-12-24_gem.sql`: sổ GEM và đồ đã mua ở cửa hàng; chạy trước khi triển khai code mới.
+14. `2026-12-24_listening_videos.sql`: video của trang Nghe qua video.
+15. `2026-12-24_listening_videos_levels.sql`: một video có thể hợp với nhiều cấp JLPT; chạy trước khi triển khai code mới.
 
 Mỗi lệnh `ALTER TABLE ... ADD COLUMN` chỉ chạy một lần; hãy sao lưu database trước khi chạy migration trên production. Kết nối dùng múi giờ `+07:00`.
 

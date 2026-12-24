@@ -265,6 +265,47 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
 :where(img, video) { filter: var(--ds-image-filter); }
 ::-webkit-scrollbar-thumb { background: var(--ds-ink-faint); border-radius: var(--ds-radius-sm); }
 
+/* Giấy nền của mọi trang: lưới ô ly, hoặc hoa văn người học đổi bằng GEM. data-paper do theme.js đặt trên <html>, và do cửa hàng
+   (DailyUI/shop.js) đặt trên từng mẫu giấy. Nét trong suốt một phần nên một hình dùng chung cho sáng và tối. */
+:root, [data-paper="plain"] {
+    --ds-paper-image: linear-gradient(var(--ds-paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
+    --ds-paper-size: var(--ds-grid-cell) var(--ds-grid-cell);
+}
+/* Sóng biển */
+[data-paper="seigaiha"] {
+    --ds-paper-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='28' fill='none' stroke='%237d93bd' stroke-opacity='.28'%3E%3Cpath id='w' d='M-24.4 -13.8A28 28 0 0 1 24.4 -13.8M-15.5 -11.1A19 19 0 0 1 15.5 -11.1M-8.2 -5.8A10.1 10.1 0 0 1 8.2 -5.8'/%3E%3Cuse href='%23w' x='28' y='14'/%3E%3Cuse href='%23w' x='0' y='28'/%3E%3Cuse href='%23w' x='56' y='28'/%3E%3Cuse href='%23w' x='28' y='42'/%3E%3Cuse href='%23w' x='0' y='56'/%3E%3Cuse href='%23w' x='56' y='56'/%3E%3C/svg%3E");
+    --ds-paper-size: 3.5rem 1.75rem;
+}
+/* Lá gai */
+[data-paper="asanoha"] {
+    --ds-paper-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90.1' fill='none' stroke='%237d93bd' stroke-opacity='.28'%3E%3Cpath d='M26 -45L0 0M26 -45L52 0M52 0L0 0M26 -15L52 0M26 -15L0 0M0 0L26 45M26 45L-26 45M0 30L26 45M26 15L0 0M52 0L26 45M26 15L52 0M26 15L26 45M78 45L26 45M52 30L26 45M26 45L0 90.1M0 60L26 45M26 45L52 90.1M26 75.1L26 45M52 90.1L0 90.1M26 75.1L52 90.1M26 75.1L0 90.1M52 60L26 45M0 90.1L26 135.1M26 105.1L0 90.1M52 90.1L26 135.1M26 105.1L52 90.1'/%3E%3C/svg%3E");
+    --ds-paper-size: 3.25rem 5.629rem;
+}
+/* Lông tên */
+[data-paper="yagasuri"] {
+    --ds-paper-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='68' fill='none' stroke='%237d93bd' stroke-opacity='.28'%3E%3Cpath stroke='none' fill='%237d93bd' fill-opacity='.13' d='M0 0l11 9.2l11 -9.2v34l-11 9.2l-11 -9.2zM22 -34l11 9.2l11 -9.2v34l-11 9.2l-11 -9.2zM22 34l11 9.2l11 -9.2v34l-11 9.2l-11 -9.2z'/%3E%3Cpath stroke-opacity='.2' d='M11 9.2v34M33 -24.8v34M33 43.2v34M0 0V68M22 0V68'/%3E%3C/svg%3E");
+    --ds-paper-size: 2.75rem 4.25rem;
+}
+
+/* Màu của tranh vẽ: căn phòng Bài tập mỗi ngày, món trang trí trên thanh đầu trang và hiệu ứng bay. Nét viền luôn là mực; tối thì dịu đi. */
+:is(.daily-room, .header-ornament, .hanano-air) {
+    --hk: #1f2a44; --ha: #303967; --hb: #8e9ae6; --hb2: #c6cdf8; --hc: #4b557d; --hs: #bfe0f5; --hw: #ffffff;
+    --hp: #f7a8bd; --hp2: #fde0e8; --pk: #f9c3d1; --hy: #ffd95c; --ho: #f2a05c; --hr: #dd5a4a; --hg: #5fae7d; --hg2: #2f7a56;
+    --wd3: #e3b487; --glow: #dcee62; --halo: 0.55;
+}
+:root[data-theme="dark"] :is(.daily-room, .header-ornament, .hanano-air) {
+    --hk: #10131c; --ha: #39427a; --hb: #8a95dc; --hb2: #b5bdea; --hc: #59638f; --hs: #93bfda; --hw: #f0ede4;
+    --hp: #e595ab; --hp2: #f0cfd8; --pk: #d98aa2; --hy: #f0c955; --ho: #de8f55; --hr: #dd6450; --hg: #5a9f76; --hg2: #37795a;
+    --wd3: #b07a50; --halo: 0.3;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) :is(.daily-room, .header-ornament, .hanano-air) {
+        --hk: #10131c; --ha: #39427a; --hb: #8a95dc; --hb2: #b5bdea; --hc: #59638f; --hs: #93bfda; --hw: #f0ede4;
+        --hp: #e595ab; --hp2: #f0cfd8; --pk: #d98aa2; --hy: #f0c955; --ho: #de8f55; --hr: #dd6450; --hg: #5a9f76; --hg2: #37795a;
+        --wd3: #b07a50; --halo: 0.3;
+    }
+}
+
 /* Display kanji opt out of the global Noto Sans JP rule in gloabal.css. */
 .ds-kanji { font-family: var(--ds-font-kanji); font-weight: var(--ds-weight-kanji); }
 
@@ -274,10 +315,8 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     padding: var(--ds-gutter);
     scroll-padding: var(--ds-gutter);
     background-color: var(--ds-paper);
-    background-image:
-        linear-gradient(var(--ds-paper-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
-    background-size: var(--ds-grid-cell) var(--ds-grid-cell);
+    background-image: var(--ds-paper-image);
+    background-size: var(--ds-paper-size);
     background-attachment: local;
 }
 
@@ -346,6 +385,43 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     background: var(--ds-ink);
 }
 
+/* Món người học bày trên thanh đầu trang (đổi ở DailyUI/shop.html#kho-header): đứng trên nét kẻ dưới, riêng chuông gió treo từ mép trên.
+   Nằm ngoài dòng chảy nên không xê dịch gì; màn hẹp hơn 20rem không đủ chỗ cạnh logo thì ẩn. */
+.header-ornament {
+    --edge: calc((4rem - 2px - var(--ds-touch)) / 2);   /* từ nút bấm tới mép thanh */
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: calc(100% + var(--ds-space-2));
+    display: none;
+    justify-items: center;
+    align-items: end;
+    grid-template-rows: 100%;   /* tranh cao hơn nút bấm thì lấn lên trên, chân vẫn đứng đúng nét kẻ */
+    min-inline-size: var(--ds-touch);
+    block-size: var(--ds-touch);
+    border-radius: var(--ds-radius-sm);
+}
+.header-ornament svg { position: relative; inset-block-start: var(--edge); display: block; inline-size: auto; block-size: 3.25rem; transform-origin: 50% 100%; }
+/* Mỗi món một kiểu nhúc nhích: --act cho cả hình, --part cho mảnh p-* trong hình (Global/ornaments.js). */
+.header-ornament { --act: ornament-sway; --part: none; }
+.header-ornament[data-item="koinobori"] { --act: ornament-swim; }
+.header-ornament[data-item="mike"] { --act: ornament-peek; }
+.header-ornament[data-item="maneki"] { --act: none; --part: ornament-beckon; }
+.header-ornament[data-item="suzume"] { --act: ornament-hop; --part: ornament-flick; }
+.header-ornament[data-item="tanuki"] { --act: ornament-beat; --part: ornament-twirl; }
+.header-ornament[data-item="kitsune"] { --part: ornament-flick; }
+.header-ornament[data-item="akabeko"] { --act: none; --part: ornament-nod; }
+.header-ornament[data-item="kappa"] { --act: ornament-dip; }
+.header-ornament[data-item="teru"] { --act: ornament-spin; }
+.header-ornament[data-item="ninja"] { --act: ornament-vanish; }
+.header-ornament[data-item="yuki"] { --act: none; --part: ornament-tip; }
+.header-ornament g[class^="p-"] { transform-box: fill-box; transform-origin: 50% 100%; }
+.header-ornament[data-item="koinobori"] svg { block-size: 3.5rem; transform-origin: 9% 100%; }
+.header-ornament[data-item="mike"] svg { block-size: 2.5rem; }
+.header-ornament:is([data-item="suzume"], [data-item="akabeko"]) svg { block-size: 2.75rem; }
+.header-ornament:is([data-item="furin"], [data-item="teru"]) { align-items: start; }   /* treo từ mép trên của thanh */
+.header-ornament:is([data-item="furin"], [data-item="teru"]) svg { inset-block-start: calc(-1 * var(--edge)); block-size: 3.625rem; transform-origin: 50% 0; }
+@media (min-width: 20rem) { .header-ornament { display: grid; } }
+
 .top-header .brand {
     display: inline-flex;
     align-items: center;
@@ -385,7 +461,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     display: inline-flex;
     align-items: center;
     min-block-size: var(--ds-touch);
-    padding-inline: clamp(0.6rem, 1.2vw, 0.9rem);
+    padding-inline: clamp(0.6rem, 1vw, 0.9rem);
     color: var(--ds-ink-soft);
     border-radius: var(--ds-radius-sm);
     text-decoration: none;
@@ -400,7 +476,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     content: '';
     position: absolute;
     z-index: -1;
-    inset-inline: clamp(0.5rem, 1.1vw, 0.8rem);
+    inset-inline: clamp(0.5rem, 0.9vw, 0.8rem);
     inset-block-end: calc(50% - 0.7em - 0.4 * var(--ds-underline-shift));
     block-size: calc(0.5em - var(--ds-underline-shift));
     background: var(--ds-marker);
@@ -418,6 +494,9 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     border-radius: var(--ds-radius-sm);
     background: var(--ds-overlay);
     box-shadow: var(--ds-shadow-stack);
+    max-block-size: calc(100vh - 4.5rem);
+    max-block-size: calc(100dvh - 4.5rem);
+    overflow-y: auto;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
@@ -429,6 +508,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     font-size: var(--ds-text-sm);
 }
 
+.user-dropdown a.dropdown-item { display: block; text-decoration: none; }
 .user-dropdown .dropdown-role-label { color: var(--ds-ink-soft); }
 /* Công tắc giao diện tối trong menu: trạng thái Bật/Tắt hiện ở cuối dòng (trình đọc màn hình đã có aria-pressed). */
 .user-dropdown #btn-toggle-theme { display: flex; align-items: center; gap: var(--ds-space-2); inline-size: 100%; text-align: start; }
@@ -621,6 +701,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
 .top-header :is(button, a):focus-visible { outline-offset: -0.15rem; }
 
 .top-header :is(.btn-outline, .btn-fill, .icon-btn):active { transform: scale(var(--ds-press-scale)); }
+.header-ornament:active svg { transform: scale(var(--ds-press-scale)); }
 .top-header .user-avatar-btn[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--ds-focus-halo); }
 .top-header #sidebar-toggle[aria-expanded='true'] { background: var(--ds-marker-wash); color: var(--ds-ink); }
 
@@ -646,7 +727,18 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     .top-header .header-right { justify-content: end; }
 }
 
+/* a small desktop window: six links beside a visitor's two sign-in buttons, each on one line */
+@media (min-width: 64rem) and (max-width: 71.99rem) {
+    .top-navigation a { font-size: var(--ds-text-sm); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+    .header-ornament:is(:focus-visible, .is-moving) svg { animation: var(--act) 900ms ease-in-out; }
+    .header-ornament:is(:focus-visible, .is-moving) g[class^="p-"] { animation: var(--part) 900ms ease-in-out; }
+    @media (hover: hover) {
+        .header-ornament:hover svg { animation: var(--act) 900ms ease-in-out; }
+        .header-ornament:hover g[class^="p-"] { animation: var(--part) 900ms ease-in-out; }
+    }
 
     .top-navigation :is([aria-current='page'], [aria-current='location'])::after {
         animation: ds-marker-in var(--ds-duration-slow) var(--ds-ease-out) backwards;
@@ -694,6 +786,24 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     }
 }
 
+@keyframes ornament-sway {
+    20% { transform: rotate(7deg); }
+    45% { transform: rotate(-5deg); }
+    70% { transform: rotate(3deg); }
+    88% { transform: rotate(-1deg); }
+}
+@keyframes ornament-swim { 25% { transform: skewY(-8deg); } 50% { transform: skewY(6deg); } 75% { transform: skewY(-4deg); } }
+@keyframes ornament-peek { 30%, 45% { transform: translateY(48%); } 75% { transform: translateY(-6%); } }
+@keyframes ornament-beckon { 20%, 60% { transform: rotate(-24deg); } 40%, 80% { transform: rotate(5deg); } }
+@keyframes ornament-hop { 15%, 50%, 85% { transform: scale(1.06, 0.9); } 33% { transform: translateY(-20%); } 68% { transform: translateY(-13%); } }
+@keyframes ornament-flick { 15%, 50%, 80% { transform: scaleY(0.72); } 33%, 66% { transform: none; } }
+@keyframes ornament-beat { 15%, 45%, 75% { transform: scale(1.07, 0.92); } 30%, 60%, 90% { transform: none; } }
+@keyframes ornament-twirl { to { transform: rotate(360deg); } }
+@keyframes ornament-nod { 20% { transform: translateY(11%); } 40% { transform: translateY(-3%); } 60% { transform: translateY(8%); } 80% { transform: translateY(-2%); } }
+@keyframes ornament-dip { 35% { transform: translateY(22%) scale(1.06, 0.9); } 65% { transform: translateY(-10%); } }
+@keyframes ornament-spin { 25%, 75% { transform: scaleX(-1); } 50% { transform: none; } }
+@keyframes ornament-vanish { 18% { transform: scale(1.16, 0.7); opacity: 1; } 30%, 60% { transform: scale(0.3); opacity: 0; } 78% { transform: scale(1.1); opacity: 1; } }
+@keyframes ornament-tip { 35% { transform: translateY(-16%) rotate(20deg); } 62% { transform: translateY(-10%) rotate(-14deg); } }
 @keyframes nihongo-fade-in { from { opacity: 0; } }
 @keyframes nihongo-fade-out { to { opacity: 0; } }
 @keyframes nihongo-content-in {
@@ -887,3 +997,10 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
    checks covered the header when the page scrolled. Keep it over the content but under the header (200), the sidebar (100)
    and its overlay (90), modals and toasts. body > beats the core's own canvas.sakuga-fx rule, which loads later. */
 body > canvas.sakuga-fx { z-index: 80; }
+
+/* Hiệu ứng bay mua bằng GEM (Global/air.js): trên nội dung trang, dưới màn che (90), thanh bên (100) và thanh đầu trang (200).
+   Cao bằng lvh để thanh địa chỉ của điện thoại thu vào, hiện ra không làm canvas đổi cỡ. */
+.hanano-air { position: fixed; z-index: 70; inset-block-start: 0; inset-inline-start: 0; inline-size: 100%; block-size: 100vh; block-size: 100lvh; pointer-events: none; }
+@media print {
+    .hanano-air { display: none; }
+}

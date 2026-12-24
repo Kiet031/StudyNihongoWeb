@@ -70,10 +70,8 @@
     padding: var(--ds-space-4);
     overflow-y: auto;
     background-color: var(--ds-paper);
-    background-image:
-        linear-gradient(var(--ds-paper-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px);
-    background-size: var(--ds-grid-cell) var(--ds-grid-cell);
+    background-image: var(--ds-paper-image);
+    background-size: var(--ds-paper-size);
     background-attachment: local;
 }
 

@@ -48,23 +48,49 @@
 
                     <section class="daily-sheet" id="daily-guest" aria-labelledby="daily-guest-title" hidden>
                         <h2 id="daily-guest-title">Đăng nhập để bắt đầu chuỗi ngày học</h2>
-                        <p>Bài tập và chuỗi ngày được lưu theo tài khoản của bạn. Chưa có thẻ nào vẫn làm được: bài sẽ dùng từ vựng N5.</p>
+                        <p>Mỗi ván mười câu theo đúng cấp JLPT bạn chọn, chơi bao nhiêu ván tùy thích. Bài và chuỗi ngày được lưu theo tài khoản của bạn.</p>
                         <button class="daily-button daily-button-go" id="daily-login" type="button">Đăng nhập</button>
                     </section>
 
+                    <section class="daily-sheet" id="daily-level" aria-labelledby="daily-level-title" hidden>
+                        <h2 id="daily-level-title" tabindex="-1">Bạn đang học cấp nào?</h2>
+                        <p id="daily-level-text" role="status"></p>
+                        <div class="daily-levels" id="daily-levels" role="group" aria-labelledby="daily-level-title">
+                            <button class="daily-button" type="button" value="N5"><b>N5</b> Mới bắt đầu học tiếng Nhật</button>
+                            <button class="daily-button" type="button" value="N4"><b>N4</b> Đã xong N5, đọc câu cơ bản</button>
+                            <button class="daily-button" type="button" value="N3"><b>N3</b> Đã xong N4, lên trung cấp</button>
+                            <button class="daily-button" type="button" value="N2"><b>N2</b> Đã xong N3, đọc được tin tức</button>
+                            <button class="daily-button" type="button" value="N1"><b>N1</b> Đã xong N2, đọc được bài khó</button>
+                        </div>
+                        <button class="daily-button" id="daily-level-cancel" type="button"></button>
+                    </section>
+
                     <section class="daily-sheet" id="daily-start" aria-labelledby="daily-start-title" hidden>
-                        <h2 id="daily-start-title"></h2>
+                        <h2 id="daily-start-title" tabindex="-1"></h2>
                         <p id="daily-start-text"></p>
-                        <button class="daily-button daily-button-go" id="daily-go" type="button"></button>
+                        <p class="ds-visually-hidden" id="daily-proverb"></p>
+                        <div class="daily-actions">
+                            <button class="daily-button daily-button-go" id="daily-go" type="button"></button>
+                            <button class="daily-button daily-change" type="button"></button>
+                        </div>
+                        <!-- Chân của màn chào và màn kết quả: daily.js chuyển sang tờ giấy đang mở. -->
+                        <nav class="daily-purse" id="daily-purse" aria-label="GEM và đồ trong phòng">
+                            <p id="daily-balance"></p>
+                            <a href="shop.html">Cửa hàng</a>
+                            <a href="shop.html#kho">Kho đồ</a>
+                        </nav>
                     </section>
 
                     <section class="daily-quiz" id="daily-quiz" aria-labelledby="daily-ask" hidden>
-                        <h2 class="daily-ask" id="daily-ask" tabindex="-1"><span id="daily-task"></span> <strong id="daily-prompt"></strong></h2>
+                        <h2 class="daily-ask" id="daily-ask" tabindex="-1"><span id="daily-task"></span> <strong id="daily-prompt"></strong><i class="daily-good" id="daily-good" aria-hidden="true" hidden></i></h2>
                         <div class="daily-choices" id="daily-choices" role="group" aria-labelledby="daily-ask"></div>
                         <div class="daily-after">
                             <ol class="daily-pile" id="daily-pile" aria-hidden="true"></ol>
                             <div class="daily-feedback" id="daily-feedback">
                                 <p id="daily-result" role="status"></p>
+                                <div class="daily-actions" id="daily-check-row" hidden>
+                                    <button class="daily-button daily-button-primary" id="daily-check" type="button">Kiểm tra</button>
+                                </div>
                                 <div class="daily-actions" id="daily-next-row" hidden>
                                     <button class="daily-button" id="daily-speak" type="button"><i class="fa-solid fa-volume-high" aria-hidden="true"></i> Nghe</button>
                                     <button class="daily-button daily-button-primary" id="daily-next" type="button">Câu tiếp theo</button>
@@ -84,8 +110,10 @@
                         <div class="daily-stamp" id="daily-stamp" aria-hidden="true"></div>
                         <div>
                             <h2 id="daily-done-title" tabindex="-1">Xong bài hôm nay</h2>
-                            <p id="daily-score"></p>
+                            <p id="daily-score" role="status"></p>
                         </div>
+                        <div class="daily-earned" id="daily-earned"></div>
+                        <button class="daily-button daily-button-go" id="daily-again" type="button">Chơi ván nữa</button>
                     </section>
 
                     <section class="daily-streak" id="daily-streak" aria-labelledby="daily-streak-title" hidden>
@@ -95,12 +123,13 @@
 
                     <div class="daily-more" id="daily-more" hidden>
                         <section class="daily-sheet daily-missed" id="daily-missed" aria-labelledby="daily-missed-title" hidden>
-                            <h3 id="daily-missed-title">Từ cần xem lại</h3>
+                            <h3 id="daily-missed-title">Câu cần xem lại</h3>
                             <ul class="daily-words" id="daily-words"></ul>
                         </section>
                         <div class="daily-actions">
-                            <a class="daily-button daily-button-primary" href="../FlashCard/review.html">Ôn thẻ đến hạn</a>
+                            <a class="daily-button" href="../FlashCard/review.html">Ôn thẻ đến hạn</a>
                             <a class="daily-button" href="../FlashCard/flashcard.html">Xem các bộ thẻ</a>
+                            <button class="daily-button daily-change" type="button"></button>
                         </div>
                     </div>
 
@@ -111,8 +140,13 @@
     </div>
     <script src="../Global/global-utils.js"></script>
     <script src="../Global/streak.js"></script>
+    <script src="shop-items.js"></script>
+    <script src="../Global/ornaments.js"></script>
     <script src="daily-art.js"></script>
+    <script src="daily-items.js"></script>
     <script src="daily-fx.js"></script>
+    <script src="daily-hosts.js"></script>
+    <script src="daily-room.js"></script>
     <script src="daily.js"></script>
 </body>
 </html>

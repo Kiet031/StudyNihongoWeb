@@ -17,7 +17,7 @@
 }
 
 /* The view no longer fills a screen of its own (it ended in a scroll); the page keeps its grid paper below it. */
-body.listening-active-page { background-color: var(--ds-paper); background-image: linear-gradient(var(--ds-paper-grid) 1px, transparent 1px), linear-gradient(90deg, var(--ds-paper-grid) 1px, transparent 1px); background-size: var(--ds-grid-cell) var(--ds-grid-cell); }
+body.listening-active-page { background-color: var(--ds-paper); background-image: var(--ds-paper-image); background-size: var(--ds-paper-size); }
 
 .listening-shell { width: min(100%, 46rem); margin-inline: auto; display: grid; gap: var(--ls-gap); }
 

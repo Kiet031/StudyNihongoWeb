@@ -1,4 +1,5 @@
-/* Bài tập mỗi ngày (daily.html): một ván karuta trong phòng chiếu nhìn ra núi Phú Sĩ. Mobile first.
+/* Bài tập mỗi ngày (daily.html): một ván karuta trong căn phòng nhìn ra núi Phú Sĩ, bày trên đúng tờ giấy nền của cả web
+   (ô ly, hoặc hoa văn người học đổi bằng GEM). Mobile first.
    --u là một nhịp của cảnh, co theo cả bề ngang lẫn bề cao màn hình, nên căn phòng luôn vừa kín khung. */
 .daily-room {
     --u: clamp(0.8rem, min(4vw, 2.3svh), 1.25rem);
@@ -7,13 +8,11 @@
     --rope: calc(var(--u) * 3.9);
     --reader: calc(var(--u) * 3.9);
     --ask: max(var(--u) * 7.2, 16svh);
-    --horizon: calc(var(--noren) + var(--rope) + var(--reader) + var(--ask) / 2);   /* mép hiên: nơi phong cảnh gặp chiếu */
-    /* Màu tranh. Nét viền luôn là mực; tối thì cả phòng sang đêm trăng. */
-    --hk: #1f2a44; --ha: #303967; --hb: #8e9ae6; --hb2: #c6cdf8; --hc: #4b557d; --hs: #bfe0f5; --hw: #ffffff;
-    --hp: #f7a8bd; --hp2: #fde0e8; --pk: #f9c3d1; --hy: #ffd95c; --ho: #f2a05c; --hr: #dd5a4a; --hg: #5fae7d; --hg2: #2f7a56;
+    --horizon: calc(var(--noren) + var(--rope) + var(--reader) + var(--ask) / 2);   /* mép hiên: nơi phong cảnh gặp giấy */
+    /* Màu của căn phòng, thêm vào màu tranh --h* ở Global/nihongo.css; tối thì cả phòng sang đêm trăng. */
     --wd: #cf9462; --wd2: #a86f45; --sky: #cfe9f8; --cl: #ffffff; --fj: #8ea2dd; --sn: #ffffff; --h1: #b7c6ef; --h2: #a9d6bd; --sun: #fff0b3;
-    --mat: #cde2b3; --mat-side: #c0d8a3; --mat-line: #b6d096; --wall: #dfe5fa; --shoji: #ffffff; --lamp-off: #ffffff;
-    --card: #ffffff; --card-ink: #1f2a44; --card-soft: #56607a; --card-dim: #e6f0d8; --dim-ink: #4d5a55; --wd3: #e3b487; --shade: #e9eef6; --pen: #c8361f;
+    --wall: #dfe5fa; --shoji: #ffffff; --lamp-off: #ffffff;
+    --card: #ffffff; --card-ink: #1f2a44; --card-soft: #56607a; --card-dim: #e9eef6; --dim-ink: #56607a; --shade: #e9eef6; --pen: #c8361f;
     position: relative;
     isolation: isolate;
     display: grid;
@@ -22,33 +21,29 @@
     min-height: 100%;
     padding-block-end: calc(var(--u) * 0.6);
     overflow: clip;
-    background: var(--mat);
     color: var(--ds-ink);
 }
 :root[data-theme="dark"] .daily-room {
-    --hk: #10131c; --ha: #39427a; --hb: #8a95dc; --hb2: #b5bdea; --hc: #59638f; --hs: #93bfda; --hw: #f0ede4;
-    --hp: #e595ab; --hp2: #f0cfd8; --pk: #d98aa2; --hy: #f0c955; --ho: #de8f55; --hr: #dd6450; --hg: #5a9f76; --hg2: #37795a;
     --wd: #96643f; --wd2: #6f4a30; --sky: #1b2147; --cl: #39427a; --fj: #4c5899; --sn: #c9cfee; --h1: #2a3264; --h2: #274a48; --sun: #f6dd8f;
-    --mat: #2c4237; --mat-side: #263a31; --mat-line: #37503f; --wall: #262c52; --shoji: #e4d9b0; --lamp-off: #6b7196;
-    --card: #f3f1ea; --card-ink: #1f2a44; --card-soft: #4b5570; --card-dim: #41554a; --dim-ink: #dfe6dc; --wd3: #b07a50; --shade: #d3c592; --pen: #c8361f;
+    --wall: #262c52; --shoji: #e4d9b0; --lamp-off: #6b7196;
+    --card: #f3f1ea; --card-ink: #1f2a44; --card-soft: #4b5570; --card-dim: #303545; --dim-ink: #b9bdca; --shade: #d3c592; --pen: #c8361f;
 }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme]) .daily-room {
-        --hk: #10131c; --ha: #39427a; --hb: #8a95dc; --hb2: #b5bdea; --hc: #59638f; --hs: #93bfda; --hw: #f0ede4;
-        --hp: #e595ab; --hp2: #f0cfd8; --pk: #d98aa2; --hy: #f0c955; --ho: #de8f55; --hr: #dd6450; --hg: #5a9f76; --hg2: #37795a;
         --wd: #96643f; --wd2: #6f4a30; --sky: #1b2147; --cl: #39427a; --fj: #4c5899; --sn: #c9cfee; --h1: #2a3264; --h2: #274a48; --sun: #f6dd8f;
-        --mat: #2c4237; --mat-side: #263a31; --mat-line: #37503f; --wall: #262c52; --shoji: #e4d9b0; --lamp-off: #6b7196;
-        --card: #f3f1ea; --card-ink: #1f2a44; --card-soft: #4b5570; --card-dim: #41554a; --dim-ink: #dfe6dc; --wd3: #b07a50; --shade: #d3c592; --pen: #c8361f;
+        --wall: #262c52; --shoji: #e4d9b0; --lamp-off: #6b7196;
+        --card: #f3f1ea; --card-ink: #1f2a44; --card-soft: #4b5570; --card-dim: #303545; --dim-ink: #b9bdca; --shade: #d3c592; --pen: #c8361f;
     }
 }
 .app-layout .daily-main { padding: 0; }
+.sidebar:not(.show) { box-shadow: none; }   /* menu đang đóng vẫn hắt một vệt xám lên mép trái phòng */
 .daily-room [hidden] { display: none; }
 .daily-room :where(h1, h2, h3, p, ol, ul) { margin: 0; padding: 0; list-style: none; }
 .daily-room > * { grid-column: 2; min-width: 0; }
-.daily-room > :is(.daily-scene, .daily-noren) { grid-column: 1 / -1; }
+.daily-room > :is(.daily-scene, .daily-noren, .daily-item) { grid-column: 1 / -1; }
 .daily-room svg { overflow: visible; }
 .daily-room[data-view="quiz"] { grid-template-rows: auto auto auto 1fr; }
-.daily-room:is([data-view="done"], [data-view="mile"]) { padding-block-end: calc(var(--u) * 8); }   /* chừa chỗ cho hai bạn ngồi dưới cùng */
+.daily-room:is([data-view="done"], [data-view="mile"], [data-view="level"]) { padding-block-end: calc(var(--u) * 8.8); }   /* chừa chỗ cho hai bạn ngồi dưới cùng */
 
 /* ───── Phong cảnh và căn phòng (chỉ để ngắm) ───── */
 .daily-scene { position: absolute; z-index: -1; inset: 0; pointer-events: none; }
@@ -65,7 +60,7 @@
 .daily-branch { left: -0.5rem; top: calc(var(--u) * 7); width: calc(var(--u) * 10); }
 .daily-branch .bloom, .daily-branch .is-open .bud { display: none; }
 .daily-branch .is-open .bloom { display: block; }
-.daily-floor { inset: var(--horizon) 0 0; background: repeating-linear-gradient(0deg, transparent 0 5px, var(--mat-line) 5px 6px); }
+.daily-floor { inset: var(--horizon) 0 0; }
 .daily-petal {
     position: absolute;
     width: calc(var(--u) * 0.62);
@@ -84,25 +79,48 @@
 .daily-daruma .eye-two { opacity: 0; }
 .is-finished .daily-daruma .eye-two { opacity: 1; }
 
+/* Món mua ở cửa hàng GEM: món ngoài hiên đứng vào chỗ ngôi chùa. Món trên sàn ngồi giữa chó và thỏ, trước xấp bài;
+   lúc chơi thì ngồi sát chó để không che xấp bài còn lại. */
+.daily-wall:has(.daily-item) .daily-pagoda { display: none; }
+.daily-item.is-window { right: 3%; top: calc(var(--noren) + var(--rope)); height: calc(var(--u) * 4.2); transform-origin: 50% 0; }
+.daily-item.is-window svg { display: block; height: 100%; }
+.daily-item.is-furin::before { content: ''; position: absolute; left: calc(50% - 1px); bottom: calc(100% - 1px); height: 100svh; border-inline-start: 2px solid var(--hk); }   /* dây treo lên tận xà nhà */
+.daily-item.is-mat {
+    --w: calc(var(--u) * 3.7);
+    --beside: calc(var(--u) * 7);
+    position: absolute;
+    z-index: 1;
+    left: calc(50% - var(--w) / 2);
+    bottom: calc(var(--u) * 0.5);
+    width: var(--w);
+    pointer-events: none;
+}
+[data-view="quiz"] > .daily-item.is-mat { left: var(--beside); }
+.daily-item.is-mat svg { display: block; }
+
 /* nét mặt đổi theo kết quả */
 .m-happy, .m-sorry { display: none; }
 :is([data-mood="happy"], [data-mood="sorry"]) .m-calm { display: none; }
 [data-mood="happy"] .m-happy, [data-mood="sorry"] .m-sorry { display: block; }
+[data-host] g[class^="p-"], .look { transform-box: fill-box; transform-origin: 50% 50%; }   /* mảnh cử động riêng trong tranh */
+/* Ninja trượt thì biến mất, để lại khúc gỗ thế thân. */
+.p-log, [data-mood="sorry"] [data-host="ninja"] :is(.p-me, .p-hand) { opacity: 0; }
+[data-mood="sorry"] .p-log { opacity: 1; }
 
 /* ───── Rèm noren: tên trang và số câu đúng ───── */
 .daily-noren { position: relative; z-index: 3; display: grid; grid-template-columns: subgrid; height: var(--noren); color: #fff; }
 .daily-noren::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 0.375rem; border-block-end: 2px solid var(--hk); background: var(--wd); }
 .daily-title { display: flex; min-width: 0; }
-.daily-title > :is(h1, p), .daily-flaps i {
+.daily-title > :is(h1, p, a), .daily-flaps i {
     border: solid var(--hk);
     border-width: 0 1px 2px;
     border-radius: 0 0 0.375rem 0.375rem;
     background: var(--ha);
     transform-origin: 50% 0;
 }
-.daily-title > :is(h1, p) { flex: none; display: grid; align-items: center; padding: 0.375rem calc(var(--u) * 0.8) 0; line-height: 1.2; white-space: nowrap; }
+.daily-title > :is(h1, p, a) { flex: none; display: flex; align-items: center; gap: 0.375rem; padding: 0.375rem calc(var(--u) * 0.8) 0; line-height: 1.2; white-space: nowrap; }
 .daily-title h1 { font-size: min(max(1rem, var(--u) * 1.1), 5.4vw); font-weight: var(--ds-weight-bold); }
-.daily-title p { font-size: min(max(0.875rem, var(--u)), 4.6vw); font-weight: var(--ds-weight-semibold); }
+.daily-title :is(p, a) { color: inherit; font-size: min(max(0.875rem, var(--u)), 4.6vw); font-weight: var(--ds-weight-semibold); text-decoration: none; }
 .daily-title p:empty { display: none; }
 .daily-flaps { display: flex; min-width: 0; }
 .daily-flaps:first-child { justify-content: flex-end; }
@@ -179,19 +197,23 @@
     font-size: clamp(0.625rem, var(--u) * 0.62, 0.9375rem);
     translate: -50% -50%;
 }
+.daily-hang.is-lost .hana-art { opacity: 0.45; }   /* hết lượt làm lại: lá nhạt đi, không còn chờ như lá có dấu làm lại */
 
-/* ───── Mèo đọc bài, đèn lồng đếm câu liền nhau, lời mèo nói ───── */
+/* ───── Quản trò ôm lá bài (tranh ở daily-hosts.js), món treo đếm câu liền nhau, lời quản trò nói ───── */
 .daily-reader { display: grid; grid-template-rows: 100%; grid-template-columns: minmax(0, 1fr) auto minmax(8.5rem, 1fr); align-items: end; height: var(--reader); }
-.daily-cat, .daily-paws { grid-area: 1 / 2; width: calc(var(--u) * 6.4); translate: 0 13%; }
+.daily-host, .daily-paws { grid-area: 1 / 2; width: calc(var(--u) * 6.4); translate: 0 13%; }
+.daily-host { position: relative; clip-path: inset(-100vmax -100vmax 0); }   /* nhảy lên thì thấy cả mình, nhưng không thò xuống dưới mép lá bài */
+.daily-host svg, .daily-paws svg { display: block; }
+.daily-host .is-copy { position: absolute; inset: 0; }   /* bóng mờ và phân thân của ninja */
 .daily-paws { position: relative; z-index: 4; translate: 0 72%; }
 .daily-lamps { grid-area: 1 / 1; display: flex; justify-content: center; gap: 0.125rem; align-self: start; }
 .daily-lamp { width: calc(var(--u) * 1.3); transform-origin: 50% 0; }
 .daily-lamp .cord { stroke: var(--wd2); }
 .daily-lamp .body { fill: var(--lamp-off); }
 .daily-lamp .cap { fill: var(--ha); }
-.daily-lamp.is-lit .body { fill: var(--hy); }
-.daily-lamp.is-lit:nth-child(n + 3) .body { fill: var(--ho); }
-.daily-lamp.is-lit:nth-child(n + 5) .body { fill: var(--hr); }
+.daily-lamp.is-lit .body { fill: var(--lit, var(--hy)); }
+.daily-lamp.is-lit:nth-child(n + 3) .body { fill: var(--lit, var(--ho)); }
+.daily-lamp.is-lit:nth-child(n + 5) .body { fill: var(--lit, var(--hr)); }
 .daily-say {
     position: relative;
     z-index: 5;
@@ -210,7 +232,8 @@
 }
 .daily-say.is-loud { --paper: var(--hy); }
 .daily-say:empty { visibility: hidden; }
-.daily-say b { font-family: var(--ds-font-jp); font-size: max(1rem, var(--u) * 1.05); font-weight: 700; white-space: nowrap; }
+.daily-say b { font-family: var(--ds-font-jp); font-size: max(1rem, var(--u) * 1.05); font-weight: 700; word-break: auto-phrase; overflow-wrap: anywhere; text-wrap: balance; }
+.daily-say b:has(wbr) { word-break: keep-all; }   /* lời quản trò chỉ xuống dòng ở chỗ đã đánh dấu */
 .daily-say::before {
     content: '';
     position: absolute;
@@ -225,7 +248,7 @@
     rotate: 45deg;
 }
 
-/* ───── Tờ giấy trên chiếu: đang tải, khách, màn chào, mốc, kết quả ───── */
+/* ───── Tờ giấy giữa phòng: đang tải, khách, màn chào, mốc, kết quả ───── */
 .daily-sheet {
     position: relative;
     z-index: 2;
@@ -250,13 +273,31 @@
 .daily-sheet :is(h2, h3):focus, .daily-ask:focus { outline: none; }   /* chỉ nhận focus từ JS để trình đọc màn hình đọc câu mới */
 .daily-sheet p { max-width: 34rem; line-height: 1.55; overflow-wrap: anywhere; text-wrap: balance; }
 
+/* ───── Chọn cấp JLPT: mỗi cấp một hàng, tên cấp là con dấu son, cấp đang chọn thì dấu tô kín ───── */
+.daily-levels { display: grid; gap: var(--ds-space-2); width: 100%; }
+.daily-levels .daily-button { justify-content: start; gap: var(--ds-space-3); padding: 0.25rem var(--ds-space-3); font-weight: var(--ds-weight-medium); line-height: 1.35; text-align: start; }
+.daily-levels b {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 2px solid var(--ds-shu);
+    border-radius: var(--ds-radius-round);
+    color: var(--ds-shu);
+    font: var(--ds-weight-kanji) 1rem/1 var(--ds-font-kanji);
+    rotate: -8deg;
+}
+.daily-levels [aria-current="true"] b { background: var(--ds-shu); color: var(--ds-surface); }
+
 /* ───── Làm bài ───── */
-.daily-quiz { display: grid; grid-template-rows: auto auto 1fr; gap: calc(var(--u) * 0.85); }
+.daily-quiz { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr); gap: calc(var(--u) * 0.85); }
 .daily-ask {
     position: relative;
     z-index: 2;
     justify-self: center;
     display: grid;
+    grid-template-columns: minmax(0, auto);
     place-content: center;
     justify-items: center;
     gap: 0.125rem;
@@ -276,13 +317,132 @@
         0.4rem 0.5rem 0 -1px var(--card),
         0.4rem 0.5rem 0 1px var(--hk);
 }
-.daily-ask span { color: var(--card-soft); font-size: max(0.875rem, var(--u) * 0.95); font-weight: var(--ds-weight-medium); line-height: 1.35; }
-.daily-ask strong { font-size: calc(var(--u) * 1.9); font-weight: var(--ds-weight-bold); line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.daily-ask > span { color: var(--card-soft); font-size: max(0.875rem, var(--u) * 0.95); font-weight: var(--ds-weight-medium); line-height: 1.35; }
+.daily-ask strong { max-width: 100%; font-size: calc(var(--u) * 1.9); font-weight: var(--ds-weight-bold); line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
 .daily-ask strong:lang(ja) { font-family: var(--ds-font-kanji); font-size: calc(var(--u) * 3.6); font-weight: var(--ds-weight-kanji); line-height: 1.15; }
 .daily-ask strong[data-size="m"] { font-size: calc(var(--u) * 1.5); }
 .daily-ask strong[data-size="l"] { font-size: max(1rem, var(--u) * 1.15); line-height: 1.35; }
 .daily-ask strong:lang(ja)[data-size="m"] { font-size: calc(var(--u) * 2.4); }
 .daily-ask strong:lang(ja)[data-size="l"] { font-size: calc(var(--u) * 1.7); }
+/* Câu trong kho đề: chữ cỡ đọc, gióng trái, giữ chỗ xuống dòng của hội thoại. */
+.daily-ask strong:lang(ja):is([data-size="text"], [data-size="long"]) {
+    font-family: var(--ds-font-jp);
+    font-size: max(1.125rem, var(--u) * 1.3);
+    font-weight: var(--ds-weight-medium);
+    line-height: 1.7;
+    text-align: start;
+    text-wrap: pretty;
+    white-space: pre-line;
+}
+.daily-ask strong:lang(ja)[data-size="long"] { font-size: max(1rem, var(--u) * 1.1); }
+.daily-room u { text-decoration-thickness: 0.12em; text-underline-offset: 0.25em; }
+/* Chỗ trống là ô chờ một lá bài, ô ★ là ô phải trả lời; làm xong thì đáp án nằm luôn trong câu. */
+.daily-gap {
+    display: inline-block;
+    min-width: 2.6em;
+    height: 1.35em;
+    margin-inline: 0.15em;
+    border: 2px dashed var(--card-soft);
+    border-radius: 0.25em;
+    line-height: 1.2;
+    text-align: center;
+    vertical-align: -0.28em;
+}
+.daily-gap.is-star { border: 2px solid var(--hk); background: var(--hy); color: #1f2a44; }
+.daily-gap.is-filled {
+    display: inline;
+    margin-inline: 0.35em;
+    padding-block: 0.1em;
+    border: 0;
+    border-radius: 0;
+    background: var(--hy);
+    box-shadow: 0.25em 0 var(--hy), -0.25em 0 var(--hy);
+    color: #1f2a44;
+    font-weight: var(--ds-weight-bold);
+    vertical-align: baseline;
+}
+
+/* Câu xếp cụm: ô nào cũng vừa cụm dài nhất (--slot chữ), nên đặt hay kéo lá thì câu không xô dòng và các lá bên dưới không nhảy khỏi ngón tay. */
+.is-arranging .daily-gap {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: calc(var(--slot) * 1em + 1em);
+    min-width: 2.75rem;
+    max-width: calc(100% - 0.2em);
+    height: auto;
+    min-height: 2.5rem;
+    margin: 0.25rem 0.1em;
+    padding: 0;
+    border: 2px dashed var(--card-soft);
+    border-radius: 0.375rem;
+    background: none;
+    box-shadow: none;
+    color: var(--card-soft);
+    vertical-align: middle;
+}
+.is-arranging .daily-gap:has(.is-held) { z-index: 4; background: var(--hy); }   /* nhả ra thì lá nằm ở đây */
+.daily-tile {
+    position: relative;
+    display: grid;
+    place-content: center;
+    place-self: stretch;
+    margin: -2px;
+    border: 2px solid var(--hk);
+    border-radius: 0.375rem;
+    background: var(--card);
+    box-shadow: inset 0 0 0 1px var(--card), inset 0 0 0 3px var(--suit), 0 0.125rem 0 var(--hk);
+    color: var(--card-ink);
+    line-height: 1.2;
+    text-align: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.daily-tile::after { content: ''; position: absolute; inset: -0.25rem 0; }   /* vùng chạm cao 44px */
+.daily-tile:active, .is-held { scale: 1.06; }
+.daily-tile:active, .daily-quiz:has(.is-held) { cursor: grabbing; }
+:is(.daily-ask, .daily-choice):has(.is-held) { z-index: 3; }
+/* Chấm xong: kết quả nằm ngay trên câu, ô lời giải lên thế chỗ bốn lá. */
+.daily-quiz:has(> .daily-choices[hidden]) { grid-template-rows: auto 1fr; }
+.is-marked .daily-tile { scale: none; cursor: auto; touch-action: auto; }
+.is-marked .daily-tile::before {
+    content: attr(data-number);
+    position: absolute;
+    left: -0.5rem;
+    top: -0.625rem;   /* lá đủ chữ thì số vẫn không chạm chữ */
+    display: grid;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 2px solid var(--hk);
+    border-radius: 50%;
+    background: var(--suit);
+    color: #1f2a44;
+    font: 700 0.8125rem/1 var(--ds-font-ui);
+}
+.is-marked .daily-tile.is-moved { background: var(--hy); color: #1f2a44; }
+.daily-good {   /* bông hoa cô giáo cho, dán ở góc giấy nên không đè lên câu */
+    position: absolute;
+    left: -0.375rem;
+    top: calc(var(--u) * -1.3);
+    width: calc(var(--u) * 2.9);
+    aspect-ratio: 1;
+    border: 2px solid var(--hk);
+    border-radius: 50%;
+    background: var(--card);
+    rotate: -10deg;
+}
+.daily-good::before {
+    content: '';
+    position: absolute;
+    inset: 8%;
+    background: var(--pen);
+    -webkit-mask: var(--ds-hanamaru) center / contain no-repeat, var(--ds-hanamaru) center / 56% no-repeat;
+    mask: var(--ds-hanamaru) center / contain no-repeat, var(--ds-hanamaru) center / 56% no-repeat;
+}
 
 .daily-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 0.75) calc(var(--u) * 0.7); }
 .daily-choice {
@@ -300,9 +460,10 @@
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
 }
-.daily-choice:nth-child(2) { --suit: var(--hy); --tilt: 1deg; }
-.daily-choice:nth-child(3) { --suit: var(--hb); --tilt: 1.2deg; }
-.daily-choice:nth-child(4) { --suit: var(--ho); --tilt: -0.9deg; }
+.daily-tile { --suit: var(--hp); }
+.daily-choice:nth-child(2), .daily-tile[data-choice="1"] { --suit: var(--hy); --tilt: 1deg; }
+.daily-choice:nth-child(3), .daily-tile[data-choice="2"] { --suit: var(--hb); --tilt: 1.2deg; }
+.daily-choice:nth-child(4), .daily-tile[data-choice="3"] { --suit: var(--ho); --tilt: -0.9deg; }
 /* bấm vào ô đứng yên bên ngoài, không phải mặt lá đang bay */
 .daily-face {
     position: relative;
@@ -320,6 +481,11 @@
     rotate: var(--tilt);
     transition: transform 180ms var(--ds-ease-stamp);
 }
+/* Câu xếp cụm: lá kéo được nên ngón tay đặt lên lá không cuộn trang; lá thấp để nhường chỗ cho bốn ô trong câu và không che câu khi được kéo lên, nên hai bên chữ phải chừa chỗ cho số và bông hoa. */
+.is-tiles .daily-choice:enabled { touch-action: none; user-select: none; -webkit-user-select: none; }
+.daily-choices.is-tiles .daily-face { min-height: max(3rem, var(--u) * 3.6); padding-inline: calc(var(--u) * 1.7); }
+.daily-choices.is-tiles .daily-corner { right: calc(var(--u) * -0.7); bottom: calc(var(--u) * -0.8); width: calc(var(--u) * 2.4); }
+.daily-face.is-held { transition: none; }
 .daily-choice kbd {
     position: absolute;
     left: 0.3rem;
@@ -345,6 +511,20 @@
 .daily-choice:lang(ja) .daily-word { font-family: var(--ds-font-jp); font-size: max(1.25rem, var(--u) * 1.65); }
 .daily-choice .daily-word[data-size="m"] { font-size: max(1rem, var(--u) * 1.1); }
 .daily-choice .daily-word[data-size="l"] { font-size: max(0.875rem, var(--u) * 0.95); line-height: 1.35; }
+/* Câu tiếng Nhật xuống dòng theo cụm từ, không cắt giữa từ; trình duyệt chưa hỗ trợ thì ngắt như thường. */
+.daily-ask strong:is([data-size="text"], [data-size="long"]), .daily-choices.is-exam .daily-word, .daily-words p { word-break: auto-phrase; }
+/* Đáp án là cả câu: mỗi lá nằm ngang một hàng, khoanh vào số như trên giấy thi. */
+.daily-choices.is-long { grid-template-columns: minmax(0, 1fr); }
+.daily-choices.is-long .daily-face {
+    place-items: center start;
+    min-height: max(2.75rem, var(--u) * 3.6);
+    padding: calc(var(--u) * 0.7) calc(var(--u) * 1.4) calc(var(--u) * 0.7) calc(var(--u) * 3);
+    rotate: calc(var(--tilt) / 3);
+}
+.daily-choices.is-long kbd { left: calc(var(--u) * 0.95); top: 50%; translate: 0 -50%; }
+.daily-choices.is-long .daily-word { font-size: max(1rem, var(--u) * 1.05); font-weight: var(--ds-weight-medium); line-height: 1.6; text-align: start; text-wrap: pretty; }
+.daily-choices.is-long .daily-corner { right: calc(var(--u) * -0.9); bottom: calc(var(--u) * -1); width: calc(var(--u) * 2.6); }
+.daily-choices.is-long .daily-maru { left: calc(var(--u) * 0.4); top: 50%; width: calc(var(--u) * 2.45); height: calc(var(--u) * 2.45); translate: 0 -50%; }
 .daily-corner {
     position: absolute;
     right: calc(var(--u) * -0.7);
@@ -370,6 +550,11 @@
 .daily-choice:disabled { cursor: default; }
 .daily-choice.is-dim .daily-face { background: var(--card-dim); color: var(--dim-ink); box-shadow: 0 0.15rem 0 var(--hk); transform: scale(0.95); }
 .daily-choice.is-dim :is(kbd, .daily-corner) { opacity: 0.45; }
+/* Lá đã vào câu: bên dưới còn chỗ trống của nó, chữ và số ô để lại cho trình đọc màn hình. */
+.daily-choices.is-tiles .daily-choice[aria-pressed="true"] .daily-face { border: 2px dashed var(--dim-ink); background: none; box-shadow: none; color: transparent; transform: none; }
+.daily-choice[aria-pressed="true"] kbd { opacity: 0.6; }
+.daily-choice[aria-pressed="true"] .daily-corner { visibility: hidden; }
+.daily-choice[aria-pressed="true"] small { clip-path: inset(50%); }
 .daily-choice.is-right { z-index: 1; }
 .daily-choice.is-right .daily-face { rotate: 0deg; }
 .daily-choice.is-right small { background: #2f6b4f; color: #fff; }
@@ -399,6 +584,7 @@
 }
 /* giấu khung chứ không giấu dòng role=status, để trình đọc màn hình đọc được kết quả */
 .daily-feedback:has(> p:empty) {
+    grid-template-columns: minmax(0, 1fr);
     border-color: transparent;
     background: none;
     box-shadow: none;
@@ -407,7 +593,10 @@
 .daily-feedback b { font-weight: var(--ds-weight-bold); }
 .daily-feedback [lang="ja"] { font-family: var(--ds-font-jp); font-size: 1.1875rem; font-weight: var(--ds-weight-bold); }
 .daily-feedback [lang="ja"] ~ [lang="ja"] { font-size: 1rem; font-weight: 400; }
-.daily-actions { display: flex; gap: var(--ds-space-3); }
+.daily-feedback .daily-own { display: block; margin-block: 0.125rem; }
+.daily-feedback .daily-own [lang="ja"] { display: inline-block; font-size: 1rem; font-weight: var(--ds-weight-medium); }
+.daily-own s { text-decoration: line-through 1.5px var(--ds-shu); }
+.daily-actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
 .daily-button {
     flex: 1 1 auto;
     display: inline-flex;
@@ -427,6 +616,13 @@
     cursor: var(--ds-cursor-pointer, pointer);
     transition: transform var(--ds-duration-fast) var(--ds-ease-stamp);
 }
+.daily-button:disabled { background: var(--card-dim); color: var(--dim-ink); cursor: default; }
+#daily-check { scroll-margin-block-end: 0.75rem; }
+.gem-bead { flex: none; width: 0.95em; height: 1.2em; }
+.daily-purse { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--ds-space-4); width: 100%; padding-block-start: 0.25rem; border-block-start: 1px solid var(--ds-line-soft); font-weight: var(--ds-weight-semibold); }
+.daily-purse p { display: flex; align-items: center; gap: 0.375rem; margin-inline-end: auto; }
+.daily-purse b { position: relative; overflow: clip; }
+.daily-purse a { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; color: inherit; text-underline-offset: 0.25em; }
 #daily-speak { flex-grow: 0; }
 .daily-button-primary { background: var(--ds-ink); color: var(--ds-surface); }
 .daily-button-go {
@@ -438,7 +634,8 @@
     font-weight: var(--ds-weight-bold);
     box-shadow: 0 0.3rem 0 var(--hk);
 }
-.daily-button:active { transform: translateY(0.125rem) scale(0.96); }
+#daily-go, #daily-login, #daily-mile-next, #daily-again { scroll-margin-block-end: 0.75rem; }
+.daily-button:active:not(:disabled) { transform: translateY(0.125rem) scale(0.96); }
 
 /* ───── Chuỗi ngày: trên điện thoại là tờ giấy ngang, trên PC là cuộn giấy treo trong hốc tường ───── */
 .daily-streak {
@@ -466,10 +663,11 @@
 .daily-streak strong span { display: block; }
 .daily-streak .daily-old { position: absolute; inset: 0; text-align: center; }
 .daily-streak .streak-week { flex: 1 1 9.5rem; gap: 0.125rem; }   /* chữ phóng to thì bảy ngày xuống hàng dưới */
-.daily-streak .streak-note { flex: 1 1 100%; padding-inline-end: calc(var(--u) * 2.8); }
+.daily-streak .streak-note { flex: 1 1 100%; padding-inline-end: calc(var(--u) * 2.8); text-wrap: balance; }
 .daily-streak .streak-day b { border-color: transparent; border-radius: 50%; background: none; font-size: 0; box-shadow: inset 0 0 0 2px var(--ds-line-soft); }
 .daily-streak .streak-day.is-today b { border-color: transparent; box-shadow: inset 0 0 0 2px var(--ds-ink); }
 .daily-streak .streak-day.is-done b { box-shadow: none; }
+.daily-streak .streak-day.is-saved b { border-radius: 0; background: var(--ds-shu); font-size: 0.8125rem; box-shadow: none; }
 .daily-streak .daily-daruma { position: absolute; right: 0.875rem; bottom: 0.625rem; width: calc(var(--u) * 2.5); }
 
 /* ───── Kết quả ───── */
@@ -478,8 +676,15 @@
 .daily-missed h3 { font-size: 1.125rem; }
 .daily-words li { padding-block: 0.375rem; border-block-start: 1px solid var(--ds-line-soft); overflow-wrap: anywhere; }
 .daily-words b { font-family: var(--ds-font-jp); font-size: 1.1875rem; }
+.daily-words p { font-family: var(--ds-font-jp); font-weight: var(--ds-weight-medium); line-height: 1.7; text-wrap: pretty; white-space: pre-line; }
+.daily-words p ~ b { font-size: 1rem; }
 .daily-stamp { display: grid; grid-template-columns: 1fr auto 1fr; justify-items: center; width: 100%; }
 .daily-ball { width: min(100%, var(--u) * 5.6); }
+.daily-earned { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; width: 100%; padding: 0.625rem 0.875rem; border: 2px solid var(--hk); border-radius: 0.5rem; background: var(--ds-moss-wash); color: var(--ds-ink); line-height: 1.4; text-align: start; }
+.daily-earned strong { display: flex; align-items: center; gap: 0.375rem; font-size: 1.75rem; line-height: 1; white-space: nowrap; }
+.daily-earned small { font-size: 0.9375rem; }
+.daily-earned dl { flex: 1 1 8.5rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 0.5rem; margin: 0; font-size: 0.9375rem; }
+.daily-earned dd { margin: 0; font-weight: var(--ds-weight-bold); text-align: end; }
 .daily-ball .half { transform: rotate(52deg); transform-origin: 80px 22px; }
 .daily-ball .ribbons { transform-origin: 80px 22px; }
 .daily-seal {
@@ -508,17 +713,20 @@
 .daily-fan svg { display: block; }
 
 .daily-fx { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.daily-wall > .daily-fx { position: absolute; }   /* bay trong phong cảnh, bị cắt ở mép hiên */
+.daily-shout { z-index: 1; }
+.daily-shout text { fill: var(--ink); stroke: var(--hk); stroke-width: 9; stroke-linejoin: round; paint-order: stroke; font: 700 32px var(--ds-font-jp); text-anchor: middle; }
 
-:is(.daily-button, .daily-choice):focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ds-focus-halo); }
+:is(.daily-button, .daily-choice, .daily-purse a):focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; box-shadow: 0 0 0 6px var(--ds-focus-halo); }
 
 @media (max-width: 63.99rem), (orientation: portrait) {
     .daily-room:is([data-view="quiz"], [data-view="mile"]) .daily-streak { display: none; }   /* PC treo chuỗi ngày bên phải, màn nhỏ nhường chỗ cho lá bài */
 }
 @media (hover: none) {
-    .daily-choice kbd { display: none; }
+    .daily-choices:not(.is-exam) kbd { display: none; }
 }
 @media (hover: hover) {
-    .daily-button:hover { transform: translateY(-0.125rem); }
+    .daily-button:hover:not(:disabled) { transform: translateY(-0.125rem); }
     .daily-choice:hover:enabled .daily-face { transform: translateY(-0.35rem); }
     .daily-choice:hover:enabled .daily-corner { transform: rotate(35deg) scale(1.2); }
 }
@@ -534,12 +742,14 @@
     }
     .daily-sheet { justify-self: center; width: min(100%, var(--u) * 30); }
     .daily-title .daily-flaps i:nth-child(n + 2) { display: block; }
-    .daily-cat, .daily-paws { width: calc(var(--u) * 8.4); }
+    .daily-host, .daily-paws { width: calc(var(--u) * 8.4); }
     .daily-lamps { justify-content: flex-end; padding-inline-end: calc(var(--u) * 1); }
     .daily-lamp { width: calc(var(--u) * 2.1); }
     .daily-ask { width: calc(var(--u) * 28); }
+    .daily-ask:has([data-size="long"]) { width: calc(var(--u) * 38); }
     .daily-ask strong:lang(ja) { font-size: calc(var(--u) * 4); }
     .daily-choices { gap: var(--u); }
+    .daily-choices.is-long { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .daily-face { min-height: max(var(--u) * 8, 13svh); }
     .daily-word { font-size: max(1.0625rem, var(--u) * 1.35); }
     .daily-choice:lang(ja) .daily-word[data-size=""] { font-size: calc(var(--u) * 2.1); }
@@ -547,6 +757,8 @@
     .daily-feedback { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.875rem 1.25rem 1rem; }
     .daily-actions { justify-content: center; }
     .daily-button { flex: 0 1 auto; }
+    .daily-item.is-window { height: calc(var(--u) * 9); }
+    .daily-item.is-mat { --w: calc(var(--u) * 4.4); --beside: calc(var(--u) * 7.6); }
     .daily-pile { padding-inline-start: calc(var(--u) * 2); }
     .daily-pile li { width: calc(var(--u) * 3.2); margin-inline-start: calc(var(--u) * -2); }
     .daily-fan {
@@ -564,12 +776,12 @@
 }
 
 /* PC: hai bên không để trống. Trái là cửa giấy và chó Shiba, phải là hốc tường treo cuộn chuỗi ngày và thỏ.
-   Vị trí tính theo --side (khoảng từ mép màn hình tới chiếu chơi) nên màn rộng hay hẹp đều cân. */
+   Vị trí tính theo --side (khoảng từ mép màn hình tới cột chơi) nên màn rộng hay hẹp đều cân. */
 @media (min-width: 64rem) and (orientation: landscape) {
     .daily-room { --u: clamp(0.8rem, min(1.4vw, 2.05svh), 1.55rem); }
-    .daily-room:is([data-view="done"], [data-view="mile"]) { padding-block-end: calc(var(--u) * 0.6); }
-    .daily-scene { --side: calc((100% - var(--col)) / 2); --door: min(var(--u) * 9, var(--side) * 0.5); }
-    .daily-scene, .daily-streak {
+    .daily-room:is([data-view="done"], [data-view="mile"], [data-view="level"]) { padding-block-end: calc(var(--u) * 0.6); }
+    .daily-scene, .daily-item { --side: calc((100% - var(--col)) / 2); --door: min(var(--u) * 9, var(--side) * 0.5); }
+    .daily-scene, .daily-streak, .daily-item {
         --wing: calc(var(--horizon) + max(var(--u) * 8.6, 10rem));
         --niche: min(var(--u) * 17, var(--side) - var(--u) * 2.2);
         --scroll: min(var(--u) * 10.6, var(--niche) - var(--u) * 1.2);
@@ -613,17 +825,6 @@
     .daily-alcove > * { position: absolute; bottom: calc(var(--u) * 0.5); }
     .daily-alcove .daily-daruma { left: 5%; width: calc(var(--u) * 4.4); }
     .daily-alcove .daily-vase { right: 4%; width: calc(var(--u) * 4); }
-    .daily-floor { background: repeating-linear-gradient(0deg, transparent 0 5px, var(--mat-line) 5px 6px), linear-gradient(90deg, var(--mat-side) var(--side), transparent 0 calc(100% - var(--side)), var(--mat-side) 0); }
-    .daily-floor::before, .daily-floor::after {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        width: calc(var(--u) * 1.1);
-        border-inline: 2px solid var(--hk);
-        background: repeating-linear-gradient(0deg, var(--ha) 0 0.5rem, var(--hb) 0.5rem 0.625rem);
-    }
-    .daily-floor::before { left: calc(var(--side) - var(--u) * 1.9); }
-    .daily-floor::after { right: calc(var(--side) - var(--u) * 1.9); }
 
     .daily-sun { left: calc(var(--door) + var(--u) * 0.9); top: calc(var(--u) * 5); width: calc(var(--u) * 3.8); }
     .daily-fuji { left: calc((var(--door) + var(--side)) / 2 + var(--u) * 1.6); width: calc(var(--u) * 24); bottom: calc(var(--u) * 1.4); }
@@ -634,6 +835,8 @@
     .daily-friend { bottom: auto; top: calc(var(--wing) + var(--u) * 1); width: calc(var(--u) * 9.2); }
     .daily-friend.is-shiba { left: calc(var(--side) * 0.5 - var(--u) * 5.4); }
     .daily-friend.is-rabbit { right: calc(var(--side) * 0.5 - var(--u) * 5.4); }
+    .daily-item.is-window { right: calc(var(--side) - var(--u) * 1.4); }
+    .daily-item.is-mat { --beside: min(var(--side) * 0.5 + var(--u) * 2.6, var(--side) - var(--u) * 5.2); left: var(--beside); bottom: auto; top: calc(var(--wing) + var(--u) * 8); }
     .daily-snack { display: block; left: calc(var(--side) * 0.05); top: calc(var(--wing) + var(--u) * 11.2); width: calc(var(--u) * 7.4); }
     .daily-toys { display: block; right: calc(var(--side) * 0.05); top: calc(var(--wing) + var(--u) * 11.2); width: calc(var(--u) * 7); }
 
@@ -679,25 +882,41 @@
         --ask: calc(var(--u) * 5);
     }
     .daily-hang { max-width: calc(var(--u) * 1.9); }
-    .daily-cat, .daily-paws { width: calc(var(--u) * 5.4); }
+    .daily-host, .daily-paws { width: calc(var(--u) * 5.4); }
     .daily-lamp { width: calc(var(--u) * 1.1); }
     .daily-sheet { gap: var(--ds-space-2); width: min(100%, 36rem); padding-block: calc(var(--u) * 1.4) var(--u); }
     .daily-sheet :is(h2, h3) { font-size: 1.375rem; }
+    .daily-levels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .daily-button-go { min-height: 2.75rem; }
     .daily-quiz { gap: calc(var(--u) * 0.7); }
     .daily-ask { width: min(100% - 0.375rem, 30rem); padding-block: calc(var(--u) * 0.9) calc(var(--u) * 0.4); }
     .daily-ask strong:lang(ja) { font-size: calc(var(--u) * 2.3); }
+    .daily-ask:has(:is([data-size="text"], [data-size="long"])) { width: calc(100% - 0.375rem); }
     .daily-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 0.7); }
+    .daily-choices.is-long { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .daily-face { min-height: calc(var(--u) * 5); padding: calc(var(--u) * 0.4) calc(var(--u) * 1.4); }
     .daily-choice kbd { left: 0.2rem; top: 0.2rem; width: calc(var(--u) * 1.15); height: calc(var(--u) * 1.15); }
     .daily-corner { right: calc(var(--u) * -0.9); bottom: calc(var(--u) * -1); width: calc(var(--u) * 2.8); }
     .daily-feedback { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-3); padding: 0.375rem 0.75rem 0.5rem; }
     .daily-after { min-height: 0; }
     .daily-pile { display: none; }
+    .daily-item.is-window { height: calc(var(--u) * 4.2); }
+    .daily-item.is-mat { z-index: -1; left: var(--beside); }   /* lá đáp án xuống tới tận đáy phòng: món nằm dưới lá */
     .daily-mile { grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: calc(var(--u) * 2.4); text-align: start; }
     .daily-prize { grid-row: span 3; margin-inline-start: var(--u); }
+    .daily-done { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: calc(var(--u) * 1.6); }
+    .daily-stamp { grid-row: span 2; width: auto; }
+    .daily-ball { width: calc(var(--u) * 5.6); }
+}
+
+/* Màn hẹp: món ngoài hiên nằm ngay bên phải quản trò, nên quản trò nói sang bên trái. Lúc chơi thì bên trái là món treo đang đếm. */
+@media (max-width: 63.99rem) and (orientation: portrait) {
+    .daily-room:not([data-view="quiz"]):has(.daily-item.is-window) .daily-reader { grid-template-columns: minmax(8.5rem, 1fr) auto minmax(0, 1fr); }
+    .daily-room:not([data-view="quiz"]):has(.daily-item.is-window) .daily-say { grid-column: 1; justify-self: end; transform-origin: 100% 100%; }
+    .daily-room:not([data-view="quiz"]):has(.daily-item.is-window) .daily-say::before { left: auto; right: -0.4375rem; rotate: -135deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .daily-face, .daily-button, .daily-corner { transition: none; }
+    /* nihongo.css chỉ rút transition còn 0.01ms, nên mỗi lần chuyển câu cỡ chữ cũ còn lóe lên một khung hình. */
+    .daily-room, .daily-room * { transition: none; }
 }
