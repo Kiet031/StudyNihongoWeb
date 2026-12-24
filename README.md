@@ -65,7 +65,7 @@ Chọn bộ thẻ, nhóm thẻ và kích thước bàn (6–15 cặp); lưu đi�
 ### Nghe qua video
 
 - Các video YouTube do quản trị viên chọn (vlog, nấu ăn, du lịch…), lọc theo cấp độ và chủ đề. Trang chỉ để ngồi xem và nghe, không có câu hỏi hay điểm, và không cần đăng nhập.
-- Quản trị viên dán link ở **Quản trị → Nghe qua video**, chọn cấp độ, chủ đề và viết lời giới thiệu tiếng Việt. Máy chủ hỏi YouTube Data API và từ chối video đã xóa, không cho nhúng, giới hạn độ tuổi, bị chặn ở Việt Nam, dành cho trẻ em hoặc đang phát trực tiếp.
+- Quản trị viên dán link ở **Quản trị → Nghe qua video**, chọn một hoặc nhiều cấp độ, chủ đề và có thể viết thêm lời giới thiệu tiếng Việt. Máy chủ hỏi YouTube Data API và từ chối video đã xóa, không cho nhúng, giới hạn độ tuổi, bị chặn ở Việt Nam, dành cho trẻ em hoặc đang phát trực tiếp.
 - Mỗi ngày các video được kiểm tra lại cùng lúc với việc đồng bộ tin tức: video không còn xem được thì tự ẩn, xem lại được thì tự hiện.
 - Khi sửa trang này, cần giữ [quy định của YouTube](https://developers.google.com/youtube/terms/developer-policies): không đặt gì đè lên trình phát, trình phát rộng và cao ít nhất 200px, có link về video gốc, link điều khoản YouTube và chính sách quyền riêng tư (`public/AboutUI/privacy.html`), không thưởng cho việc xem, và không giữ tên video quá 30 ngày mà không kiểm tra lại.
 

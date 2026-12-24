@@ -74,13 +74,16 @@ function detailsOf({ snippet, contentDetails }) {
     };
 }
 
-// The three things Hanano adds to a video. They are required: YouTube does not allow a page that only repeats its own.
-function ownFieldsOf({ level, topic, intro } = {}) {
+// What Hanano adds to a video. A level and a topic are required, because YouTube does not allow a page that only repeats
+// its own; the introduction can stay empty.
+// A video can suit several levels; the level column keeps them easiest first, as N5,N4.
+function ownFieldsOf({ levels, topic, intro } = {}) {
     const clean = value => typeof value === 'string' ? value.normalize().replace(/\s+/g, ' ').trim() : '';
-    const fields = { level, topic: clean(topic), intro: clean(intro) };
-    if (!LEVELS.includes(level)) throw new VideoError(400, 'Hãy chọn cấp độ từ N5 đến N1.');
+    const chosen = Array.isArray(levels) ? LEVELS.filter(level => levels.includes(level)) : [];
+    const fields = { level: chosen.join(','), topic: clean(topic), intro: clean(intro) };
+    if (!chosen.length) throw new VideoError(400, 'Hãy chọn ít nhất một cấp độ từ N5 đến N1.');
     if (!fields.topic || fields.topic.length > 40) throw new VideoError(400, 'Hãy chọn chủ đề, dài tối đa 40 ký tự.');
-    if (!fields.intro || fields.intro.length > 300) throw new VideoError(400, 'Hãy viết phần giới thiệu, dài tối đa 300 ký tự.');
+    if (fields.intro.length > 300) throw new VideoError(400, 'Phần giới thiệu dài tối đa 300 ký tự.');
     return fields;
 }
 
@@ -150,7 +153,7 @@ function createListeningVideos({ db, apiKey = process.env.YOUTUBE_API_KEY, fetch
                  FROM listening_videos WHERE status = 'ok' AND fetched_at_ms > ? ORDER BY id DESC LIMIT 500`,
                 [clock() - KEEP_FOR]
             );
-            return rows.map(row => ({ ...row, hd: Boolean(row.hd) }));
+            return rows.map(({ level, ...row }) => ({ ...row, hd: Boolean(row.hd), levels: level.split(',') }));
         },
 
         // For the admin: every video, with the reason when learners do not see it.
@@ -160,8 +163,8 @@ function createListeningVideos({ db, apiKey = process.env.YOUTUBE_API_KEY, fetch
                  FROM listening_videos ORDER BY id DESC`
             );
             const oldest = clock() - KEEP_FOR;
-            return rows.map(({ status, fetchedAt, ...video }) => ({
-                ...video, problem: PROBLEMS[status === 'ok' && fetchedAt <= oldest ? 'unchecked' : status] ?? null
+            return rows.map(({ level, status, fetchedAt, ...video }) => ({
+                ...video, levels: level.split(','), problem: PROBLEMS[status === 'ok' && fetchedAt <= oldest ? 'unchecked' : status] ?? null
             }));
         },
 

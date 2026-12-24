@@ -98,6 +98,7 @@
     word-break: auto-phrase;
 }
 .video-intro { color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-body); }
+.video-intro:empty { display: none; }   /* the admin can leave it out */
 .video-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; color: var(--ds-ink-soft); font-size: var(--ds-text-sm); }
 .video-level { padding: 0.1rem 0.4rem; border: 1px solid var(--ds-edge); border-radius: var(--ds-radius-sm); background: var(--ds-marker-wash); color: var(--ds-ink); font-weight: var(--ds-weight-bold); }
 .video-topic-name { color: var(--ds-moss); font-weight: var(--ds-weight-semibold); }

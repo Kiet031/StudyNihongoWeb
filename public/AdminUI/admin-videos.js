@@ -4,6 +4,7 @@
     const byId = id => document.getElementById('video-' + id);
     const modal = byId('modal');
     const form = byId('form');
+    const levels = [...form.elements.level];
     const SUGGESTED_TOPICS = ['Vlog đời sống', 'Du lịch', 'Nấu ăn', 'Trò chuyện', 'Văn hóa'];
     let videos = [];
     let editing = null;      // the video open in the dialog, null when adding one
@@ -29,7 +30,7 @@
                     <a href="${page}" target="_blank" rel="noopener" lang="ja">${title}</a>
                     ${video.title ? `<small>${escapeHtml(video.channel)} · ${lengthOf(video.seconds)}</small>` : ''}
                 </span></td>
-                <td data-label="Cấp độ"><span class="tag-badge">${escapeHtml(video.level)}</span></td>
+                <td data-label="Cấp độ"><span class="tag-badge">${escapeHtml(video.levels.join(' · '))}</span></td>
                 <td data-label="Chủ đề">${escapeHtml(video.topic)}</td>
                 <td data-label="Trạng thái"><span class="admin-video-state">
                     ${video.problem
@@ -93,6 +94,11 @@
         }
     }
 
+    // One video can suit several levels. The browser has no rule for "at least one of these boxes", so this adds it.
+    function requireLevel() {
+        levels[0].setCustomValidity(levels.some(box => box.checked) ? '' : 'Hãy chọn ít nhất một cấp độ.');
+    }
+
     function open(video) {
         editing = video;
         lastCheck += 1;
@@ -103,16 +109,18 @@
         const topics = new Set([...SUGGESTED_TOPICS, ...videos.map(item => item.topic)]);
         byId('topics').replaceChildren(...[...topics].map(topic => new Option(topic, topic)));
         if (video) {
-            byId('level').value = video.level;
+            for (const box of levels) box.checked = video.levels.includes(box.value);
             byId('topic').value = video.topic;
             byId('intro').value = video.intro;
             showVideo(video);
         } else showText('');
+        requireLevel();
         modal.showModal();
     }
 
     byId('add').addEventListener('click', () => open(null));
     byId('cancel').addEventListener('click', () => modal.close());
+    byId('levels').addEventListener('change', requireLevel);
     byId('link').addEventListener('input', () => {
         clearTimeout(checkTimer);
         checkTimer = setTimeout(checkLink, 400);
@@ -121,7 +129,7 @@
     form.addEventListener('submit', async event => {
         event.preventDefault();
         const save = byId('save');
-        const own = { level: byId('level').value, topic: byId('topic').value, intro: byId('intro').value };
+        const own = { levels: levels.filter(box => box.checked).map(box => box.value), topic: byId('topic').value, intro: byId('intro').value };
         clearTimeout(checkTimer);
         lastCheck += 1;
         save.disabled = true;

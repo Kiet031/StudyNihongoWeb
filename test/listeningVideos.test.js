@@ -9,7 +9,7 @@ const { createVideoRouter, createVideoAdminRouter } = require('../routes/videoRo
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 24);
 const ID = 'aB3-_xYz012';
-const own = { level: 'N4', topic: 'Vlog đời sống', intro: 'Một buổi tối đi dạo quanh ga Tokyo.' };
+const own = { levels: ['N4'], topic: 'Vlog đời sống', intro: 'Một buổi tối đi dạo quanh ga Tokyo.' };
 
 function fakeDatabase(reply = () => [[]]) {
     const events = [];
@@ -84,14 +84,27 @@ test('a video learners could not watch is refused with the reason', async () => 
         { youtubeId: ID, title: '夜の東京駅を散歩します', channel: 'Tokyo Walk', seconds: 3720, hd: false });
 });
 
-test('a level, a topic and an introduction are required before YouTube is asked', async () => {
+test('a video can suit several levels: kept easiest first and each once, given back as a list', async () => {
+    const db = fakeDatabase(() => [{ affectedRows: 1 }]);
+    await service(db).update('3', { ...own, levels: ['N3', 'N5', 'N4', 'N5'] });
+    assert.equal(writes(db)[0].params[0], 'N5,N4,N3');
+    const videos = service(fakeDatabase(() => [[{ youtubeId: ID, level: 'N5,N4' }]]));
+    assert.deepEqual((await videos.list())[0].levels, ['N5', 'N4']);
+    assert.deepEqual((await videos.listAll())[0].levels, ['N5', 'N4']);
+});
+
+test('a level and a topic are required before YouTube is asked, the introduction can stay empty', async () => {
     const youtube = fakeYouTube([video(ID)]);
-    for (const wrong of [{ level: 'N6' }, { level: undefined }, { topic: ' ' }, { topic: 'a'.repeat(41) }, { intro: '' }, { intro: 'a'.repeat(301) }, { intro: 5 }]) {
+    for (const wrong of [{ levels: ['N6'] }, { levels: [] }, { levels: undefined }, { levels: 'N5' }, { topic: ' ' }, { topic: 'a'.repeat(41) }, { intro: 'a'.repeat(301) }]) {
         await assert.rejects(service(fakeDatabase(), youtube).add({ link: ID, ...own, ...wrong }), error => error.status === 400);
         await assert.rejects(service(fakeDatabase(), youtube).update('3', { ...own, ...wrong }), error => error.status === 400);
     }
     await assert.rejects(service(fakeDatabase(), youtube).add(), error => error.status === 400);
     assert.equal(youtube.requests.length, 0);
+
+    const db = fakeDatabase();
+    for (const intro of ['', undefined]) await service(db, youtube).add({ link: ID, ...own, intro });
+    assert.deepEqual(writes(db).map(({ params: [row] }) => row[7]), ['', '']);
 });
 
 test('a video is listed once, also when two admins add it at the same moment', async () => {
@@ -117,16 +130,17 @@ test('without a working API key nothing is added, and the admin reads what to fi
 });
 
 test('learners get playable videos only, the admin gets all of them with the reason', async () => {
-    const row = { youtubeId: ID, title: 'T', channel: 'C', seconds: 725, level: 'N4', topic: 'Du lịch', intro: 'I' };
+    const details = { youtubeId: ID, title: 'T', channel: 'C', seconds: 725, topic: 'Du lịch', intro: 'I' };
+    const row = { ...details, level: 'N4' };
     const open = fakeDatabase(() => [[{ ...row, hd: 1 }]]);
-    assert.deepEqual(await service(open).list(), [{ ...row, hd: true }]);
+    assert.deepEqual(await service(open).list(), [{ ...details, levels: ['N4'], hd: true }]);
     assert.match(open.events[0].sql, /WHERE status = 'ok' AND fetched_at_ms > \?/);
     assert.deepEqual(open.events[0].params, [NOW - 29 * DAY]);
 
     const all = await service(fakeDatabase(() => [[
         { id: 3, ...row, status: 'ok', fetchedAt: NOW - DAY }, { id: 2, ...row, status: 'embed_off', fetchedAt: NOW }, { id: 1, ...row, status: 'ok', fetchedAt: NOW - 40 * DAY }
     ]])).listAll();
-    assert.deepEqual(all[0], { id: 3, ...row, problem: null });
+    assert.deepEqual(all[0], { id: 3, ...details, levels: ['N4'], problem: null });
     assert.match(all[1].problem, /không cho phát/);
     assert.match(all[2].problem, /30 ngày/);
 });
@@ -157,7 +171,7 @@ test('when YouTube cannot be asked nothing is hidden, but a title is not kept pa
 
 test('changing or deleting asks for a real id and says when the video is no longer there', async () => {
     const db = fakeDatabase(() => [{ affectedRows: 1 }]);
-    assert.equal(await service(db).update('3', { ...own, level: 'N3' }), 3);
+    assert.equal(await service(db).update('3', { ...own, levels: ['N3'] }), 3);
     assert.deepEqual(writes(db)[0].params, ['N3', 'Vlog đời sống', own.intro, 3]);
     assert.equal(await service(db).remove('3'), 3);
     for (const id of ['0', '1.5', '3 OR 1=1', undefined]) await assert.rejects(service(db).remove(id), error => error.status === 400);
