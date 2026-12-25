@@ -80,6 +80,13 @@ Chọn bộ thẻ, nhóm thẻ và kích thước bàn (6–15 cặp); lưu đi�
 
 Mọi nút phát âm tiếng Nhật gọi `GET /api/tts`, dùng giọng Azure `ja-JP-NanamiNeural`. Mỗi đoạn (tối đa 500 ký tự) chỉ được tổng hợp một lần và lưu MP3 trong database. Máy chủ đếm ký tự theo tháng và dừng gọi Azure trước hạn mức miễn phí của gói F0. Khi hết hạn mức, thiếu key hoặc lỗi mạng, trình duyệt tự dùng Web Speech API. Người học chọn tốc độ đọc trong **Cài đặt**.
 
+### Cài như ứng dụng và cập nhật
+
+- Cài Hanano ra màn hình chính từ trình duyệt hoặc từ **Cài đặt → Ứng dụng**. Khi mất mạng, trang báo cho người học biết.
+- Khi web có bản mới, Hanano đang mở sẵn hiện thanh **Hanano có bản mới** với nút **Cập nhật**. Trang so mã của `GET /api/version` khi người học quay lại app, khi có mạng lại và mỗi 30 phút. Thanh này chờ tới khi người học làm xong đề, bài tập, lượt ôn thẻ hoặc đoạn đang gõ.
+- Kiểm tra bằng tay ở **Cài đặt → Ứng dụng → Phiên bản**.
+- Trang mới có việc mà tải lại sẽ mất thì thêm vào danh sách `WORK` trong `public/Global/pwa.js`.
+
 ### Tài khoản và quản trị
 
 - Đăng ký bằng email kèm OTP; đăng nhập bằng tên người dùng/mật khẩu hoặc Google.
@@ -148,12 +155,14 @@ flowchart LR
 ├── middleware/               # Validation, JWT, admin, kiểm tra origin
 ├── migrations/               # Các file SQL thay đổi schema
 ├── scripts/
-│   ├── build-flower-art.mjs           # Vẽ dải hoa đầu trang vào public/Global/flowers/
+│   ├── build-city-art.mjs             # Vẽ tranh đầu trang vào public/Global/cities/, bản ngày và bản lên đèn
+│   ├── build-flower-art.mjs           # Vẽ các lá bài hoa của trang chủ vào public/Global/flowers/
 │   ├── build-handwriting-assets.mjs   # Đóng gói dữ liệu nhận diện viết tay
+│   ├── city-art/             # Màu, nhà cửa, cây cối, nhân vật và bố cục của tranh đầu trang
 │   └── jlpt/                 # OCR đề JLPT (Python), xem trước, tính lại, đẩy tệp lên R2
 ├── public/                   # Toàn bộ giao diện (phục vụ tĩnh)
 │   ├── index.html, script.js, style.css   # Trang tra cứu
-│   ├── Global/               # Header, sidebar, tiện ích, theme, font, dải hoa dùng chung
+│   ├── Global/               # Header, sidebar, tiện ích, theme, font, tranh đầu trang dùng chung
 │   ├── handwriting/          # Bộ nhận diện viết tay
 │   ├── FlashCard/            # Bộ thẻ, tạo thẻ, học, luyện nghe, ôn tập, khám phá
 │   ├── JLPTUI/               # Ôn và thi JLPT
@@ -304,7 +313,7 @@ Các file `test/*LocalSmoke.js` và `test/aiExpansionHttpLive.js` là smoke test
 
 1. Import repository vào Vercel.
 2. Khai báo biến môi trường: nhóm bắt buộc, các key tính năng cần dùng, `CRON_SECRET`, `AI_SENSEI_ALLOW_EXTERNAL_INTENT_CLASSIFICATION=true` và bốn biến `R2_*` nếu dùng kho đề. Không cần các biến `JLPT_OCR_*`, `JLPT_FFMPEG`, `JLPT_STORAGE_DIR`.
-3. Bảo đảm database cho phép kết nối từ Vercel và đặt `MYSQL_REQUIRE_SSL=true` với TiDB Cloud.
+3. Bảo đảm database cho phép kết nối từ Vercel và đặt `MYSQL_REQUIRE_SSL=true` với TiDB Cloud. Bật **Automatically expose System Environment Variables** để `/api/version` có mã commit; nếu API này trả `local` thì nút Cập nhật không bao giờ hiện.
 4. Chạy các migration còn thiếu trên database production trước khi deploy mã mới.
 5. Deploy, rồi kiểm tra: đăng nhập thường và Google, tải lại trang (refresh token), OTP đăng ký, tra từ, phát âm, AI Sensei, ôn tập và một đề JLPT công khai.
 
@@ -325,6 +334,7 @@ Mọi API riêng tư nhận `Authorization: Bearer <access_token>`. Các API dù
 | Tin tức | `/api/rss-news` | Danh sách, bài đọc, `refresh`, `discover`, `cron` |
 | Đề JLPT công khai | `/api/jlpt-exams` | Danh sách, chi tiết, chấm bài, tệp media |
 | Phát âm | `/api/tts` | `GET ?text=` trả MP3 |
+| Phiên bản | `/api/version` | Mã commit của bản đang chạy, để app đang mở biết có bản mới |
 | Nghe qua video | `/api/videos` | Danh sách video đang xem được |
 | Quản trị | `/api/admin` | Cần `role = 'admin'`: thống kê, người dùng, bộ thẻ, bộ công khai, đề xuất, từ vựng AI, từ vựng, cài đặt, `videos`, `jlpt-exams`, `jlpt-import` |
 
@@ -343,5 +353,6 @@ Các endpoint đăng nhập, OTP, báo cáo, AI, tra từ bằng Gemini và phá
 
 - Bộ nhận diện viết tay chuyển đổi từ [KanjiCanvas](https://github.com/asdfjkl/kanjicanvas/tree/a9214105f156def3b96930e5fcf10b7652b7a1f7) theo [giấy phép MIT](public/handwriting/LICENSE-kanjicanvas.txt). Tái tạo tệp đóng gói: `node scripts/build-handwriting-assets.mjs <thư mục mã nguồn KanjiCanvas>`.
 - Font Lora theo giấy phép SIL OFL (`public/Global/fonts/OFL-Lora.txt`).
+- Nét chữ trên biển hiệu trong tranh phố lấy từ font RocknRoll One và Kaisei Tokumin, giấy phép SIL OFL (`scripts/city-art/OFL-glyphs.txt`).
 - Bài NHK News Web Easy © NHK (qua NHK Easier). Nội dung Digital Agency Japan theo PDL 1.0; nội dung MEXT theo điều khoản sử dụng của MEXT (tương thích PDL 1.0 và CC BY 4.0).
 - Ảnh minh họa trang đọc báo (CC0, Wikimedia Commons): [ga Tokyo – Procrastinator acc](https://commons.wikimedia.org/wiki/File:Tokyo_station_night.jpg), [phố Tokyo – Levi Clancy](https://commons.wikimedia.org/wiki/File:Street_views_in_Tokyo.jpg), [đường chân trời Tokyo – ╬ಠ益ಠ)](https://commons.wikimedia.org/wiki/File:2015-01-17_Skyline_in_Tokyo.jpg).
