@@ -11,9 +11,11 @@ function clientIp(req) {
     return req.socket?.remoteAddress || req.ip || 'unknown';
 }
 
+const bucketKey = (bucket) => String(bucket).slice(0, 191);
+
 // Tăng bộ đếm của bucket và trả về { allowed, remaining, retryAfter } (retryAfter tính bằng giây).
 async function hit(db, bucket, limit, windowMs, now = Date.now()) {
-    const key = String(bucket).slice(0, 191);
+    const key = bucketKey(bucket);
     const expired = now - windowMs;
     // Cả hai biểu thức chỉ đọc window_start_ms cũ, nên đúng với cả MySQL và TiDB.
     await db.query(
@@ -39,7 +41,10 @@ function rateLimit({ name, limit, windowMs, key = clientIp, message, database })
         try {
             const db = database || require('../config/db');
             const result = await hit(db, `${name}:${id}`, limit, windowMs);
-            if (result.allowed) return next();
+            if (result.allowed) {
+                (req.rateLimitHits ||= []).push({ db, bucket: bucketKey(`${name}:${id}`) });
+                return next();
+            }
             res.set('Retry-After', String(result.retryAfter));
             return res.status(429).json({
                 error: message || `Bạn thao tác quá nhanh. Hãy thử lại sau ${result.retryAfter} giây.`
@@ -54,6 +59,16 @@ function rateLimit({ name, limit, windowMs, key = clientIp, message, database })
     };
 }
 
+// Trả lại các lượt đã đếm cho request này, để đăng nhập đúng không bị tính vào giới hạn.
+// Đếm trước rồi trả lại (thay vì chỉ đếm khi sai) để nhiều request gửi cùng lúc không vượt được giới hạn.
+async function refundHits(req) {
+    const counted = req.rateLimitHits || [];
+    req.rateLimitHits = [];
+    await Promise.all(counted.map(({ db, bucket }) =>
+        db.query('UPDATE rate_limits SET hits = hits - 1 WHERE bucket = ? AND hits > 0', [bucket])
+            .catch((error) => console.warn('[rate-limit] Không trả lại được lượt đã đếm.', error.code || error.name))));
+}
+
 const byUser = (req) => req.user?.id ? `u${req.user.id}` : null;
 
-module.exports = { rateLimit, hit, clientIp, byUser, MINUTE };
+module.exports = { rateLimit, refundHits, hit, clientIp, byUser, MINUTE };

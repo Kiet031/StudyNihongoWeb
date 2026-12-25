@@ -2,12 +2,14 @@ const db = require('../config/db');
 const bcrypt = require('bcrypt');
 const { OAuth2Client } = require('google-auth-library');
 const nodemailer = require('nodemailer');
+const { randomInt } = require('node:crypto');
 const {
     withTransaction, createSession, rotateSession, revokeSession, readRefreshCookie,
     sendSession, clearRefreshCookie, lockSession, createDeletionChallenge
 } = require('../services/authSessions');
 const { readGoogleIdentity, verifyDeletionProof, deletionError, deleteUserData } = require('../services/accountDeletionAuth');
 const { encodeAvatar } = require('../services/avatarImages');
+const { refundHits } = require('../services/rateLimit');
 const { issueOtp, releaseOtp, checkOtp, consumeOtp, normalizeEmail } = require('../services/emailOtp');
 
 const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -124,6 +126,7 @@ exports.login = async (req, res) => {
         }
         const session = await createSession(db, user.id, user.password);
         if (!session) return res.status(401).json({ error: 'Thông tin đăng nhập đã thay đổi. Vui lòng thử lại.' });
+        await refundHits(req);
         return sendSession(res, session, { message: 'Đăng nhập thành công', username: user.username, avatar: user.avatar, role: user.role });
     } catch (err) {
         console.error('Lỗi đăng nhập:', err.code || err.name);
@@ -134,6 +137,30 @@ exports.login = async (req, res) => {
 // ==========================================
 // ĐĂNG NHẬP GOOGLE
 // ==========================================
+const USERNAME_MAX = 50; // users.username là VARCHAR(50) và không cho trùng
+
+// Tên Google có thể trùng với người khác hoặc quá dài, nên khi trùng thì thêm số vào sau tên.
+async function createGoogleUser({ googleId, email, name, picture }) {
+    const base = [...(String(name || '').trim() || String(email).split('@')[0])];
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+        const suffix = attempt ? ` ${randomInt(1000, 1_000_000)}` : '';
+        const username = base.slice(0, USERNAME_MAX - suffix.length).join('').trim() + suffix;
+        try {
+            const [result] = await db.query(
+                'INSERT INTO users (username, email, google_id, avatar) VALUES (?, ?, ?, ?)',
+                [username, email, googleId, picture]
+            );
+            return { id: result.insertId, username, email, avatar: picture };
+        } catch (error) {
+            if (error.code !== 'ER_DUP_ENTRY') throw error;
+            // Có thể trùng vì chính người này vừa được tạo ở một request khác (bấm hai lần).
+            const [[created]] = await db.query('SELECT * FROM users WHERE google_id = ?', [googleId]);
+            if (created) return created;
+        }
+    }
+    throw new Error('Không tạo được tên đăng nhập chưa ai dùng');
+}
+
 exports.googleLogin = async (req, res) => {
     const { credential } = req.body || {};
 
@@ -161,15 +188,12 @@ exports.googleLogin = async (req, res) => {
                 await db.query('UPDATE users SET google_id = ?, avatar = ? WHERE id = ?', [googleId, picture, user.id]);
             }
         } else {
-            const [result] = await db.query(
-                'INSERT INTO users (username, email, google_id, avatar) VALUES (?, ?, ?, ?)',
-                [name, email, googleId, picture]
-            );
-            user = { id: result.insertId, username: name, email: email, avatar: picture };
+            user = await createGoogleUser({ googleId, email, name, picture });
         }
 
         const session = await createSession(db, user.id);
         if (!session) return res.status(401).json({ error: 'Tài khoản không còn hợp lệ.' });
+        await refundHits(req);
         return sendSession(res, session, {
             message: "Đăng nhập Google thành công",
             username: user.username,
