@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { spawnSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..', 'public');
 const origin = 'https://hanano.test';
@@ -130,4 +131,34 @@ test('every page links the manifest, the icons and the install script', () => {
             assert.ok(fs.existsSync(path.join(root, path.dirname(page), href)), `${page}: ${href}`);
         }
     }
+});
+
+test('the version endpoint names the deployed commit and is never cached', () => {
+    // server.js mở cổng ngay khi được gọi, nên chạy trong tiến trình riêng và đổi sang cổng trống (.env đặt sẵn cổng 3000).
+    const script = `
+        const http = require('node:http'), listen = http.Server.prototype.listen;
+        http.Server.prototype.listen = function (...args) {
+            this.once('listening', async () => {
+                const response = await fetch('http://127.0.0.1:' + this.address().port + '/api/version');
+                console.log('RESULT ' + JSON.stringify([response.headers.get('cache-control'), await response.json()]));
+                process.exit();
+            });
+            return listen.call(this, 0, '127.0.0.1', args.at(-1));
+        };
+        require('./server');`;
+    const run = spawnSync(process.execPath, ['-e', script], {
+        cwd: path.join(root, '..'), encoding: 'utf8', timeout: 30_000, env: { ...process.env, VERCEL_GIT_COMMIT_SHA: 'abc123' }
+    });
+    const result = run.stdout.match(/RESULT (.*)/)?.[1];
+    assert.ok(result, run.stderr);
+    assert.deepEqual(JSON.parse(result), ['no-store', { version: 'abc123' }]);
+});
+
+// Đổi tên một phần tử mà quên sửa pwa.js thì nút Cập nhật có thể hiện giữa lúc đang làm bài.
+test('the work that holds back the update notice still exists in the pages', () => {
+    const work = read('Global/pwa.js').match(/const WORK = \[([\s\S]*?)\]\.join/)[1];
+    const names = [...work.matchAll(/#([\w-]+)|\.(daily-room|msg-user)/g)].map(match => match[1] || match[2]);
+    assert.ok(names.length >= 10);
+    const sources = fs.readdirSync(root, { recursive: true }).filter(file => /\.(html|js)$/.test(file) && !/(sw|pwa)\.js$/.test(file)).map(read).join('\n');
+    for (const name of names) assert.ok(sources.includes(name), name);
 });

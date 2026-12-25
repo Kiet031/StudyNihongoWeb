@@ -123,6 +123,24 @@
     window.addEventListener('hanano-install', showInstall);
     showInstall();
 
+    // Phiên bản: một nút, kiểm tra trước rồi thành Cập nhật khi có bản mới.
+    const updateButton = document.getElementById('update-app');
+    const updateText = document.getElementById('update-desc');
+    function showVersion() {
+        const ready = window.hananoUpdate.available();
+        updateButton.textContent = ready ? 'Cập nhật' : 'Kiểm tra bản mới';
+        updateText.textContent = ready ? 'Hanano có bản mới. Bấm Cập nhật để tải lại và dùng ngay.'
+            : 'Bạn đang dùng bản mới nhất. Khi web có bản mới, Hanano đang mở sẽ hiện nút Cập nhật.';
+    }
+    updateButton.addEventListener('click', async () => {
+        if (window.hananoUpdate.available()) return window.hananoUpdate.update();
+        updateButton.disabled = true;
+        updateText.textContent = 'Đang kiểm tra…';
+        if (await window.hananoUpdate.check() === null) updateText.textContent = 'Chưa kiểm tra được. Xem lại mạng rồi bấm lần nữa.';
+        updateButton.disabled = false;
+    });
+    window.addEventListener('hanano-update', showVersion);
+
     // Mục lục: đánh dấu danh mục đang đọc; trên điện thoại kéo tab đó vào tầm nhìn của hàng cuộn ngang.
     const links = [...document.querySelectorAll('.settings-index a')];
     const groups = links.map(link => document.querySelector(link.hash));

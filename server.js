@@ -33,6 +33,12 @@ app.get('/api/config', (req, res) => {
     });
 });
 
+// Mã của bản đang chạy; mỗi lần Vercel deploy commit mới thì mã đổi, nhờ đó app đang mở biết có bản mới (Global/pwa.js).
+app.get('/api/version', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ version: process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'local' });
+});
+
 app.get('/api/assets/purify.js', (req, res) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.sendFile(require.resolve('dompurify/dist/purify.min.js'));
