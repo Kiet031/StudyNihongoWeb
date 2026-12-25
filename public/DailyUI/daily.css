@@ -56,7 +56,7 @@
 .daily-cloud.is-b { right: -1.5rem; top: 62%; }
 .daily-fuji { left: 26%; bottom: calc(var(--u) * 1.6); width: calc(var(--u) * 21); translate: -50% 0; }
 .daily-pagoda { right: 6%; bottom: calc(var(--u) * 1.5); height: calc(var(--u) * 6.6); }
-.daily-grove { inset: auto 0 calc(var(--u) * 0.5); width: 100%; height: calc(var(--u) * 3.6); }
+.daily-strip { inset: auto 0 calc(var(--u) * 0.5); width: 100%; height: calc(var(--u) * 3.6); }
 .daily-branch { left: -0.5rem; top: calc(var(--u) * 7); width: calc(var(--u) * 10); }
 .daily-branch .bloom, .daily-branch .is-open .bud { display: none; }
 .daily-branch .is-open .bloom { display: block; }
@@ -828,7 +828,7 @@
 
     .daily-sun { left: calc(var(--door) + var(--u) * 0.9); top: calc(var(--u) * 5); width: calc(var(--u) * 3.8); }
     .daily-fuji { left: calc((var(--door) + var(--side)) / 2 + var(--u) * 1.6); width: calc(var(--u) * 24); bottom: calc(var(--u) * 1.4); }
-    .daily-pagoda { right: calc(var(--side) + var(--u) * 3); height: calc(var(--u) * 8.4); }
+    .daily-pagoda { right: calc(var(--niche) + max(var(--u) * 0.2, (var(--side) - var(--niche)) / 2 - var(--u) * 2)); bottom: 3.4vw; height: calc(var(--u) * 8.4); }   /* giữa lá bài cuối và hốc tường; cây cao theo bề rộng nên chùa cũng nâng theo */
     .daily-cloud.is-a { left: calc(var(--door) + var(--u) * 1); top: 66%; }
     .daily-cloud.is-b { right: calc(var(--niche) + var(--u) * 0.6); top: 57%; }
     .daily-branch { left: calc(var(--door) - var(--u) * 1); top: calc(var(--u) * 3); width: calc(var(--u) * 15); }

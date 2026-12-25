@@ -136,10 +136,12 @@ window.DailyArt = (() => {
     // mây dải kiểu tranh cuộn (すやり霞)
     const cloud = (cls, d) => svg(`daily-cloud ${cls}`, 420, 120, path(d, 'cl'), 2.6);
     const CLOUD_A = 'M70 14H300A17 17 0 0 1 300 48H262A9 9 0 0 0 262 66H372A17 17 0 0 1 372 100H120A17 17 0 0 1 120 66H146A9 9 0 0 0 146 48H70A17 17 0 0 1 70 14Z', CLOUD_B = 'M170 16H330A16 16 0 0 1 330 48H300A8 8 0 0 0 300 64H352A16 16 0 0 1 352 96H70A16 16 0 0 1 70 64H176A8 8 0 0 0 176 48H170A16 16 0 0 1 170 16Z';
-    // rặng anh đào chạy hết chiều ngang, sát mép hiên
-    const grove = () => { const tint = ['hp', 'hp2', 'pk', 'hp', 'hp2']; let out = path('M0 200V92C120 60 240 78 340 96S560 60 700 82S960 108 1100 78S1380 60 1500 88S1700 96 1800 70V200Z', 'h1') + path('M0 200V128C160 104 300 130 420 134S700 104 860 126S1160 146 1320 122S1640 112 1800 132V200Z', 'h2');
+    // Đồi và rặng anh đào chạy hết chiều ngang, sát mép hiên. Hai hình riêng, cùng khung: chúng cao dần theo bề rộng màn hình, ngôi chùa đứng giữa để đồi không che mất.
+    const strip = (cls, out) => `<svg class="daily-strip ${cls}" viewBox="0 0 1800 200" preserveAspectRatio="xMidYMax slice" fill="none" stroke="var(--hk)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${out}</svg>`;
+    const hills = () => strip('daily-hills', path('M0 200V92C120 60 240 78 340 96S560 60 700 82S960 108 1100 78S1380 60 1500 88S1700 96 1800 70V200Z', 'h1') + path('M0 200V128C160 104 300 130 420 134S700 104 860 126S1160 146 1320 122S1640 112 1800 132V200Z', 'h2'));
+    const grove = () => { const tint = ['hp', 'hp2', 'pk', 'hp', 'hp2']; let out = '';
         for (let i = 0; i < 24; i++) { const x = 10 + i * 78 + (i * 37) % 30, r = 34 + (i * 29) % 24, y = 160 - (i * 17) % 22; out += `<path d="M${x} 210V${y}" stroke-width="7"/>` + at(x, y, path(scallop(9, r, 1.2), tint[i % 5]), (i * 23) % 40) + at(x - r * 0.3, y - r * 0.2, path(`M${-r * 0.3} 0Q0 ${-r * 0.5} ${r * 0.36} ${-r * 0.1}`)) ; }
-        return `<svg class="daily-grove" viewBox="0 0 1800 200" preserveAspectRatio="xMidYMax slice" fill="none" stroke="var(--hk)" stroke-width="2.600" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${out}</svg>`; };
+        return strip('daily-grove', out); };
     // cành anh đào mười nụ: mỗi câu đúng nở một bông
     const BUD = [[52, 60], [96, 40], [118, 92], [160, 66], [196, 112], [214, 60], [252, 92], [286, 130], [300, 78], [338, 112]];
     const branch = () => svg('daily-branch', 380, 190, '<path d="M-10 22C60 30 110 62 170 78S290 92 344 128" stroke-width="9"/><path d="M-10 22C60 30 110 62 170 78S290 92 344 128" stroke="var(--wd2)" stroke-width="5"/><path d="M60 42C76 36 86 34 98 40M96 56C104 70 110 80 118 92M172 78C184 88 190 98 196 112M200 82C206 74 210 66 214 60M262 92C274 104 280 116 286 130M282 98C290 90 296 84 300 78" stroke-width="3.600"/>' +
@@ -163,6 +165,6 @@ window.DailyArt = (() => {
     const fallen = () => Array.from({ length: 40 }, (_, i) => `<i class="daily-petal" data-group="${i % 10}" style="left:${(i * 61.8 + 7) % 98}%;top:${(i * 37.3 + 11) % 94}%;rotate:${i * 137 % 360}deg"></i>`).join('');
 
     // Cả căn phòng, xếp từ xa tới gần: phong cảnh ngoài hiên, sàn, cửa giấy, hốc tường, các bạn chơi.
-    const room = () => `<div class="daily-wall"><i class="daily-sun"></i>${cloud('is-a', CLOUD_A)}${cloud('is-b', CLOUD_B)}${fuji()}${pagoda()}${grove()}</div><div class="daily-floor">${fallen()}</div>${branch()}<div class="daily-shoji">${shade()}</div><div class="daily-alcove">${daruma()}${vase()}</div>${shiba()}${rabbit()}${snack()}${toys()}`;
+    const room = () => `<div class="daily-wall"><i class="daily-sun"></i>${cloud('is-a', CLOUD_A)}${cloud('is-b', CLOUD_B)}${fuji()}${hills()}${pagoda()}${grove()}</div><div class="daily-floor">${fallen()}</div>${branch()}<div class="daily-shoji">${shade()}</div><div class="daily-alcove">${daruma()}${vase()}</div>${shiba()}${rabbit()}${snack()}${toys()}`;
     return { BACK, BLOOM, CARDS, face, special, scallop, sakura, ume, kiku, kikyo, momiji, leaf, pine, iris, raceme, daruma, kusudama, pagoda, room, wrap, flip, two, eyes, brows, frown, sweat, look, faces, mood };
 })();
