@@ -72,7 +72,7 @@
 .reading-level-nav .reading-level-link span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .reading-level-nav .reading-level-link strong { font-size: var(--ds-text-base); }
 .reading-level-link[aria-current] { background: var(--ds-marker); color: var(--ds-on-marker); box-shadow: var(--ds-shadow-stack-sm); }
-.reading-level-link[aria-current] span { color: var(--ds-ink); }
+.reading-level-link[aria-current] span { color: var(--ds-on-marker); }
 
 /* Mobile: search is one bare row (field, search, filter); the paper sheet returns on desktop. */
 .reading-search { padding: 0; border: 0; background: none; }

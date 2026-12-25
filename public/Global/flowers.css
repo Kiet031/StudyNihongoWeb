@@ -1,101 +1,149 @@
-/* Dải hoa (DESIGN.md › Dải hoa): đầu mỗi trang chính là một dải màu phẳng với lá bài hoa của trang đó phóng to.
-   Trang bật bằng data-band trên .main-content. Dải là các lớp nền nằm trên giấy ô ly, nên không đổi bố cục, không chắn bấm
-   và cuộn cùng nội dung. Tranh trong Global/flowers/ do scripts/build-flower-art.mjs vẽ, mỗi cỡ màn hình chỉ tải một tệp.
-     --flower-day, --flower-night   màu nền ở giao diện sáng, tối
-     --flower-band                  chiều cao dải: mép dưới khuất sau ô đầu tiên của trang
-     --flower-art, --flower-art-height   tranh, và chiều cao riêng khi tranh chỉ là dải hẹp trên tiêu đề (màn hình nhỏ)
-     --flower-shift                 đẩy tranh sang phải
-     --flower-push                  khoảng đẩy nội dung xuống nhường chỗ cho dải hẹp đó */
+/* Dải đầu trang (DESIGN.md › Dải đầu trang): mỗi trang chính mở đầu bằng một bức tranh phẳng chạy hết bề ngang, vẽ một nơi ở Nhật.
+   Giao diện sáng là ban ngày, giao diện tối là chính nơi đó lúc lên đèn.
+   Trang bật bằng data-band trên .main-content. Dải là các lớp nền nằm trên giấy ô ly, nên không chắn bấm và cuộn cùng nội dung.
+   Tranh do scripts/build-city-art.mjs vẽ; mỗi lúc trình duyệt chỉ tải một tệp.
+     --band-day, --band-night       màu trời ở giao diện sáng, tối
+     --band-art, --band-art-night   tranh ở giao diện sáng, tối
+     --band-height                  chiều cao dải: mép dưới khuất sau ô đầu tiên của trang
+     --band-sky                     trang có tiêu đề nằm trên dải: chiều cao chừa cho chữ và cảnh, chữ dài ngắn thế nào thì cảnh vẫn đứng yên
+     --band-push                    trang chỉ có một khung lớn: đẩy khung xuống, chừa chỗ cho phố ló ra phía trên */
 .main-content[data-band] {
-    --flower-ground: var(--flower-day);
-    --flower-dim: transparent;
-    padding-block-start: calc(var(--ds-gutter) + var(--flower-push, 0rem));
+    --band-ground: var(--band-day);
+    --band-picture: var(--band-art, none);
+    padding-block-start: calc(var(--ds-gutter) + var(--band-push, 0rem));
     background-image:
-        linear-gradient(var(--flower-dim) 0 0),
-        var(--flower-art, none),
-        linear-gradient(var(--flower-ground) calc(100% - var(--ds-border-width)), var(--ds-edge) 0),
+        var(--band-picture),
+        linear-gradient(var(--band-ground) calc(100% - var(--ds-border-width)), var(--ds-edge) 0),
         var(--ds-paper-image);
     background-size:
-        100% var(--flower-band),
-        100% var(--flower-art-height, calc(var(--flower-band) - var(--ds-border-width))),
-        100% var(--flower-band),
+        100% calc(var(--band-height) - var(--ds-border-width)),
+        100% var(--band-height),
         var(--ds-paper-size), var(--ds-paper-size);   /* giấy trơn có hai lớp */
-    background-position: 0 0, var(--flower-shift, 0rem) 0, 0 0, 0 0, 0 0;
-    background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+    background-position: 0 0;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
 }
-:root[data-theme="dark"] .main-content[data-band] { --flower-ground: var(--flower-night); --flower-dim: rgb(16 19 28 / 14%); }
+:root[data-theme="dark"] .main-content[data-band] { --band-ground: var(--band-night); --band-picture: var(--band-art-night, none); }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .main-content[data-band] { --flower-ground: var(--flower-night); --flower-dim: rgb(16 19 28 / 14%); }
+    :root:not([data-theme]) .main-content[data-band] { --band-ground: var(--band-night); --band-picture: var(--band-art-night, none); }
 }
-[data-band] .selection-view { border: var(--ds-border); }   /* khung chọn cách tạo thẻ: viền mực như mọi khung nằm trên dải */
-.sidebar:not(.show) { box-shadow: none; }   /* menu đang đóng vẫn hắt một vệt xám lên mép trái dải hoa */
+[data-band] .selection-view { margin-block-start: 0; border: var(--ds-border); }   /* khung chọn cách tạo thẻ: viền mực như mọi khung nằm trên dải */
+.sidebar:not(.show) { box-shadow: none; }   /* menu đang đóng vẫn hắt một vệt xám lên mép trái dải */
 
 /* Lời dẫn nằm trên nền màu thì dùng mực đậm cho đủ tương phản. */
-[data-band] .lookup-heading-row p { color: var(--ds-ink); }
-/* Trời đêm: chữ trắng, kèm đúng màu dải ở sau chữ để vẫn đọc được nếu lời dẫn xuống dòng quá mép dải. */
-[data-band] .study-page-heading :is(h1, p) { inline-size: fit-content; background: linear-gradient(var(--flower-dim) 0 0) var(--flower-ground); color: #ffffff; }
+[data-band] :is(.lookup-heading-row, .study-page-heading) p { color: var(--ds-ink); }
 
-/* ───── Điện thoại ───── */
-[data-band="home"] { --flower-day: #f7a8bd; --flower-night: #5b3347; --flower-art: url("/Global/flowers/sakura-sm.svg"); --flower-band: 14rem; --flower-shift: max(0rem, 23.5rem - 100vw); }   /* máy hẹp: đẩy cành hoa ra mép, khỏi chạm tiêu đề */
+/* ───── Điện thoại, máy tính bảng ───── */
+[data-band="home"] { --band-day: #c4e5f7; --band-night: #2c1850; --band-art: url("/Global/cities/hanami-sm-day.svg"); --band-art-night: url("/Global/cities/hanami-sm-night.svg"); --band-sky: 12.5rem; --band-height: calc(var(--ds-gutter) + clamp(1rem, 3vw, 2rem) + var(--band-sky) + var(--ds-space-5) + 3rem); }
+[data-band="cards"] { --band-day: #d3ebf7; --band-night: #131c42; --band-art: url("/Global/cities/momiji-sm-day.svg"); --band-art-night: url("/Global/cities/momiji-sm-night.svg"); --band-sky: 9.5rem; --band-height: calc(var(--ds-gutter) + var(--ds-space-2) + var(--band-sky) + var(--ds-space-3) + 1.75rem); }
+[data-band="home"] .lookup-heading-row { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-block-size: var(--band-sky); }
+[data-band="home"] .lookup-heading-row > * { grid-area: 1 / 1; }
+[data-band="home"] .lookup-heading-row h1 { padding-inline-end: calc(var(--ds-touch) + var(--ds-space-2)); }
+[data-band="home"] .lookup-history { place-self: start end; margin-block-start: -0.5rem; }   /* điện thoại: chỉ còn biểu tượng, ngang hàng tiêu đề */
+[data-band="home"] .lookup-history span { display: none; }
+@media (max-width: 22rem) { [data-band="home"] { --band-sky: 15.5rem; } }   /* điện thoại rất hẹp: tiêu đề và lời dẫn đều xuống hai dòng */
+[data-band="cards"] .deck-list-heading { flex-wrap: wrap; align-content: start; min-block-size: var(--band-sky); }
 
-/* Dải hẹp trên tiêu đề, rồi tiêu đề trên nền màu */
-[data-band="news"] { --flower-day: #bfe0f5; --flower-night: #1f3350; --flower-art: url("/Global/flowers/kiku-sm.svg"); --flower-band: 14.5rem; }
-[data-band="jlpt"] { --flower-day: #303967; --flower-night: #232a55; --flower-art: url("/Global/flowers/susuki-sm.svg"); --flower-band: 14rem; }
-[data-band="video"] { --flower-day: #ffd95c; --flower-night: #4a3d17; --flower-art: url("/Global/flowers/ayame-sm.svg"); --flower-band: calc(var(--ds-gutter) + 5.75rem + 1.2 * var(--ds-text-display)); }
-[data-band="explore"] { --flower-day: #fde0e8; --flower-night: #472c3a; --flower-art: url("/Global/flowers/momiji-row.svg"); --flower-band: calc(var(--ds-gutter) + 6rem + 1.2 * var(--ds-text-2xl)); }
-:is([data-band="news"], [data-band="jlpt"], [data-band="video"], [data-band="explore"]) { --flower-push: 5rem; --flower-art-height: 5.25rem; }
-[data-band="explore"] { --flower-push: 4.25rem; }   /* .explore-page đã chừa sẵn 1rem phía trên */
+/* Đang có kết quả tra từ, hoặc màn hình thấp (điện thoại nằm ngang): dải thu gọn vừa bằng tiêu đề, cảnh vật tự lặn xuống (sink trong scripts/city-art/kit.mjs). */
+.main-content[data-band="home"]:has(.result-card:not([hidden])) { --band-sky: 4.5rem; }
+@media (max-height: 30rem) {
+    [data-band="home"] { --band-sky: 4.5rem; }
+    [data-band="cards"] { --band-sky: 2.75rem; }
+}
 
-[data-band] :is(.video-lead, .explore-lead) { margin-block-start: var(--ds-space-3); }   /* lời dẫn đứng dưới mép dải */
+/* Tiêu đề ở trên trời, phố ở dưới. Ô đầu tiên của Luyện đọc và Ôn/thi JLPT che chân phố; Luyện nghe và Khám phá thì phố đứng trên mặt nước, ô đầu tiên nằm dưới dải. */
+[data-band="news"] { --band-day: #bfe0f5; --band-night: #16224c; --band-art: url("/Global/cities/tokyo-sm-day.svg"); --band-art-night: url("/Global/cities/tokyo-sm-night.svg"); --band-sky: 13rem; --band-height: calc(var(--ds-gutter) + var(--band-sky) + 1.5rem); }
+[data-band="jlpt"] { --band-day: #cdeee4; --band-night: #14294f; --band-art: url("/Global/cities/fuji-sm-day.svg"); --band-art-night: url("/Global/cities/fuji-sm-night.svg"); --band-sky: 13.5rem; --band-height: calc(var(--ds-gutter) + var(--band-sky) + 1.5rem); }
+[data-band="video"] { --band-day: #ffe28f; --band-night: #2b1c4a; --band-art: url("/Global/cities/osaka-sm-day.svg"); --band-art-night: url("/Global/cities/osaka-sm-night.svg"); --band-sky: 10.5rem; --band-height: calc(var(--ds-gutter) + var(--band-sky)); }
+[data-band="explore"] { --band-day: #ffdcc6; --band-night: #231f52; --band-art: url("/Global/cities/miyajima-sm-day.svg"); --band-art-night: url("/Global/cities/miyajima-sm-night.svg"); --band-sky: 9.5rem; --band-height: calc(var(--ds-gutter) + 1rem + var(--band-sky)); }   /* .explore-page đã chừa sẵn 1rem phía trên */
+[data-band] .reading-hero h1 { min-block-size: calc(var(--band-sky) - var(--ds-space-3)); }
+[data-band] .study-page-heading { min-block-size: var(--band-sky); margin-block: 0; }
+[data-band] .video-header h1, #explore-title { min-block-size: var(--band-sky); }
 
-[data-band="cards"] { --flower-day: #fde0e8; --flower-night: #472c3a; --flower-art: url("/Global/flowers/momiji-sm.svg"); --flower-band: 6rem; }
-
-/* Trang chỉ có một khung lớn: dải hoa ló ra trên khung */
-[data-band="sensei"] { --flower-day: #dfe5fa; --flower-night: #2a2f52; --flower-band: 0rem; }
-[data-band="translate"] { --flower-day: #c6cdf8; --flower-night: #2f3566; --flower-art: url("/Global/flowers/hagi-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
-[data-band="match"] { --flower-day: #bfe0f5; --flower-night: #1f3350; --flower-art: url("/Global/flowers/ume-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
-[data-band="creator"] { --flower-day: #fff0b3; --flower-night: #453c1e; --flower-art: url("/Global/flowers/matsu-sm.svg"); --flower-band: 8rem; --flower-push: 4rem; }
-@media (min-height: 38rem) {   /* khung chat cao theo màn hình, nên chỉ nhường chỗ khi màn hình đủ cao và bàn phím chưa mở */
-    [data-band="sensei"] { --flower-art: url("/Global/flowers/fuji-sm.svg"); --flower-band: 7.5rem; --flower-push: 4rem; }
+/* Trang chỉ có một khung lớn: phố ló ra trên khung và hai bên. Màn hình thấp (điện thoại nằm ngang) thì nhường hết chỗ cho khung; AI Sensei nhường sớm hơn vì khung chat cao đúng bằng màn hình. */
+[data-band="sensei"] { --band-day: #dfe0fb; --band-night: #1c2150; }
+[data-band="translate"] { --band-day: #e9dbf7; --band-night: #241f54; }
+[data-band="match"] { --band-day: #bfe9ee; --band-night: #1a1d4e; }
+[data-band="creator"] { --band-day: #d3e9f7; --band-night: #182449; }
+:is([data-band="sensei"], [data-band="translate"], [data-band="match"], [data-band="creator"]) { --band-height: 0rem; }
+@media (min-height: 30rem) {
+    [data-band="translate"] { --band-art: url("/Global/cities/harbour-sm-day.svg"); --band-art-night: url("/Global/cities/harbour-sm-night.svg"); }
+    [data-band="match"] { --band-art: url("/Global/cities/matsuri-sm-day.svg"); --band-art-night: url("/Global/cities/matsuri-sm-night.svg"); }
+    [data-band="creator"] { --band-art: url("/Global/cities/shirakawa-sm-day.svg"); --band-art-night: url("/Global/cities/shirakawa-sm-night.svg"); }
+    :is([data-band="translate"], [data-band="match"], [data-band="creator"]) { --band-push: 6.25rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 1.5rem); }
+}
+@media (min-height: 38rem) {
+    [data-band="sensei"] { --band-art: url("/Global/cities/kyoto-sm-day.svg"); --band-art-night: url("/Global/cities/kyoto-sm-night.svg"); --band-push: 6.25rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 1.5rem); }
 }
 
 @media (min-width: 30rem) {
-    [data-band="home"] { --flower-band: 11.75rem; }
+    [data-band="news"] { --band-sky: 11rem; }   /* tiêu đề vừa một dòng */
 }
 
 /* ───── Máy tính bảng ───── */
+@media (min-width: 40rem) {
+    [data-band="home"] .lookup-heading-row h1 { padding-inline-end: 0; }
+    [data-band="home"] .lookup-history { align-self: end; margin-block: 0; }
+    [data-band="home"] .lookup-history span { display: inline; }
+}
 @media (min-width: 48rem) {
-    [data-band="home"] { --flower-art: url("/Global/flowers/sakura-md.svg"); }
-    [data-band="news"] { --flower-art: url("/Global/flowers/kiku-md.svg"); --flower-band: 9.5rem; }
-    [data-band="jlpt"] { --flower-art: url("/Global/flowers/susuki-md.svg"); --flower-band: 9rem; }
-    :is([data-band="news"], [data-band="jlpt"]) { --flower-push: 0rem; --flower-art-height: initial; }
-    [data-band="cards"] { --flower-art: url("/Global/flowers/momiji-md.svg"); --flower-band: 6.5rem; }
+    [data-band="jlpt"] { --band-sky: 12.25rem; }
 }
 
 /* ───── Máy tính ───── */
 @media (min-width: 64rem) {
-    [data-band="home"] { --flower-band: 15.5rem; }
-    [data-band="news"] { --flower-band: 18.75rem; }
-    [data-band="jlpt"] { --flower-band: 14.5rem; }
-    [data-band="jlpt"]:has(.study-filter-box:not([open])) { --flower-band: 12.25rem; }   /* khung lọc gập lại thì mép dải vẫn khuất sau nó */
-    [data-band="video"] { --flower-art: url("/Global/flowers/ayame-md.svg"); --flower-band: 10.75rem; }
-    [data-band="explore"] { --flower-art: url("/Global/flowers/momiji-right.svg"); --flower-band: 9.25rem; }
-    :is([data-band="video"], [data-band="explore"]) { --flower-push: 0rem; --flower-art-height: initial; }
-    [data-band] .video-lead { max-inline-size: min(var(--ds-measure), 100% - 16rem); margin-block-start: 0; color: var(--ds-ink); }   /* xuống dòng trước khi chạm hoa */
-    [data-band] .explore-lead { margin-block-start: 3rem; }
-    [data-band="cards"] { --flower-band: 8rem; }
-    [data-band="sensei"] { --flower-art: url("/Global/flowers/fuji-lg.svg"); --flower-band: 17rem; --flower-push: 0rem; }
-    [data-band="creator"] { --flower-art: url("/Global/flowers/matsu-lg.svg"); --flower-band: 18rem; --flower-push: 0rem; }
+    [data-band="home"] { --band-art: url("/Global/cities/hanami-lg-day.svg"); --band-art-night: url("/Global/cities/hanami-lg-night.svg"); }
+    [data-band="home"] .lookup-history { margin-block-end: -0.875rem; }   /* cột còn hẹp: nút nằm dưới tiêu đề, không chạm chữ */
+    [data-band="home"] .dictionary-practice { margin-block-start: max(0rem, var(--band-sky) - 6.25rem); }   /* cột phải lùi xuống bằng đúng đoạn ô tra cứu lùi xuống, chừa chỗ cho tán anh đào */
+    [data-band="cards"] { --band-art: url("/Global/cities/momiji-lg-day.svg"); --band-art-night: url("/Global/cities/momiji-lg-night.svg"); }
+    [data-band="news"] { --band-art: url("/Global/cities/tokyo-lg-day.svg"); --band-art-night: url("/Global/cities/tokyo-lg-night.svg"); --band-sky: 0rem; --band-height: calc(var(--ds-gutter) + 16.25rem); }
+    [data-band="jlpt"] { --band-art: url("/Global/cities/fuji-lg-day.svg"); --band-art-night: url("/Global/cities/fuji-lg-night.svg"); --band-sky: 10.75rem; --band-height: calc(var(--ds-gutter) + var(--band-sky) + 2.5rem); }
+    [data-band="video"] { --band-art: url("/Global/cities/osaka-lg-day.svg"); --band-art-night: url("/Global/cities/osaka-lg-night.svg"); --band-sky: 13rem; }
+    [data-band="explore"] { --band-art: url("/Global/cities/miyajima-lg-day.svg"); --band-art-night: url("/Global/cities/miyajima-lg-night.svg"); --band-sky: 11.5rem; }
+    [data-band] .video-header h1, #explore-title { min-block-size: 0; }
+    [data-band] .video-header, #explore-list-view .explore-header { min-block-size: var(--band-sky); align-content: start; }   /* lời dẫn cũng ở trên trời, xuống dòng trước khi chạm phố */
+    [data-band] .video-lead { max-inline-size: min(40rem, 100% - 26rem); color: var(--ds-ink); }
+    [data-band] .explore-lead { max-inline-size: 30rem; color: var(--ds-ink); }
+    #explore-list-view .explore-search { margin-block-start: var(--ds-space-2); }
 }
-@media (min-width: 80rem) {
-    [data-band="home"] { --flower-art: url("/Global/flowers/sakura-lg.svg"); --flower-band: 15rem; }
-    [data-band="news"] { --flower-art: url("/Global/flowers/kiku-lg.svg"); }
-    [data-band="jlpt"] { --flower-art: url("/Global/flowers/susuki-lg.svg"); }
-    [data-band="video"] { --flower-art: url("/Global/flowers/ayame-lg.svg"); }
-    [data-band] .video-lead { max-inline-size: min(var(--ds-measure), 100% - 29.5rem); }
-    :is([data-band="cards"], [data-band="explore"]) { --flower-art: url("/Global/flowers/momiji-lg.svg"); }
-    [data-band="translate"] { --flower-art: url("/Global/flowers/hagi-lg.svg"); --flower-band: 18rem; --flower-push: 0rem; }
-    [data-band="match"] { --flower-art: url("/Global/flowers/ume-lg.svg"); --flower-band: 11rem; --flower-push: 2rem; }
+@media (min-width: 72rem) {
+    [data-band="home"] .lookup-history { margin-block-end: 0; }
+}
+@media (min-width: 64rem) and (max-height: 30rem) {
+    [data-band="home"] { --band-sky: 6.25rem; }
+}
+@media (min-width: 64rem) and (min-height: 30rem) {
+    [data-band="cards"] { --band-sky: 11.5rem; }
+    [data-band="translate"] { --band-art: url("/Global/cities/harbour-lg-day.svg"); --band-art-night: url("/Global/cities/harbour-lg-night.svg"); --band-push: 5rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 11.5rem); }
+    [data-band="match"] { --band-art: url("/Global/cities/matsuri-lg-day.svg"); --band-art-night: url("/Global/cities/matsuri-lg-night.svg"); --band-push: 6rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 7rem); }
+    [data-band="creator"] { --band-art: url("/Global/cities/shirakawa-lg-day.svg"); --band-art-night: url("/Global/cities/shirakawa-lg-night.svg"); --band-push: 6.375rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 11.125rem); }
+}
+@media (min-width: 64rem) and (min-height: 38rem) {
+    [data-band="sensei"] { --band-art: url("/Global/cities/kyoto-lg-day.svg"); --band-art-night: url("/Global/cities/kyoto-lg-night.svg"); --band-push: 5rem; --band-height: calc(var(--ds-gutter) + var(--band-push) + 13.5rem); }
+}
+/* ───── Lên đèn ─────
+   Ở giao diện tối, lúc mở trang hoặc vừa đổi sang nền tối, một màn đêm phủ trên tranh rồi rút dần lên trời: đèn sát đất sáng trước,
+   mái nhà, tán cây và ngọn tháp sáng sau. Màn này chỉ hiện trong lúc chạy, nên máy tắt chuyển động vẫn thấy tranh đã lên đèn đủ. */
+@media (prefers-reduced-motion: no-preference) {
+    .main-content[data-band] { position: relative; isolation: isolate; }
+    .main-content[data-band]:has(.ds-sheet.is-open) { isolation: auto; }   /* bảng trượt từ dưới lên phải nằm trên cả thanh đầu trang */
+    .main-content[data-band]::before {
+        content: var(--band-veil, '');
+        position: absolute;
+        z-index: -1;
+        inset: 0 0 auto;
+        block-size: calc(var(--band-height) - var(--ds-border-width));
+        background: linear-gradient(0deg, transparent, var(--band-ground) 60%);
+        opacity: 0;
+        pointer-events: none;
+    }
+    :root[data-theme="dark"] .main-content[data-band]::before { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
+}
+@media (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .main-content[data-band]::before { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
+}
+@keyframes band-lights {
+    from { opacity: 0.94; }
+    to { opacity: 0.94; transform: translateY(-100%); }
 }
 
 /* Làm đề, học thẻ, xem video, soạn thẻ: giấy ô ly trơn cho dễ tập trung. */
@@ -104,4 +152,4 @@
 [data-band="jlpt"]:has(#exam-catalog[hidden]),
 [data-band="video"]:has(.video-header[hidden]),
 [data-band="explore"]:has(.explore-list-view[hidden]),
-[data-band="creator"]:has(.selection-view[style*="none"]) { --flower-band: 0rem; --flower-push: 0rem; --flower-art: none; }
+[data-band="creator"]:has(.selection-view[style*="none"]) { --band-height: 0rem; --band-push: 0rem; --band-art: none; --band-art-night: none; --band-veil: none; position: static; isolation: auto; }

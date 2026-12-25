@@ -1,6 +1,6 @@
 ---
 name: Hanano
-description: Từ điển và công cụ học tiếng Nhật cho người Việt, trong thế giới "Genkō": vở ô ly, mực son sửa bài và tranh hoa đầu trang.
+description: Từ điển và công cụ học tiếng Nhật cho người Việt, trong thế giới "Genkō": vở ô ly, mực son sửa bài và tranh đầu trang.
 colors:
   paper: "#FBFCFD"
   paper-grid: "#E3E9F0"
@@ -121,13 +121,13 @@ Hanano trông như góc bàn học của người đang luyện tiếng Nhật: 
 
 Mật độ vừa phải, ưu tiên đọc và thao tác. Bề mặt phẳng, không dùng gradient hay kính mờ. Độ sâu đến từ nét viền mực và "bóng chồng giấy" lệch cứng, không dùng bóng mờ mềm. Chuyển động mô phỏng hành động viết và chấm bài (nét kanji tự viết, khoanh son, đóng dấu), luôn để trả lời thao tác của người học chứ không để trang trí.
 
-Màu rực chỉ nằm ở một chỗ: bức tranh hoa ở đầu trang, như bìa của cuốn vở. Dưới bìa là giấy ô ly yên tĩnh để đọc và làm bài (xem Dải hoa).
+Màu rực chỉ nằm ở một chỗ: bức tranh ở đầu trang, như bìa của cuốn vở. Dưới bìa là giấy ô ly yên tĩnh để đọc và làm bài (xem Dải đầu trang).
 
 Hướng này thay thế giao diện cũ (nền be `#F6F3EC`, tiêu đề Lora có chân). Giao diện cũ chỉ còn là tư liệu tham khảo.
 
 **Key Characteristics:**
 - Nền giấy trắng ngả lạnh với lưới ô ly mờ, không dùng nền be hay kem.
-- Đầu mỗi trang chính là một dải hoa vẽ nét mực trên nền màu phẳng, mỗi trang một loài hoa.
+- Đầu mỗi trang chính là một bức tranh phẳng viền mực, vẽ một nơi ở Nhật. Giao diện tối thì chính nơi đó lên đèn.
 - Mực chàm cho chữ và viền. Son đỏ cho hành động chính và phản hồi đúng/sai. Bút dạ vàng chỉ để đánh dấu.
 - Viền 2px màu mực, góc gần vuông (0.25rem), bóng chồng giấy lệch cứng.
 - Kanji trưng bày dùng Mincho cỡ lớn. Giao diện tiếng Việt dùng Be Vietnam Pro.
@@ -135,7 +135,7 @@ Hướng này thay thế giao diện cũ (nền be `#F6F3EC`, tiêu đề Lora c
 
 ## Colors
 
-Bảng màu hạn chế như một bộ văn phòng phẩm: giấy, mực, son, bút dạ, và một màu xanh rêu cho tiến độ. Tranh hoa có bảng màu riêng (`--h*`) và chỉ dùng bên trong tranh (xem Dải hoa).
+Bảng màu hạn chế như một bộ văn phòng phẩm: giấy, mực, son, bút dạ, và một màu xanh rêu cho tiến độ. Tranh đầu trang có bảng màu riêng (`INKS` trong `scripts/city-art/kit.mjs`, thêm màu `own` của từng cảnh) và chỉ dùng bên trong tranh (xem Dải đầu trang).
 
 ### Primary
 - **Mực chàm Ai** (#1F2A44): màu chữ chính, viền thẻ, nút chính, thẻ nổi bật. Đây là "mực viết", nên chiếm phần lớn nét trên trang.
@@ -255,35 +255,38 @@ Hanamaru son (bông hoa thầy cô vẽ khi bài làm tốt) bao quanh chữ の
 ### Con dấu son (Signature)
 Hình tròn viền son 2px, chữ Mincho, xoay nhẹ 8–12°. Dùng cho cấp độ JLPT và phản hồi "覚えた" khi thuộc thẻ. Dấu 完 khi ôn xong trong ngày dùng hình hoa hanamaru (`.ds-hanamaru`). Khi xuất hiện có hiệu ứng "đóng dấu" (thu nhỏ từ 1.4 về 1, có nảy nhẹ).
 
-### Dải hoa (Signature)
-Đầu mỗi trang chính là một dải màu phẳng chạy hết bề ngang, trên đó là bông hoa trong lá bài của trang ấy được phóng to. Hoa vẽ như trên lá bài: mảng màu phẳng, viền mực 2px. Mép dưới của dải là một nét mực, khuất sau ô đầu tiên của trang (ô tra cứu, ô tìm bài, khung lọc), nên ô đó như đặt đè lên tranh.
+### Dải đầu trang (Signature)
+Đầu mỗi trang chính là một bức tranh phẳng chạy hết bề ngang: mảng màu phẳng, viền mực 2px, mép dưới là một nét mực. Mỗi trang là một nơi ở Nhật. Giao diện sáng là ban ngày, giao diện tối là chính nơi đó lúc lên đèn: cửa sổ, biển hiệu, đèn lồng, tháp và tán cây cùng sáng.
 
-Mỗi trang một loài hoa, lấy từ bộ mười lá bài của Bài tập mỗi ngày:
+| Trang | Tranh | Ai ở đó | Trời ngày | Trời đêm |
+| --- | --- | --- | --- | --- |
+| Trang chủ | Công viên ngắm hoa anh đào: cây anh đào rủ, hồ thuyền thiên nga, cầu đỏ, bạt ngắm hoa | Không có ai | `#C4E5F7` | `#2C1850` |
+| Thẻ ghi nhớ | Rừng lá phong đỏ: suối, cầu đỏ, lối đi thắp đèn giấy | Một chú hươu | `#D3EBF7` | `#131C42` |
+| Luyện đọc | Tokyo: Skytree, Tokyo Tower, tàu điện | Hana đọc báo, mèo tam thể | `#BFE0F5` | `#16224C` |
+| Luyện nghe | Osaka: thành Osaka, tháp Tsutenkaku, phố kênh đào | Hana và lửng tanuki đeo tai nghe, bạch tuộc bán takoyaki | `#FFE28F` | `#2B1C4A` |
+| Ôn/thi JLPT | Núi Phú Sĩ, đường lên đỉnh cắm cờ từ N5 tới N1 | Hana và chó shiba buộc băng 合格, búp bê daruma | `#CDEEE4` | `#14294F` |
+| Khám phá bộ thẻ | Cổng nước đảo Miyajima | Hana đi du lịch, hươu | `#FFDCC6` | `#231F52` |
+| AI Sensei | Kyoto: chùa năm tầng, nghìn cổng torii, rừng tre | Hana mặc kimono, thầy cáo đeo kính | `#DFE0FB` | `#1C2150` |
+| Dịch thuật | Cảng Yokohama bên này, phố cổ Hội An bên kia | Hana chào "こんにちは", mèo đội nón lá chào "Xin chào" | `#E9DBF7` | `#241F54` |
+| Ghép thẻ | Phố lễ hội mùa hè | Hana mặc yukata, thỏ, chó shiba, cáo | `#BFE9EE` | `#1A1D4E` |
+| Tạo bộ thẻ | Làng tuyết Shirakawa | Hana phơi thẻ kanji mới viết, lửng tanuki, người tuyết | `#D3E9F7` | `#182449` |
 
-| Trang | Hoa | Nền sáng | Nền tối |
-| --- | --- | --- | --- |
-| Trang chủ | 桜 hoa anh đào | `#F7A8BD` | `#5B3347` |
-| Luyện đọc | 菊 hoa cúc | `#BFE0F5` | `#1F3350` |
-| Luyện nghe | 菖蒲 diên vĩ | `#FFD95C` | `#4A3D17` |
-| Ôn/thi JLPT | 芒 cỏ lau và trăng | `#303967` | `#232A55` |
-| Thẻ ghi nhớ, Khám phá | 紅葉 lá phong | `#FDE0E8` | `#472C3A` |
-| AI Sensei | 藤 tử đằng | `#DFE5FA` | `#2A2F52` |
-| Dịch thuật | 萩 hồ chi | `#C6CDF8` | `#2F3566` |
-| Ghép thẻ | 梅 hoa mận | `#BFE0F5` | `#1F3350` |
-| Tạo bộ thẻ | 松 cây thông | `#FFF0B3` | `#453C1E` |
+Bài tập mỗi ngày và Cửa hàng GEM không có dải vì căn phòng đã là tranh; sàn phòng là giấy ô ly như mọi trang, và đổi theo hoa văn người học mua.
 
-Lá còn lại, 牡丹 mẫu đơn, là của Cửa hàng GEM. Bài tập mỗi ngày và Cửa hàng không có dải hoa vì căn phòng đã là tranh; sàn phòng là giấy ô ly như mọi trang, và đổi theo hoa văn người học mua.
+- **Bật dải:** thêm `data-band` vào `.main-content` và nạp `Global/flowers.css` ngay sau `nihongo.css`. Dải là các lớp nền, nên không chắn cú bấm và cuộn cùng nội dung. Màu trời, chiều cao và tranh cho từng cỡ màn hình đều nằm trong tệp đó.
+- **Khung đè lên tranh:** ô đầu tiên của trang che chân phố. Trang chỉ có một khung lớn (AI Sensei, Dịch thuật, Ghép thẻ, Tạo bộ thẻ) thì khung lùi xuống và nhân vật đứng ngay trên mép khung.
+- **Chữ trên dải:** tiêu đề và lời dẫn nằm trên trời trống, dùng màu mực `--ds-ink`. Không có nhà, mây hay sao sau chữ ở bất kỳ bề rộng nào.
+- **Mọi bề rộng dùng chung một tệp:** tranh neo theo giữa, mép phải và đáy dải, tự thêm nhà khi dải rộng ra. Từ 64rem dùng bản `lg`, nhỏ hơn dùng bản `sm`: tiêu đề ở trên trời, phố ở dưới. Màn hình thấp thì trang có một khung lớn bỏ dải để nhường chỗ.
+- **Dải thu gọn:** khi Trang chủ đang có kết quả tra từ, hoặc màn hình thấp, dải của Trang chủ và Thẻ ghi nhớ chỉ cao vừa tiêu đề để nội dung lên sát trên. Tranh tự biết dải thấp và lặn xuống (`sink` trong `kit.mjs`), nên chữ vẫn nằm trên trời trống.
+- **Lên đèn:** bản đêm vẽ cùng một cảnh bằng bảng màu chàm rồi bật đèn. Quầng sáng là vòng màu phẳng trong suốt, không làm mờ. Tán cây được đèn rọi từ gốc nên phần thấp sáng nhất. Ở mọi trang có dải, lúc mở trang hoặc vừa đổi sang giao diện tối, đèn sáng dần từ mặt đất lên ngọn cây, ngọn tháp trong 1,5 giây, một lần rồi thôi: một màn màu trời trượt lên bằng `transform`. Mép mềm của màn này là chỗ duy nhất của tranh dùng gradient. Chỗ nào bỏ dải thì tắt luôn màn này bằng `--band-veil: none`.
+- **Cây hoa, cây lá đỏ:** vẽ như cây thật chứ không phải khối tròn úp lên thân. Thân thon dần từ rễ, cành lớn vươn ra, cành nhỏ tỏa tới hết tán, rồi từng bông năm cánh hay từng chiếc lá bảy thùy bám dọc cành, nên tán có khoảng hở nhìn thấy cành và trời. Nét mực chỉ viền thân và cành; hoa lá tách nhau bằng bốn, năm tông đậm nhạt. Trời ban ngày của hai cảnh này là xanh nhạt để hoa hồng và lá đỏ nổi lên.
+- **Nhân vật:** Hana, bé tóc chàm cài bông hoa của logo, là nhân vật riêng của Hanano. Không vẽ nhân vật có sẵn của phim, truyện, trò chơi; không vẽ logo hay biển hiệu có thật.
+- **Sửa tranh:** mọi cảnh nằm trong `scripts/city-art/` (`scenes.mjs` là bố cục, `places.mjs` là nhà cửa, `trees.mjs` là cây anh đào và cây phong, `garden.mjs` là đồ trong vườn, `people.mjs` là nhân vật, `kit.mjs` là màu ngày và đêm), ghi tệp bằng `node scripts/build-city-art.mjs`. Không sửa tay các tệp SVG.
+- **Lá bài nhỏ** (`Global/flowers/card-*.svg`): biểu tượng của các công cụ trên trang chủ, và năm lá xòe ở thẻ Bài tập mỗi ngày. Vẽ bằng `node scripts/build-flower-art.mjs`.
 
-- **Bật dải:** thêm `data-band` vào `.main-content` và nạp `Global/flowers.css` ngay sau `nihongo.css`. Dải là các lớp nền, nên không đổi bố cục, không chắn cú bấm và cuộn cùng nội dung. Màu nền, chiều cao và tranh cho từng cỡ màn hình đều nằm trong tệp đó.
-- **Chữ trên dải:** mực chàm, kể cả lời dẫn. Riêng trời đêm của trang JLPT dùng chữ trắng. Không vẽ hoa sau chữ.
-- **Màn hình nhỏ:** hoa thành một dải hẹp phía trên tiêu đề, hoặc ló ra trên khung lớn của trang.
-- **Giao diện tối:** nền dải chuyển sang màu tối cùng sắc, tranh dịu đi 14%.
-- **Lá bài nhỏ** (`Global/flowers/card-*.svg`): biểu tượng của các công cụ trên trang chủ, và năm lá xòe ở thẻ Bài tập mỗi ngày.
-- **Sửa tranh:** sửa hoa hoặc bố cục trong `scripts/build-flower-art.mjs` rồi chạy `node scripts/build-flower-art.mjs`. Không sửa tay các tệp SVG.
+**The Book Cover Rule.** Mỗi trang một bức tranh, một dải, chỉ ở đầu trang. Màu của tranh không dùng cho nút, thẻ, viền hay chữ.
 
-**The Book Cover Rule.** Mỗi trang một loài hoa, một dải, chỉ ở đầu trang. Màu của tranh không dùng cho nút, thẻ, viền hay chữ.
-
-**The Quiet Desk Rule.** Khi người học đang học thẻ, làm đề, xem video, đọc bài hay soạn thẻ thì không có dải hoa, chỉ có giấy ô ly. Các trang phụ (Lịch sử, Hồ sơ, Cài đặt, Giới thiệu, Báo lỗi, Quản trị) cũng để giấy trơn.
+**The Quiet Desk Rule.** Khi người học đang học thẻ, làm đề, xem video, đọc bài hay soạn thẻ thì không có dải, chỉ có giấy ô ly. Các trang phụ (Lịch sử, Hồ sơ, Cài đặt, Giới thiệu, Báo lỗi, Quản trị) cũng để giấy trơn.
 
 ### Skeleton
 Khối màu lưới ô ly với vệt sáng chạy ngang (chỉ dùng transform). Hình dạng khớp với nội dung thật để tránh nhảy bố cục.
@@ -296,14 +299,14 @@ Khối màu lưới ô ly với vệt sáng chạy ngang (chỉ dùng transform)
 - **Do** chỉ dùng `transform` và `opacity` cho hiệu ứng (riêng hiệu ứng bay vẽ trên canvas). Với `prefers-reduced-motion`, hiển thị trạng thái cuối ngay lập tức.
 - **Do** đặt mọi `:hover` trong `@media (hover: hover)`.
 - **Do** dùng Mincho cho kanji trưng bày, và Noto Sans JP cho chữ Nhật trong câu.
-- **Do** cho mỗi trang chính mới một loài hoa và bật bằng `data-band`.
+- **Do** cho mỗi trang chính mới một nơi ở Nhật, đủ bản ngày và bản lên đèn, và bật bằng `data-band`.
 
 ### Don't:
 - **Don't** dùng nền be hoặc kem (`#F6F3EC` và tương tự), Inter, hay Lora: đó là giao diện cũ bị thay thế.
 - **Don't** dùng gradient, kính mờ, hay bóng phát sáng.
 - **Don't** dùng son đỏ cho trang trí, hoặc dùng bút dạ vàng làm màu chữ.
 - **Don't** bo góc kiểu viên thuốc cho nút hay chip.
-- **Don't** dùng hoa văn mặt trời mọc (tia đỏ) làm trang trí. Hãy dùng ô ly, con dấu, nét bút và hoa của trang. Mặt trời hay trăng trong tranh hoa chỉ là một hình tròn phẳng, không có tia.
-- **Don't** rải thêm hoa trang trí giữa trang, hay đặt dải hoa ở màn hình đang học.
+- **Don't** dùng hoa văn mặt trời mọc (tia đỏ) làm trang trí. Hãy dùng ô ly, con dấu, nét bút và tranh của trang. Mặt trời hay trăng trong tranh chỉ là một hình tròn phẳng, không có tia.
+- **Don't** rải thêm hoa hay hình trang trí giữa trang, hay đặt dải tranh ở màn hình đang học.
 - **Don't** viết hoa toàn bộ cho nhãn.
 - **Don't** dùng chấm nhấp nháy hay hiệu ứng lặp vô hạn, ngoại trừ skeleton khi đang tải và hiệu ứng bay người học mua bằng GEM (`public/Global/air.js`). Hiệu ứng bay là chuyển động trang trí duy nhất: chỉ chạy khi người học đang dùng và để bật ở Cài đặt, dừng khi máy giảm chuyển động, không nhận cú bấm, không vẽ lên trình phát video. Mảnh vẫn vẽ phẳng, viền mực; quầng sáng đom đóm là vòng màu phẳng, không làm mờ.

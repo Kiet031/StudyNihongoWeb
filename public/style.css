@@ -352,7 +352,7 @@
 .learning-tools-list strong { font-size: var(--ds-text-base); font-weight: var(--ds-weight-semibold); }
 .learning-tools-list small { margin-block-start: var(--ds-space-1); color: var(--ds-ink-soft); font-size: var(--ds-text-sm); line-height: var(--ds-leading-snug); }
 
-/* The section's flower card, the same picture that fills the band on that page (Global/flowers.css). */
+/* The section's flower card (Global/flowers/card-*.svg). */
 .learning-tool-card { inline-size: 2.5rem; block-size: auto; transition: rotate var(--ds-duration-fast) var(--ds-ease-out); }
 
 .learning-tool-arrow { color: var(--ds-ink); transition: transform var(--ds-duration-fast) var(--ds-ease-out); }
