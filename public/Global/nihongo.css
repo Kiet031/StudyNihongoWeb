@@ -287,6 +287,13 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     --ds-paper-size: 2.75rem 4.25rem;
 }
 
+/* Giấy cuộn cùng nội dung (local). Riêng Safari (iPhone, iPad, Mac) phải vẽ lại nền local sau mỗi nhịp cuộn nên nền giật và trôi lệch khỏi chữ:
+   ở đó giấy đứng yên, nội dung lướt bên trên. */
+:root { --ds-paper-attachment: local; }
+@supports (font: -apple-system-body) {
+    :root { --ds-paper-attachment: scroll; }
+}
+
 /* Màu của tranh vẽ: căn phòng Bài tập mỗi ngày, món trang trí trên thanh đầu trang và hiệu ứng bay. Nét viền luôn là mực; tối thì dịu đi. */
 :is(.daily-room, .header-ornament, .hanano-air) {
     --hk: #1f2a44; --ha: #303967; --hb: #8e9ae6; --hb2: #c6cdf8; --hc: #4b557d; --hs: #bfe0f5; --hw: #ffffff;
@@ -317,7 +324,7 @@ body { font-family: var(--ds-font-ui); color: var(--ds-ink); }
     background-color: var(--ds-paper);
     background-image: var(--ds-paper-image);
     background-size: var(--ds-paper-size);
-    background-attachment: local;
+    background-attachment: var(--ds-paper-attachment);
 }
 
 /* Reserve the header row before global-utils.js injects the header (no layout jump on load). */

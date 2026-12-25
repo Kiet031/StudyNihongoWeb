@@ -72,7 +72,7 @@
     background-color: var(--ds-paper);
     background-image: var(--ds-paper-image);
     background-size: var(--ds-paper-size);
-    background-attachment: local;
+    background-attachment: var(--ds-paper-attachment);
 }
 
 .message {

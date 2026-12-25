@@ -1,6 +1,7 @@
 /* Dải đầu trang (DESIGN.md › Dải đầu trang): mỗi trang chính mở đầu bằng một bức tranh phẳng chạy hết bề ngang, vẽ một nơi ở Nhật.
    Giao diện sáng là ban ngày, giao diện tối là chính nơi đó lúc lên đèn.
-   Trang bật bằng data-band trên .main-content. Dải là các lớp nền nằm trên giấy ô ly, nên không chắn bấm và cuộn cùng nội dung.
+   Trang bật bằng data-band trên .main-content. Dải là ::before nằm dưới nội dung, trên giấy ô ly, nên không chắn bấm và cuộn liền một khối với chữ.
+   Đừng vẽ dải bằng lớp nền background-attachment: local của khung cuộn: Safari vẽ lại nền đó sau mỗi nhịp cuộn, nên trên iPhone tranh giật và trôi lệch khỏi chữ.
    Tranh do scripts/build-city-art.mjs vẽ; mỗi lúc trình duyệt chỉ tải một tệp.
      --band-day, --band-night       màu trời ở giao diện sáng, tối
      --band-art, --band-art-night   tranh ở giao diện sáng, tối
@@ -10,17 +11,23 @@
 .main-content[data-band] {
     --band-ground: var(--band-day);
     --band-picture: var(--band-art, none);
+    position: relative;
+    isolation: isolate;
     padding-block-start: calc(var(--ds-gutter) + var(--band-push, 0rem));
+}
+.main-content[data-band]:has(.ds-sheet.is-open) { z-index: 1200; }   /* bảng trượt từ dưới lên phải nằm trên cả thanh đầu trang */
+.main-content[data-band]::before {
+    content: var(--band-box, '');
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 auto;
+    block-size: var(--band-height);
     background-image:
         var(--band-picture),
-        linear-gradient(var(--band-ground) calc(100% - var(--ds-border-width)), var(--ds-edge) 0),
-        var(--ds-paper-image);
-    background-size:
-        100% calc(var(--band-height) - var(--ds-border-width)),
-        100% var(--band-height),
-        var(--ds-paper-size), var(--ds-paper-size);   /* giấy trơn có hai lớp */
-    background-position: 0 0;
-    background-repeat: no-repeat, no-repeat, repeat, repeat;
+        linear-gradient(var(--band-ground) calc(100% - var(--ds-border-width)), var(--ds-edge) 0);
+    background-size: 100% calc(100% - var(--ds-border-width)), 100%;
+    background-repeat: no-repeat;
+    pointer-events: none;
 }
 :root[data-theme="dark"] .main-content[data-band] { --band-ground: var(--band-night); --band-picture: var(--band-art-night, none); }
 @media (prefers-color-scheme: dark) {
@@ -124,10 +131,8 @@
    Ở giao diện tối, lúc mở trang hoặc vừa đổi sang nền tối, một màn đêm phủ trên tranh rồi rút dần lên trời: đèn sát đất sáng trước,
    mái nhà, tán cây và ngọn tháp sáng sau. Màn này chỉ hiện trong lúc chạy, nên máy tắt chuyển động vẫn thấy tranh đã lên đèn đủ. */
 @media (prefers-reduced-motion: no-preference) {
-    .main-content[data-band] { position: relative; isolation: isolate; }
-    .main-content[data-band]:has(.ds-sheet.is-open) { isolation: auto; }   /* bảng trượt từ dưới lên phải nằm trên cả thanh đầu trang */
-    .main-content[data-band]::before {
-        content: var(--band-veil, '');
+    .main-content[data-band]::after {
+        content: var(--band-box, '');
         position: absolute;
         z-index: -1;
         inset: 0 0 auto;
@@ -136,20 +141,28 @@
         opacity: 0;
         pointer-events: none;
     }
-    :root[data-theme="dark"] .main-content[data-band]::before { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
+    :root[data-theme="dark"] .main-content[data-band]::after { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
 }
 @media (prefers-reduced-motion: no-preference) and (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .main-content[data-band]::before { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
+    :root:not([data-theme]) .main-content[data-band]::after { animation: band-lights 1.5s var(--ds-ease-in-out) 0.2s backwards; }
 }
 @keyframes band-lights {
     from { opacity: 0.94; }
     to { opacity: 0.94; transform: translateY(-100%); }
 }
+/* Safari vẽ tranh đè lên màn đêm, trừ khi tranh cũng đứng trên lớp riêng suốt lúc màn chạy (1,7 giây). */
+@supports (font: -apple-system-body) {
+    :root[data-theme="dark"] .main-content[data-band]::before { animation: band-hold 1.7s; }
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .main-content[data-band]::before { animation: band-hold 1.7s; }
+    }
+}
+@keyframes band-hold { from, to { transform: translateZ(0); } }
 
-/* Làm đề, học thẻ, xem video, soạn thẻ: giấy ô ly trơn cho dễ tập trung. */
+/* Làm đề, học thẻ, xem video, soạn thẻ: bỏ dải, chỉ còn giấy ô ly cho dễ tập trung. */
 [data-band="cards"]:not(:has(> .my-sets-section)),
 [data-band="cards"]:has(> .my-sets-section[style*="none"]),
 [data-band="jlpt"]:has(#exam-catalog[hidden]),
 [data-band="video"]:has(.video-header[hidden]),
 [data-band="explore"]:has(.explore-list-view[hidden]),
-[data-band="creator"]:has(.selection-view[style*="none"]) { --band-height: 0rem; --band-push: 0rem; --band-art: none; --band-art-night: none; --band-veil: none; position: static; isolation: auto; }
+[data-band="creator"]:has(.selection-view[style*="none"]) { --band-box: none; --band-push: 0rem; position: static; isolation: auto; }
