@@ -420,6 +420,8 @@
     --hr-card-w: 3.7rem;
     --hr-card-h: 4.7rem;
     --hr-word: 1.35rem;
+    --hr-ear: 0.6rem;      /* the dog-ear; the four grading circles must end before it */
+    --hr-grade: 0.62rem;
     --hr-paper: var(--ds-surface);
     --hr-fibre: var(--ds-fibre);
     --hr-rings: var(--ds-rings);
@@ -499,25 +501,25 @@
 .home-review-card:not(:first-child) .home-review-word { opacity: 0.55; }
 .home-review-deck { display: none; }
 /* the grading box printed at the card's foot, still empty (as on review.html) */
-.home-review-grades { display: flex; gap: 0.14rem; }
+.home-review-grades { display: flex; justify-self: start; gap: 0.06rem; }
 .home-review-grades span {
     display: grid;
     place-items: center;
-    width: 0.78rem;
+    width: var(--hr-grade);
     aspect-ratio: 1;
     border: 1px dashed var(--ds-ink-faint);
     border-radius: var(--ds-radius-round);
     color: var(--ds-ink-faint);
     font-family: var(--ds-font-kanji);
-    font-size: 0.42rem;
+    font-size: calc(var(--hr-grade) * 0.54);
     line-height: 1;
 }
 .home-review-card:first-child::after {
     content: '';
     position: absolute;
     inset: auto -1px -1px auto;
-    width: 0.85rem;
-    height: 0.85rem;
+    width: var(--hr-ear);
+    height: var(--hr-ear);
     border-inline-start: 1px solid var(--ds-edge);
     border-block-start: 1px solid var(--ds-edge);
     border-start-start-radius: 0.1rem;
@@ -1376,10 +1378,11 @@
     .home-daily { grid-template-columns: minmax(0, 1fr) auto; }
     .home-daily-fan { --fan-card: 4.5rem; grid-column: 2; justify-self: center; }
     .home-daily-go { grid-row: 2; grid-column: 2; }
-    .home-review { --hr-card-w: 6rem; --hr-card-h: 7.5rem; --hr-word: 2rem; gap: var(--ds-space-4) var(--ds-space-6); padding: 1.75rem 2rem 1.35rem 1.5rem; }
+    .home-review { --hr-card-w: 6rem; --hr-card-h: 7.5rem; --hr-word: 2rem; --hr-ear: 0.85rem; --hr-grade: 0.78rem; gap: var(--ds-space-4) var(--ds-space-6); padding: 1.75rem 2rem 1.35rem 1.5rem; }
     .home-review-card { grid-template-rows: minmax(0, 1fr) auto auto; padding: 0.45rem 0.3rem 0.35rem; }
     .home-review-deck { display: block; max-width: 100%; overflow: hidden; color: var(--ds-ink-soft); font-size: 0.625rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
     .home-review-card:not(:first-child) .home-review-deck { visibility: hidden; }
+    .home-review-grades { justify-self: center; gap: 0.14rem; }
     .home-review-seal { width: 4.4rem; font-size: 1.8rem; }
     .home-review-count > span:not(.ds-visually-hidden) { max-width: 15rem; font-size: var(--ds-text-base); }
 }
