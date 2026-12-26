@@ -5,7 +5,7 @@ window.NihongoReviewDue = {
     async load(limit = 0) {
         await window.authSession?.ready;
         if (!window.authSession?.isSignedIn()) return { signedIn: false, due: 0, tomorrow: 0, cards: [] };
-        const response = await window.fetchWithAuth(`/api/flashcards/review?limit=${limit}`);
+        const response = await window.fetchWithAuth(`/api/flashcards/due?limit=${limit}`);
         if (!response.ok) throw new Error(`Không tải được lịch ôn (${response.status}).`);
         const data = await response.json();
         return {

@@ -779,7 +779,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (token) {
             try {
-                const response = await fetchWithAuth('/api/history');
+                const response = await fetchWithAuth('/api/search-history?limit=30');
 
                 if (response.ok) {
                     historyData = await response.json();
@@ -846,7 +846,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const word = btn.closest('.history-item').dataset.word;
 
                 if (isLoggedIn) {
-                    await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
+                    await fetchWithAuth(`/api/search-history/${encodeURIComponent(word)}`, {
                         method: 'DELETE'
                     });
                 } else {

@@ -237,12 +237,12 @@
 
         persist(card, isKnown) {
             if (!card || !card.id || typeof window.fetchWithAuth !== 'function' || !window.authSession.isSignedIn()) return;
-            window.fetchWithAuth('/api/flashcards/update-progress', {
-                method: 'POST',
+            window.fetchWithAuth(`/api/flashcards/${card.id}/progress`, {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ cardId: card.id, isKnown: isKnown ? 1 : 0 })   // the server takes 0 or 1, not a boolean
+                body: JSON.stringify({ isKnown: isKnown ? 1 : 0 })   // the server takes 0 or 1, not a boolean
             }).catch(() => { /* Learning continues even if persistence is unavailable. */ });
         }
 

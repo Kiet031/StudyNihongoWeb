@@ -498,7 +498,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         try {
-            const response = await fetchWithAuth('/api/flashcards/create-set', {
+            const response = await fetchWithAuth('/api/flashcard-sets', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -1034,7 +1034,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 };
             });
 
-            const response = await fetchWithAuth('/api/flashcards/create-set', {
+            const response = await fetchWithAuth('/api/flashcard-sets', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -1109,7 +1109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             for (let i = 0; i < tasks.length; i++) {
                 const task = tasks[i];
-                const response = await fetchWithAuth('/api/flashcards/create-set', {
+                const response = await fetchWithAuth('/api/flashcard-sets', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(task)

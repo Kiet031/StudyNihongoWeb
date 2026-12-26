@@ -1648,8 +1648,8 @@ class LearnMode {
             const confirmed = await window.showConfirm("Xác nhận học lại", "Bạn có chắc chắn muốn đặt lại tiến trình học và bắt đầu lại từ đầu không?");
             if (confirmed) {
                 try {
-                    const response = await fetchWithAuth(`/api/flashcards/set/${this.setId}/reset-progress`, {
-                        method: 'POST',
+                    const response = await fetchWithAuth(`/api/flashcard-sets/${this.setId}/progress`, {
+                        method: 'DELETE',
                         });
 
                     if (response.ok) {
@@ -1923,7 +1923,7 @@ class LearnMode {
             sendBtn.textContent = "Đang gửi...";
 
             try {
-                const response = await fetchWithAuth('/api/flashcards/report-bug', {
+                const response = await fetchWithAuth('/api/bug-reports', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1958,12 +1958,12 @@ class LearnMode {
 
         try {
             // Call express server endpoint
-            fetchWithAuth('/api/flashcards/update-progress', {
-                method: 'POST',
+            fetchWithAuth(`/api/flashcards/${cardId}/progress`, {
+                method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ cardId: cardId, isKnown: isKnownVal })
+                body: JSON.stringify({ isKnown: isKnownVal })
             });
 
             // Keep the local cache of flashcard.js updated in case the user switches back to flashcards tab

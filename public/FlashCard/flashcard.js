@@ -219,10 +219,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             // Gửi API lên Database
             if (currentCard.id && window.authSession.isSignedIn()) {
                 try {
-                    fetchWithAuth('/api/flashcards/update-progress', {
-                        method: 'POST',
+                    fetchWithAuth(`/api/flashcards/${currentCard.id}/progress`, {
+                        method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ cardId: currentCard.id, isKnown: isKnownVal })
+                        body: JSON.stringify({ isKnown: isKnownVal })
                     });
                 } catch (e) { console.error("Lỗi lưu DB:", e); }
             }
@@ -362,10 +362,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         // Cập nhật DB (set status về null để đưa từ vựng về trạng thái trung lập)
         if (isTracking && currentCard.id && window.authSession.isSignedIn()) {
             try {
-                fetchWithAuth('/api/flashcards/update-progress', {
-                    method: 'POST',
+                fetchWithAuth(`/api/flashcards/${currentCard.id}/progress`, {
+                    method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ cardId: currentCard.id, isKnown: null })
+                    body: JSON.stringify({ isKnown: null })
                 });
             } catch (e) { console.error("Lỗi lưu DB:", e); }
         }
@@ -498,15 +498,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                     let success = false;
                     if (currentSetId && currentSetId.toString().startsWith('folder_')) {
                         const resetPromises = currentFolderSets.map(set =>
-                            fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
-                                method: 'POST',
+                            fetchWithAuth(`/api/flashcard-sets/${set.id}/progress`, {
+                                method: 'DELETE',
                                 })
                         );
                         const responses = await Promise.all(resetPromises);
                         success = responses.every(res => res.ok);
                     } else {
-                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
-                            method: 'POST',
+                        const response = await fetchWithAuth(`/api/flashcard-sets/${currentSetId}/progress`, {
+                            method: 'DELETE',
                             });
                         success = response.ok;
                     }
@@ -567,10 +567,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             // Gửi API lên Server
             if (currentCard.id && window.authSession.isSignedIn()) {
                 try {
-                    await fetchWithAuth('/api/flashcards/star', {
-                        method: 'POST',
+                    await fetchWithAuth(`/api/flashcards/${currentCard.id}/star`, {
+                        method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ cardId: currentCard.id, isStarred: newStarStatus })
+                        body: JSON.stringify({ isStarred: newStarStatus })
                     });
                 } catch (e) { console.error(e); }
             }
@@ -690,7 +690,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
         try {
-            const response = await fetchWithAuth('/api/flashcards/my-sets');
+            const response = await fetchWithAuth('/api/flashcard-sets');
             const data = await response.json();
             if (response.ok) {
                 allSets = data.sets;
@@ -840,7 +840,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             `Mọi người sẽ thấy "${set.title}", toàn bộ thẻ trong bộ và tên người dùng của bạn. Họ có thể học thử và lưu một bản sao về thư viện của mình.`,
             { okLabel: 'Công khai' })) return;
         try {
-            const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/visibility`, {
+            const response = await fetchWithAuth(`/api/flashcard-sets/${set.id}/visibility`, {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ isPublic: makePublic })
             });
             const data = await response.json().catch(() => ({}));
@@ -857,7 +857,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const confirmed = await window.showConfirm("Xác nhận xóa bộ thẻ", `Bạn có chắc chắn muốn xóa bộ thẻ "${setTitle}" không?`);
         if (confirmed) {
             try {
-                const response = await fetchWithAuth(`/api/flashcards/set/${setId}`, {
+                const response = await fetchWithAuth(`/api/flashcard-sets/${setId}`, {
                     method: 'DELETE',
                     });
 
@@ -1098,7 +1098,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentDeckTitle = title;
 
         try {
-            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study?filter=${filter}`);
+            const response = await fetchWithAuth(`/api/flashcard-sets/${setId}/cards?order=study&filter=${filter}`);
             const data = await response.json();
 
             if (response.ok && data.cards.length > 0) {
@@ -1122,8 +1122,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 if (knownCards.length === vocabList.length && vocabList.length > 0) {
                     // TRƯỜNG HỢP A: ĐÃ HỌC XONG 100% -> TỰ ĐỘNG RESET VỀ 0
-                    fetchWithAuth(`/api/flashcards/set/${setId}/reset-progress`, {
-                        method: 'POST', });
+                    fetchWithAuth(`/api/flashcard-sets/${setId}/progress`, {
+                        method: 'DELETE', });
 
                     vocabList.forEach(c => { c.is_known = null; c.sessionState = 'unswiped'; });
                     localStorage.setItem('flashcard_index_' + setId, 0);
@@ -1527,7 +1527,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             // Lấy toàn bộ các bộ thẻ của người dùng
             let userSets = [...allSets];
             if (userSets.length === 0) {
-                const response = await fetchWithAuth('/api/flashcards/my-sets');
+                const response = await fetchWithAuth('/api/flashcard-sets');
                 if (response.ok) {
                     const data = await response.json();
                     userSets = data.sets;
@@ -1620,7 +1620,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             const cardsPromises = currentFolderSets.map(async (set) => {
-                const response = await fetchWithAuth(`/api/flashcards/set/${set.id}/study?filter=all`);
+                const response = await fetchWithAuth(`/api/flashcard-sets/${set.id}/cards?order=study&filter=all`);
                 if (response.ok) {
                     const data = await response.json();
                     return data.cards || [];
@@ -1756,7 +1756,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 if (confirmDelete) {
                     try {
-                        const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}`, {
+                        const response = await fetchWithAuth(`/api/flashcard-sets/${currentSetId}`, {
                             method: 'DELETE',
                             });
                         const result = await response.json();
@@ -1783,15 +1783,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                         let success = false;
                         if (currentSetId.toString().startsWith('folder_')) {
                             const resetPromises = currentFolderSets.map(set =>
-                                fetchWithAuth(`/api/flashcards/set/${set.id}/reset-progress`, {
-                                    method: 'POST',
+                                fetchWithAuth(`/api/flashcard-sets/${set.id}/progress`, {
+                                    method: 'DELETE',
                                     })
                             );
                             const responses = await Promise.all(resetPromises);
                             success = responses.every(res => res.ok);
                         } else {
-                            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/reset-progress`, {
-                                method: 'POST',
+                            const response = await fetchWithAuth(`/api/flashcard-sets/${currentSetId}/progress`, {
+                                method: 'DELETE',
                                 });
                             success = response.ok;
                         }
@@ -1855,7 +1855,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             // Ép Backend trả về toàn bộ thẻ
-            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/manage`);
+            const response = await fetchWithAuth(`/api/flashcard-sets/${currentSetId}/cards`);
             const data = await response.json();
 
             editCardList.innerHTML = ''; // Xóa chữ loading
@@ -2042,7 +2042,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         btnSave.innerText = "Đang lưu..."; btnSave.disabled = true;
 
         try {
-            const response = await fetchWithAuth(`/api/flashcards/set/${currentSetId}/edit`, {
+            const response = await fetchWithAuth(`/api/flashcard-sets/${currentSetId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ title: newTitle, cards: cardsToSave })

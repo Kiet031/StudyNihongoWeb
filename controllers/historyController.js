@@ -14,6 +14,25 @@ exports.getHistory = async (req, res) => {
     }
 };
 
+// GET /api/search-history: ?limit=30 lấy các từ gần nhất, bỏ trống lấy toàn bộ
+exports.listHistory = async (req, res) => {
+    const { limit } = req.query;
+    if (limit === undefined) return exports.getAllHistory(req, res);
+    if (!/^[1-9]\d{0,2}$/.test(limit) || Number(limit) > 100) {
+        return res.status(400).json({ error: 'Số từ cần lấy phải từ 1 đến 100.' });
+    }
+    try {
+        const [results] = await db.query(
+            'SELECT search_key, search_count FROM search_history WHERE user_id = ? ORDER BY last_searched DESC LIMIT ?',
+            [req.user.id, Number(limit)]
+        );
+        res.json(results);
+    } catch (err) {
+        console.error("Lỗi lấy lịch sử:", err);
+        res.status(500).json({ error: "Lỗi cơ sở dữ liệu" });
+    }
+};
+
 // =========================================================
 // 2. HÀM XÓA 1 TỪ KHÓA LỊCH SỬ
 // =========================================================

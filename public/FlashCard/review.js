@@ -459,9 +459,9 @@
         const circled = motion.circle(value);   // the red pen circles at once; the page only turns once the grade is saved
         let data;
         try {
-            const response = await window.fetchWithAuth('/api/flashcards/review', {
+            const response = await window.fetchWithAuth(`/api/flashcards/${current.id}/reviews`, {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cardId: current.id, grade: value })
+                body: JSON.stringify({ grade: value })
             });
             data = await response.json().catch(() => null);
             if (!response.ok || !data) throw new Error(data?.error || 'Chưa lưu được kết quả.');
@@ -506,9 +506,9 @@
         const redrawn = motion.remark(was, value);
         let data;
         try {
-            const response = await window.fetchWithAuth('/api/flashcards/review/regrade', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cardId: entry.card.id, grade: value })
+            const response = await window.fetchWithAuth(`/api/flashcards/${entry.card.id}/reviews/latest`, {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ grade: value })
             });
             data = await response.json().catch(() => null);
             if (!response.ok || !data) throw new Error(data?.error || 'Chưa chấm lại được.');
@@ -549,7 +549,7 @@
     async function load() {
         say('Đang tải thẻ cần ôn…');
         try {
-            const response = await window.fetchWithAuth('/api/flashcards/review?limit=50');
+            const response = await window.fetchWithAuth('/api/flashcards/due?limit=50');
             const data = await response.json().catch(() => null);
             if (!response.ok || !data) throw new Error(data?.error || 'Không tải được thẻ cần ôn.');
             tomorrow = data.tomorrow;

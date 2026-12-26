@@ -2,49 +2,40 @@ const express = require('express');
 const router = express.Router();
 const flashcardController = require('../controllers/flashcardController');
 const authMiddleware = require('../middleware/authMiddleware'); // Middleware xác thực Token
-const { rateLimit, byUser, MINUTE } = require('../services/rateLimit');
-const bugReportLimit = rateLimit({ name: 'bug-report', limit: 5, windowMs: 60 * MINUTE, key: byUser,
-    message: 'Bạn đã gửi nhiều báo cáo lỗi trong giờ này. Hãy thử lại sau.' });
+const { oldPath, created, cardFromPath } = require('../middleware/apiPath');
+const { bugReportLimit } = require('./bugReportRoutes');
+
+// /api/flashcards: từng thẻ. Bộ thẻ nằm ở /api/flashcard-sets, bộ công khai ở /api/public-flashcard-sets.
+
+// Ôn tập ngắt quãng: thẻ đến hạn, lưu mức nhớ (Quên / Khó / Nhớ / Dễ) và chấm lại lần ôn gần nhất
+router.get('/due', authMiddleware, flashcardController.getReviewQueue);
+router.post('/:cardId/reviews', authMiddleware, created, cardFromPath, flashcardController.reviewCard);
+router.put('/:cardId/reviews/latest', authMiddleware, cardFromPath, flashcardController.regradeCard);
+
+// Đã thuộc / chưa thuộc khi quẹt thẻ, và gắn sao
+router.put('/:cardId/progress', authMiddleware, cardFromPath, flashcardController.updateProgress);
+router.put('/:cardId/star', authMiddleware, cardFromPath, flashcardController.toggleStar);
 
 // ==========================================
-// 1. CÁC API QUẢN LÝ BỘ THẺ
+// ĐƯỜNG DẪN CŨ, giữ cho app đang mở sẵn. Xóa khi log [api-cu] không còn lượt gọi nào.
 // ==========================================
-router.post('/create-set', authMiddleware, flashcardController.createFlashcardSet);
-router.get('/my-sets', authMiddleware, flashcardController.getMySets);
-// Lấy thẻ để Học (Có phân loại ưu tiên)
-router.get('/set/:id/study', authMiddleware, flashcardController.getCardsForStudy);
-
-// Lấy thẻ để Quản lý / Sửa (Lấy toàn bộ theo thứ tự gốc)
-router.get('/set/:id/manage', authMiddleware, flashcardController.getCardsForManage);
-router.delete('/set/:id', authMiddleware, flashcardController.deleteSet);
-
-// ==========================================
-// 2. CÁC API QUẢN LÝ TIẾN ĐỘ HỌC TẬP
-// ==========================================
-// Cập nhật tiến độ khi người dùng Quẹt thẻ (Trái: Chưa thuộc / Phải: Đã thuộc)
-router.post('/update-progress', authMiddleware, flashcardController.updateProgress);
-
-// Bộ thẻ công khai: danh sách và chi tiết không cần đăng nhập; lưu bản sao và bật/tắt cần đăng nhập
-router.get('/public', flashcardController.listPublicSets);
-router.get('/public/:id', flashcardController.getPublicSet);
-router.post('/public/:id/copy', authMiddleware, flashcardController.copyPublicSet);
-router.post('/public/:id/report', authMiddleware, flashcardController.reportPublicSet);
-router.put('/set/:id/visibility', authMiddleware, flashcardController.setVisibility);
-
-// Ôn tập ngắt quãng: thẻ đến hạn và lưu mức nhớ (Quên / Khó / Nhớ / Dễ)
-router.get('/review', authMiddleware, flashcardController.getReviewQueue);
-router.post('/review', authMiddleware, flashcardController.reviewCard);
-router.post('/review/regrade', authMiddleware, flashcardController.regradeCard);
-
-// [MỚI THÊM] Bật / Tắt đánh dấu sao cho thẻ
-router.post('/star', authMiddleware, flashcardController.toggleStar);
-// Cập nhật toàn bộ nội dung của một bộ thẻ (Sửa thẻ)
-router.put('/set/:id/edit', authMiddleware, flashcardController.updateFlashcardSet);
-
-// Đặt lại tiến độ học (Reset về 0)
-router.post('/set/:id/reset-progress', authMiddleware, flashcardController.resetProgress);
-
-// [MỚI] Gửi báo cáo lỗi tự động kèm ảnh chụp màn hình (Base64)
-router.post('/report-bug', authMiddleware, bugReportLimit, flashcardController.reportBug);
+router.post('/create-set', oldPath, authMiddleware, flashcardController.createFlashcardSet);
+router.get('/my-sets', oldPath, authMiddleware, flashcardController.getMySets);
+router.get('/set/:id/study', oldPath, authMiddleware, flashcardController.getCardsForStudy);
+router.get('/set/:id/manage', oldPath, authMiddleware, flashcardController.getCardsForManage);
+router.put('/set/:id/edit', oldPath, authMiddleware, flashcardController.updateFlashcardSet);
+router.delete('/set/:id', oldPath, authMiddleware, flashcardController.deleteSet);
+router.put('/set/:id/visibility', oldPath, authMiddleware, flashcardController.setVisibility);
+router.post('/set/:id/reset-progress', oldPath, authMiddleware, flashcardController.resetProgress);
+router.post('/update-progress', oldPath, authMiddleware, flashcardController.updateProgress);
+router.post('/star', oldPath, authMiddleware, flashcardController.toggleStar);
+router.get('/review', oldPath, authMiddleware, flashcardController.getReviewQueue);
+router.post('/review', oldPath, authMiddleware, flashcardController.reviewCard);
+router.post('/review/regrade', oldPath, authMiddleware, flashcardController.regradeCard);
+router.get('/public', oldPath, flashcardController.listPublicSets);
+router.get('/public/:id', oldPath, flashcardController.getPublicSet);
+router.post('/public/:id/copy', oldPath, authMiddleware, flashcardController.copyPublicSet);
+router.post('/public/:id/report', oldPath, authMiddleware, flashcardController.reportPublicSet);
+router.post('/report-bug', oldPath, authMiddleware, bugReportLimit, flashcardController.reportBug);
 
 module.exports = router;
