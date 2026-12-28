@@ -52,7 +52,7 @@ function worker(network) {
 
 test('API calls, uploads, audio and writes never go through the service worker', async () => {
     const sw = worker(async () => new Response('network'));
-    for (const url of ['/api/auth/me', '/api/flashcards/review?limit=1', '/uploads/avatars/user_1_2.png', '/sounds/stamp.mp3', '/sw.js', 'https://accounts.google.com/gsi/client']) {
+    for (const url of ['/api/auth/me', '/api/flashcards/due?limit=1', '/uploads/avatars/user_1_2.png', '/sounds/stamp.mp3', '/sw.js', 'https://accounts.google.com/gsi/client']) {
         assert.equal(await sw.request(url), null, url);
     }
     assert.equal(await sw.request('/index.html', { method: 'POST' }), null);

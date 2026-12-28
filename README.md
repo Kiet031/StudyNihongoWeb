@@ -328,15 +328,20 @@ Mọi API riêng tư nhận `Authorization: Bearer <access_token>`. Các API dù
 | Xác thực, hồ sơ | `/api/auth` | `send-otp`, `register`, `login`, `google`, `refresh-token`, `logout`, `me`, `profile`, `avatars/:id`, `account`, `report`, `settings` |
 | Từ điển | `/api/dictionary` | `search` (đăng nhập không bắt buộc), `suggest`, `recommendations`, bình luận và đề xuất nghĩa |
 | AI | `/api/ai` | `ask`, `translate`, `actions/pending`, `actions/:id/confirm|cancel|download` (cần đăng nhập) |
-| Flashcard | `/api/flashcards` | Bộ thẻ, tiến độ, gắn sao, `review` (SM-2), `public` (khám phá, sao chép, báo cáo), `report-bug` |
+| Bộ thẻ | `/api/flashcard-sets` | CRUD bộ thẻ, `:id/cards` (`?order=study&filter=`), `:id/visibility`, `:id/progress` |
+| Thẻ | `/api/flashcards` | `due` (thẻ đến hạn), `:cardId/reviews` (SM-2), `:cardId/reviews/latest` (chấm lại), `:cardId/progress`, `:cardId/star` |
+| Bộ thẻ công khai | `/api/public-flashcard-sets` | Khám phá, `:id/copies`, `:id/reports` |
+| Báo lỗi | `/api/bug-reports` | Báo lỗi kèm ảnh chụp màn hình |
 | Thư mục | `/api/folders` | CRUD thư mục và gắn bộ thẻ |
-| Lịch sử, minigame | `/api/history`, `/api/minigames` | Lịch sử tra cứu, điểm và bảng xếp hạng ghép thẻ |
+| Lịch sử, minigame | `/api/search-history`, `/api/minigames` | Lịch sử tra cứu, điểm và bảng xếp hạng ghép thẻ |
 | Tin tức | `/api/rss-news` | Danh sách, bài đọc, `refresh`, `discover`, `cron` |
 | Đề JLPT công khai | `/api/jlpt-exams` | Danh sách, chi tiết, chấm bài, tệp media |
 | Phát âm | `/api/tts` | `GET ?text=` trả MP3 |
 | Phiên bản | `/api/version` | Mã commit của bản đang chạy, để app đang mở biết có bản mới |
 | Nghe qua video | `/api/videos` | Danh sách video đang xem được |
 | Quản trị | `/api/admin` | Cần `role = 'admin'`: thống kê, người dùng, bộ thẻ, bộ công khai, đề xuất, từ vựng AI, từ vựng, cài đặt, `videos`, `jlpt-exams`, `jlpt-import` |
+
+Đường dẫn cũ của bộ thẻ, thẻ và lịch sử (`/api/history`, `/api/flashcards/create-set`, `/api/flashcards/set/:id/...`, `/api/flashcards/public`...) vẫn chạy cho app đang mở sẵn. Mỗi lượt gọi ghi một dòng `[api-cu]` vào log; khi không còn dòng nào thì xóa được.
 
 Các endpoint đăng nhập, OTP, báo cáo, AI, tra từ bằng Gemini và phát âm có giới hạn tần suất.
 

@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (signedIn) {
             // Đã đăng nhập -> Kéo lịch sử từ API Server
             try {
-                const response = await fetchWithAuth('/api/history/all');
+                const response = await fetchWithAuth('/api/search-history');
                 if (response.ok) {
                     historyData = await response.json();
                 }
@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (signedIn) {
                     // Xóa trên MySQL (Gọi API bạn đã viết sẵn ở bài trước)
-                    await fetchWithAuth(`/api/history/${encodeURIComponent(word)}`, {
+                    await fetchWithAuth(`/api/search-history/${encodeURIComponent(word)}`, {
                         method: 'DELETE',
                         });
                 } else {
@@ -198,7 +198,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     // ==========================================
                     // TRƯỜNG HỢP 1: USER ĐÃ ĐĂNG NHẬP (Gọi API)
                     // ==========================================
-                    const response = await fetchWithAuth('/api/history/all', {
+                    const response = await fetchWithAuth('/api/search-history', {
                         method: 'DELETE',
                         });
 

@@ -2,7 +2,7 @@
 // into the signed-in user's own library (services/flashcardService.js: listPublic, getPublicSet, copyPublicSet).
 (() => {
     const byId = id => document.getElementById('explore-' + id);
-    const api = '/api/flashcards/public';
+    const api = '/api/public-flashcard-sets';
     const params = new URLSearchParams(location.search);
     const setId = params.get('id');
     const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' });
@@ -155,7 +155,7 @@
             copyButton.disabled = true;
             say(status, 'Đang lưu bộ thẻ…');
             try {
-                const data = await readJson(await window.fetchWithAuth(`${api}/${encodeURIComponent(setId)}/copy`, { method: 'POST' }),
+                const data = await readJson(await window.fetchWithAuth(`${api}/${encodeURIComponent(setId)}/copies`, { method: 'POST' }),
                     'Không lưu được bộ thẻ. Hãy thử lại.');
                 status.replaceChildren();
                 const open = element('a', '', 'Mở bộ thẻ');
@@ -198,7 +198,7 @@
             const submit = form.querySelector('[type="submit"]');
             submit.disabled = true;
             try {
-                await readJson(await window.fetchWithAuth(`${api}/${encodeURIComponent(setId)}/report`, {
+                await readJson(await window.fetchWithAuth(`${api}/${encodeURIComponent(setId)}/reports`, {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ reason: form.reason.value, note: form.note.value })
                 }), 'Chưa gửi được báo cáo. Hãy thử lại.');

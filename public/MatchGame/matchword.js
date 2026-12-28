@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function loadDeckOptions() {
         if (!window.authSession.isSignedIn()) return;
         try {
-            const response = await fetchWithAuth('/api/flashcards/my-sets');
+            const response = await fetchWithAuth('/api/flashcard-sets');
             const data = await response.json();
             if (response.ok && data.sets) {
                 data.sets.forEach(set => {
@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             // Lấy danh sách TOÀN BỘ thẻ từ API
-            const response = await fetchWithAuth(`/api/flashcards/set/${setId}/study`);
+            const response = await fetchWithAuth(`/api/flashcard-sets/${setId}/cards?order=study`);
             const data = await response.json();
 
             if (response.ok && data.cards && data.cards.length > 0) {
